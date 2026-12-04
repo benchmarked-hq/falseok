@@ -149,6 +149,21 @@ is sure, a page's wording less so, a guess from the page's shape least. The tabl
 challenge [Cloudflare]: cf-mitigated-header (header: "cf-mitigated: challenge") -> stop (high confidence)
 ```
 
+### Adjust the rules
+
+Add your own rules on top of the bundled ones (same JSON format; one with an existing id replaces it), turn rule or
+signal ids off, or accept a category you expect, such as a login wall when you scrape behind a login:
+
+```bash
+falseok page page.html --extra-signatures my_rules.json --disable enable-js --allow login_wall
+```
+
+```python
+r = check_page(html, signatures=load_signatures(extra_signatures="my_rules.json"), allow_categories=["login_wall"])
+```
+
+Details in [docs/signatures.md](https://github.com/benchmarked-hq/falseok/blob/main/docs/signatures.md#adjust-the-rules).
+
 ## Check data
 
 ```bash

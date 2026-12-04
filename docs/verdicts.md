@@ -114,3 +114,7 @@ if the page is clearly a block.
 A Cloudflare page can carry a captcha widget and also be short enough to look empty. falseok reports the most
 specific explanation, in this order: `challenge`, `captcha`, `rate_limited`, `login_wall`, `consent_wall`,
 `soft_block`, `soft_404`, `empty_shell`. All signals are still listed in `signals` (and in `--json`).
+
+Signals you turned off (`disable_ids`, `--disable`) or whose category you accept (`allow_categories`, `--allow`) are
+dropped before this choice and are not listed; the verdict comes from the ones left. See
+[signatures.md](signatures.md#adjust-the-rules).

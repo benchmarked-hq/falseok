@@ -9,11 +9,15 @@ import sys
 
 from . import __version__
 from .data import compare, load_rows
-from .page import check_page, decode_html, load_signatures
+from .page import _allowed, check_page, decode_html, load_signatures
 
 
 def _page(args) -> int:
-    sigs = load_signatures(args.signatures)
+    off = {i.strip() for v in args.disable or () for i in v.split(",") if i.strip()} or None
+    allow = {c.strip() for v in args.allow or () for c in v.split(",") if c.strip()} or None
+    if allow:
+        _allowed(allow)  # a bad name stops here, before any file is read
+    sigs = load_signatures(args.signatures, extra_signatures=args.extra_signatures, disable_ids=off)
     status = args.status
     if status is not None and not 100 <= status <= 599:
         raise ValueError(f"--status must be between 100 and 599, got {status}")
@@ -46,7 +50,7 @@ def _page(args) -> int:
                 out.append({"file": path, "verdict": None, "error": e.strerror or str(e)})
             continue
         r = check_page(data, status=status, signatures=sigs, headers=headers,  # bytes: the headers may name the charset
-                       url=args.url, final_url=args.final_url)
+                       url=args.url, final_url=args.final_url, disable_ids=off, allow_categories=allow)
         if not r.ok:
             worst = max(worst, 1)
         if args.json:
@@ -91,6 +95,11 @@ def main(argv=None) -> int:
     pg.add_argument("--final-url", metavar="URL", help="the address you ended up at after redirects; may be relative "
                     "to --url (applies to every file given)")
     pg.add_argument("--signatures", help="use your own signatures JSON file")
+    pg.add_argument("--extra-signatures", metavar="FILE", help="more rules on top of the signatures, same JSON format; "
+                    "a rule with the id of an existing one replaces it")
+    pg.add_argument("--disable", metavar="ID[,ID...]", action="append", help="ignore these signal ids (repeatable)")
+    pg.add_argument("--allow", metavar="CATEGORY[,CATEGORY...]", action="append",
+                    help="accept these categories, e.g. login_wall when you scrape behind a login (repeatable)")
     pg.add_argument("--json", action="store_true")
     pg.set_defaults(fn=_page)
 

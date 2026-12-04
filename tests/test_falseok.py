@@ -764,5 +764,107 @@ class PageFactTests(unittest.TestCase):
                                  {k: v for k, v in bare.to_dict().items() if k not in keys})
 
 
+class AdjustRulesTests(unittest.TestCase):
+    # Extra rules, turned-off ids and accepted categories, without replacing the bundled signatures.json.
+    coffee = {"id": "my-coffee", "pattern": "Coffee Maker", "category": "soft_block", "in": "title", "max_text": 100000}
+    login = {"url": "https://x.ro/item/1", "final_url": "/login"}
+
+    def setUp(self):
+        from falseok import load_signatures
+        self.load = load_signatures
+        self.product = (PAGES / "ok_product.html").read_text(encoding="utf-8")
+
+    def test_extra_rule_catches_page(self):
+        self.assertTrue(check_page(self.product).ok)
+        sigs = self.load(extra_signatures=[self.coffee])
+        self.assertEqual(len(sigs), len(self.load()) + 1)
+        r = check_page(self.product, signatures=sigs)
+        self.assertEqual((r.verdict, r.signals[0].id), ("soft_block", "my-coffee"))
+
+    def test_extra_with_base_id_replaces_it(self):
+        base = self.load()
+        sigs = self.load(extra_signatures=[dict(self.coffee, id=base[0]["id"])])
+        self.assertEqual(len(sigs), len(base))
+        self.assertEqual([s["id"] for s in sigs], [s["id"] for s in base])
+        self.assertEqual(sigs[0]["pattern"], "Coffee Maker")
+        self.assertEqual(check_page(self.product, signatures=sigs).verdict, "soft_block")
+
+    def test_callers_dict_untouched(self):
+        mine = {"pattern": "Coffee Maker", "category": "soft_block", "in": "title", "max_text": 100000}
+        before = dict(mine)
+        sigs = self.load(extra_signatures=[mine])
+        self.assertEqual(mine, before)
+        self.assertEqual(sigs[-1]["id"], "extra-1")
+
+    def test_extra_file_and_bad_rule(self):
+        import tempfile, os
+        bad = [{"pattern": "deny", "category": "soft_block", "in": "header"}]
+        with tempfile.TemporaryDirectory() as d:
+            good, wrong = os.path.join(d, "x.json"), os.path.join(d, "bad.json")
+            Path(good).write_text(json.dumps({"signatures": [self.coffee]}))
+            Path(wrong).write_text(json.dumps(bad))
+            self.assertEqual(check_page(self.product, signatures=self.load(extra_signatures=good)).verdict, "soft_block")
+            with self.assertRaises(ValueError) as from_file:
+                self.load(wrong)
+            with self.assertRaises(ValueError) as from_extra:
+                self.load(extra_signatures=bad)
+            self.assertEqual(str(from_extra.exception), str(from_file.exception))
+            self.assertRaises(ValueError, self.load, None, wrong)
+
+    def test_disable_signature_id(self):
+        sigs = self.load(disable_ids=["datadome"])
+        self.assertNotIn("datadome", [s["id"] for s in sigs])
+        self.assertEqual(len(sigs), len(self.load()) - 1)
+        page = (PAGES / "block_datadome.html").read_text(encoding="utf-8")
+        self.assertNotIn("datadome", [s.id for s in check_page(page, signatures=sigs).signals])
+        self.assertNotIn("datadome", [s.id for s in check_page(page, disable_ids={"datadome"}).signals])
+
+    def test_disable_built_in_id(self):
+        short = "<html><body><p>Thanks, we got your message.</p></body></html>"
+        self.assertEqual(check_page(short).verdict, "empty_shell")
+        r = check_page(short, disable_ids=["too-little-text"])
+        self.assertEqual((r.verdict, r.action, r.signals), ("ok", "keep", []))
+        self.assertTrue(check_page(self.product, disable_ids="redirect-login", **self.login).ok)
+
+    def test_allow_category(self):
+        self.assertEqual(check_page(self.product, **self.login).verdict, "login_wall")
+        self.assertTrue(check_page(self.product, allow_categories=["login_wall"], **self.login).ok)
+        page = (PAGES / "block_datadome.html").read_text(encoding="utf-8")
+        r = check_page(page, allow_categories=["login_wall"], **self.login)
+        self.assertEqual(r.verdict, "challenge")
+        self.assertNotIn("login_wall", [s.category for s in r.signals])
+        r = check_page(self.product, status=404, allow_categories=["login_wall"], **self.login)
+        self.assertEqual((r.verdict, r.reason, r.action), ("http_error", "HTTP status 404", "drop"))
+
+    def test_unknown_category(self):
+        with self.assertRaises(ValueError) as e:
+            check_page(self.product, allow_categories=["login"])
+        self.assertIn("login_wall", str(e.exception))
+
+    def test_none_is_unchanged(self):
+        for name in ("ok_product.html", "block_datadome.html", "shell_empty.html"):
+            page = (PAGES / name).read_text(encoding="utf-8")
+            self.assertEqual(check_page(page, disable_ids=None, allow_categories=None).to_dict(), check_page(page).to_dict())
+        self.assertEqual(self.load(extra_signatures=None, disable_ids=None), self.load())
+
+    def test_cli_flags(self):
+        import tempfile, os
+        run = CliTests.run_cli
+        page = str(PAGES / "ok_product.html")
+        with tempfile.TemporaryDirectory() as d:
+            extra = os.path.join(d, "x.json")
+            Path(extra).write_text(json.dumps([self.coffee]))
+            out = run(self, "page", page, "--extra-signatures", extra)
+            self.assertEqual((out.returncode, out.stdout.split(":")[0]), (1, "soft_block"), out.stdout)
+            self.assertEqual(run(self, "page", page, "--extra-signatures", extra, "--disable", "x,my-coffee").returncode, 0)
+        login = ("--url", "https://x.ro/item/1", "--final-url", "/login")
+        self.assertEqual(run(self, "page", page, *login).returncode, 1)
+        self.assertEqual(run(self, "page", page, *login, "--allow", "consent_wall", "--allow", "login_wall").returncode, 0)
+        self.assertEqual(run(self, "page", page, *login, "--disable", "redirect-login").returncode, 0)
+        bad = run(self, "page", page, "--allow", "login_wall,nope")
+        self.assertEqual(bad.returncode, 2)
+        self.assertIn("falseok: unknown category 'nope'", bad.stderr)
+
+
 if __name__ == "__main__":
     unittest.main()

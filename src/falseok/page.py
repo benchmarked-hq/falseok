@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import gzip
 import json
+import os
 import re
 import sys
 import zlib
@@ -627,8 +628,8 @@ def _find(low: bytes, word: bytes, seen: dict) -> int:
 # re.I also matches these against k, s and i: a page holding one gets no shortcut.
 _ODD_FOLDS = ("\u212a".encode(), "\u017f".encode(), "\u0130".encode(), "\u0131".encode())
 
-def load_signatures(path: Optional[str] = None) -> List[dict]:
-    """Load the signature list (the bundled one, or your own JSON file). Raises ValueError on a bad file."""
+def _read_rules(path) -> list:
+    """Read a signatures JSON file (a list, or an object with a 'signatures' list); the bundled one when path is empty."""
     if path:
         with open(path, encoding="utf-8") as f:
             try:
@@ -640,26 +641,74 @@ def load_signatures(path: Optional[str] = None) -> List[dict]:
     sigs = raw.get("signatures") if isinstance(raw, dict) else raw
     if not isinstance(sigs, list):
         raise ValueError("signatures: expected a list, or an object with a 'signatures' list")
-    for n, s in enumerate(sigs):
-        where = f"signature #{n + 1} ({s.get('id', 'no id') if isinstance(s, dict) else s!r})"
-        if not isinstance(s, dict) or not isinstance(s.get("pattern"), str) or not s["pattern"]:
-            raise ValueError(f"{where}: needs a non-empty 'pattern'")
-        if s.get("category") not in PRIORITY:
-            raise ValueError(f"{where}: 'category' must be one of {', '.join(PRIORITY)}")
-        if s.get("in", "text") not in ("title", "text", "html", "header", "heading"):
-            raise ValueError(f"{where}: 'in' must be title, text, html, header or heading")
-        if s.get("in") == "header":
-            if not isinstance(s.get("header"), str) or not s["header"].strip():
-                raise ValueError(f"{where}: a header rule needs 'header', the name of the response header to look at")
-            s["_header"] = s["header"].strip().lower()
-        try:
-            s["_rx"] = re.compile(s["pattern"] if s.get("regex") else re.escape(s["pattern"]), re.I)
-            s["_needs"] = _needed_words(s["_rx"].pattern)
-            s["_words"] = tuple(w.decode("ascii") for w in s["_needs"][0]) if s["_needs"] else ()
-        except re.error as e:
-            raise ValueError(f"{where}: bad regex ({e})") from None
-        s.setdefault("id", f"rule-{n + 1}")
     return sigs
+
+
+def _check_rule(s, n: int, default_id: str) -> None:
+    """Validate rule number n (from 0) and add its compiled parts in place; raises ValueError naming the rule."""
+    where = f"signature #{n + 1} ({s.get('id', 'no id') if isinstance(s, dict) else s!r})"
+    if not isinstance(s, dict) or not isinstance(s.get("pattern"), str) or not s["pattern"]:
+        raise ValueError(f"{where}: needs a non-empty 'pattern'")
+    if s.get("category") not in PRIORITY:
+        raise ValueError(f"{where}: 'category' must be one of {', '.join(PRIORITY)}")
+    if s.get("in", "text") not in ("title", "text", "html", "header", "heading"):
+        raise ValueError(f"{where}: 'in' must be title, text, html, header or heading")
+    if s.get("in") == "header":
+        if not isinstance(s.get("header"), str) or not s["header"].strip():
+            raise ValueError(f"{where}: a header rule needs 'header', the name of the response header to look at")
+        s["_header"] = s["header"].strip().lower()
+    try:
+        s["_rx"] = re.compile(s["pattern"] if s.get("regex") else re.escape(s["pattern"]), re.I)
+        s["_needs"] = _needed_words(s["_rx"].pattern)
+        s["_words"] = tuple(w.decode("ascii") for w in s["_needs"][0]) if s["_needs"] else ()
+    except re.error as e:
+        raise ValueError(f"{where}: bad regex ({e})") from None
+    s.setdefault("id", default_id)
+
+
+def _names(values) -> set:
+    """A set of names from an iterable, or from one plain string (taken as a single name, not as its letters)."""
+    return {values} if isinstance(values, str) else set(values)
+
+
+def load_signatures(path: Optional[str] = None, extra_signatures=None, disable_ids=None) -> List[dict]:
+    """Load the signature list (the bundled one, or your own JSON file). Raises ValueError on a bad file or rule.
+
+    extra_signatures: more rules on top, as a list of rule dicts or the path of a JSON file, in the format of
+        signatures.json. They are checked like the base list and added after it; an extra rule with the id of a base
+        rule replaces that rule in its place. Your dicts are copied, never changed.
+    disable_ids: ids of rules to leave out of the list.
+    Load once and pass the result to every check_page call as signatures=: the rules are compiled here, once.
+    """
+    sigs = _read_rules(path)
+    for n, s in enumerate(sigs):
+        _check_rule(s, n, f"rule-{n + 1}")
+    if extra_signatures is not None:
+        extra = _read_rules(extra_signatures) if isinstance(extra_signatures, (str, os.PathLike)) else extra_signatures
+        if not isinstance(extra, list):
+            raise ValueError("signatures: expected a list, or an object with a 'signatures' list")
+        at = {s["id"]: i for i, s in enumerate(sigs)}
+        for n, s in enumerate(extra):
+            s = dict(s) if isinstance(s, dict) else s
+            _check_rule(s, n, f"extra-{n + 1}")
+            if s["id"] in at:
+                sigs[at[s["id"]]] = s
+            else:
+                at[s["id"]] = len(sigs)
+                sigs.append(s)
+    if disable_ids is not None:
+        off = _names(disable_ids)
+        sigs = [s for s in sigs if s["id"] not in off]
+    return sigs
+
+
+def _allowed(allow_categories) -> set:
+    """The categories a caller accepts, checked against PRIORITY; ValueError names the valid ones."""
+    cats = _names(allow_categories)
+    bad = sorted(repr(c) for c in cats if c not in PRIORITY)
+    if bad:
+        raise ValueError(f"unknown category {', '.join(bad)}: valid ones are {', '.join(PRIORITY)}")
+    return cats
 
 
 _DEFAULT: Optional[List[dict]] = None
@@ -892,6 +941,8 @@ def check_page(
     headers=None,
     url: Optional[str] = None,
     final_url: Optional[str] = None,
+    disable_ids=None,
+    allow_categories=None,
 ) -> PageResult:
     """Return a verdict for one HTML page.
 
@@ -904,8 +955,13 @@ def check_page(
     final_url: the address you ended up at after redirects (relative is fine: read against url). With both, a
         redirect to a sign-in, consent, error, home, captcha or challenge page, or one that dropped the search
         words, is a signal. Without them the check is exactly what it was.
+    disable_ids: signal ids to ignore, signature ids and built-in ones alike (too-little-text, password-form, ...).
+    allow_categories: categories you accept, such as login_wall when you scrape behind a login: their signals are
+        ignored. An unknown name raises ValueError. Ignored signals are dropped before the verdict is chosen, so the
+        verdict, reason, action and confidence come from the signals left (a 4xx status with none left: http_error).
     """
     global _DEFAULT
+    allowed = _allowed(allow_categories) if allow_categories is not None else None
     if signatures is None:
         if _DEFAULT is None:
             _DEFAULT = load_signatures()
@@ -1028,6 +1084,10 @@ def check_page(
         if note:
             signals.append(Signal("not-rendered", "empty_shell", f"{note}, {tlen} chars, {reader.scripts} scripts"))
 
+    if signals and (disable_ids is not None or allowed):
+        # The caller's own adjustments, in this one place: what they turned off or accept is not a signal.
+        off = _names(disable_ids) if disable_ids is not None else ()
+        signals = [x for x in signals if x.id not in off and (not allowed or x.category not in allowed)]
     result = PageResult("ok", "no block signal found", signals, None, title, tlen)
     if signals:
         cats = {x.category for x in signals}

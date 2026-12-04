@@ -11,6 +11,11 @@
 - Page facts: every page result now also has `content_kind` (`html`, `document`, `data`, `compressed`, `binary`,
   `empty`), `canonical_url`, `meta_refresh` (the address a `<meta http-equiv="refresh">` sends to) and `script_count`.
   In `--json`; verdicts and reasons are unchanged.
+- Adjust the rules without replacing `signatures.json`: `load_signatures(extra_signatures=..., disable_ids=...)` adds
+  your own rules (one with an existing id replaces it) or leaves rules out; `check_page(disable_ids=...,
+  allow_categories=...)` ignores signal ids, built-in ones too, or whole categories you expect (such as `login_wall`)
+  before the verdict is chosen. On the command line: `--extra-signatures FILE`, `--disable`, `--allow`. Without them
+  every result is the same as before.
 
 ## 0.2.0 (2026-12-04)
 

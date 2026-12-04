@@ -127,3 +127,27 @@ When several rules fire, the category higher in this list wins: `challenge`, `ca
 | `main-empty` | empty_shell | the page has a `<main>` with less than `min_text` characters of text and no field to type into, at least one script, under 3,000 characters in all, and `min_text` or more of them outside `<main>`, but under 600 outside `<main>` and the page's header, menus and footer; links in `<main>` count against it unless under `min_text` characters sit there (menu and footer arrived, the content did not) |
 | (binary check) | not_html | more than 5% of the first 4 KB is control or broken characters |
 | (status check) | http_error | you passed a status of 400 or more and nothing else fired |
+
+## Adjust the rules
+
+You can change what counts without editing or replacing the bundled file.
+
+- **Extra rules**: `load_signatures(extra_signatures=...)` takes a list of rules or the path of a JSON file, in
+  the format above (`--extra-signatures FILE` on the command line). They are checked like the bundled rules and
+  added after them. An extra rule with the `id` of a bundled rule replaces that rule in its place; an extra rule
+  without an `id` gets `extra-1`, `extra-2`, ... Your own dicts are copied, never changed.
+- **Turn rules off**: `load_signatures(disable_ids=[...])` leaves those rules out. `check_page(disable_ids=[...])`
+  ignores signals with those ids, built-in ones too (`too-little-text`, `password-form`, `redirect-login`, ...).
+  `--disable ID[,ID...]` does both.
+- **Accept a category**: `check_page(allow_categories=["login_wall"])` (`--allow CATEGORY[,CATEGORY...]`) ignores
+  every signal of that category, for example when you scrape behind a login on purpose. An unknown category is an
+  error that lists the valid ones.
+
+Ignored signals are dropped just before the verdict is chosen: the verdict, reason, action and confidence come from
+the signals left, and a status of 400 or more with none left gives `http_error`. Load the rules once and pass the
+list to every call:
+
+```python
+sigs = load_signatures(extra_signatures="my_rules.json", disable_ids=["enable-js"])
+r = check_page(html, signatures=sigs, allow_categories=["consent_wall"])
+```
