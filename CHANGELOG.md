@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.2.0 (unreleased)
+## 0.2.0 (2026-12-04)
 
 - Faster page checks: under 2 ms a page on the 5,071 benchmark pages, about 1.3 times faster than the most used
   JavaScript anti-bot detector on the same pages.
