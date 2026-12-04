@@ -1,0 +1,353 @@
+{
+  "version": 1,
+  "about": "Text and markers that show a page is a block, not content. Add yours with a pull request: one entry, one real case.",
+  "signatures": [
+    {
+      "id": "cf-just-a-moment",
+      "category": "challenge",
+      "in": "title",
+      "pattern": "Just a moment...",
+      "vendor": "Cloudflare",
+      "in_data": true,
+      "note": "interstitial while the browser check runs"
+    },
+    {
+      "id": "cf-attention",
+      "category": "challenge",
+      "in": "title",
+      "pattern": "Attention Required! | Cloudflare",
+      "vendor": "Cloudflare",
+      "in_data": true
+    },
+    {
+      "id": "cf-challenge-platform",
+      "category": "challenge",
+      "in": "html",
+      "pattern": "/cdn-cgi/challenge-platform/h/[a-z]/orchestrate",
+      "vendor": "Cloudflare",
+      "regex": true,
+      "note": "the jsd script under the same folder runs on normal pages too; only orchestrate means a challenge"
+    },
+    {
+      "id": "cf-chl-opt",
+      "category": "challenge",
+      "in": "html",
+      "pattern": "_cf_chl|cf_chl_opt",
+      "vendor": "Cloudflare",
+      "regex": true
+    },
+    {
+      "id": "cf-ray-blocked",
+      "category": "challenge",
+      "in": "text",
+      "pattern": "Sorry, you have been blocked",
+      "vendor": "Cloudflare",
+      "in_data": true
+    },
+    {
+      "id": "datadome",
+      "category": "challenge",
+      "in": "html",
+      "pattern": "captcha-delivery.com",
+      "vendor": "DataDome",
+      "max_text": 2000
+    },
+    {
+      "id": "perimeterx",
+      "category": "challenge",
+      "in": "html",
+      "pattern": "id=[\\\"']px-captcha",
+      "regex": true,
+      "vendor": "PerimeterX",
+      "max_text": 1500,
+      "note": "the vendor's settings sit on normal pages too; only the captcha box means a block"
+    },
+    {
+      "id": "px-press-hold",
+      "category": "challenge",
+      "in": "text",
+      "pattern": "Press & Hold",
+      "vendor": "PerimeterX",
+      "max_text": 2000,
+      "note": "press-and-hold human check"
+    },
+    {
+      "id": "imperva",
+      "category": "challenge",
+      "in": "html",
+      "pattern": "_Incapsula_Resource|Incapsula incident ID",
+      "regex": true,
+      "vendor": "Imperva"
+    },
+    {
+      "id": "akamai-denied",
+      "category": "challenge",
+      "in": "html",
+      "pattern": "errors\\.edgesuite\\.net|Reference #\\d+\\.[0-9a-f]+",
+      "regex": true,
+      "vendor": "Akamai",
+      "max_text": 1500
+    },
+    {
+      "id": "aws-waf",
+      "category": "challenge",
+      "in": "html",
+      "pattern": "awswaf|aws-waf-token",
+      "regex": true,
+      "vendor": "AWS WAF",
+      "max_text": 2000
+    },
+    {
+      "id": "kasada",
+      "category": "challenge",
+      "in": "html",
+      "pattern": "ips\\.js\\?|KPSDK",
+      "regex": true,
+      "vendor": "Kasada",
+      "max_text": 1500
+    },
+    {
+      "id": "enable-js-adblock",
+      "category": "challenge",
+      "in": "text",
+      "pattern": "Please enable JS and disable any ad blocker",
+      "max_text": 300,
+      "in_data": true,
+      "note": "tiny interstitial (~800 bytes) seen on several marketplaces and review sites"
+    },
+    {
+      "id": "security-check-title",
+      "category": "challenge",
+      "in": "title",
+      "pattern": "^(security check|just a second|checking your browser|one more step|please wait)",
+      "regex": true,
+      "max_text": 1500
+    },
+    {
+      "id": "akamai-bm-verify",
+      "category": "challenge",
+      "in": "html",
+      "pattern": "bm-verify=",
+      "vendor": "Akamai",
+      "max_text": 500,
+      "note": "meta refresh to a bot check instead of the results"
+    },
+    {
+      "id": "cf-enable-js-cookies",
+      "category": "challenge",
+      "in": "text",
+      "pattern": "Enable JavaScript and cookies to continue",
+      "vendor": "Cloudflare",
+      "max_text": 1500,
+      "in_data": true
+    },
+    {
+      "id": "pardon-interruption",
+      "category": "challenge",
+      "in": "text",
+      "pattern": "pardon our interruption",
+      "regex": true,
+      "note": "seen on a large marketplace"
+    },
+    {
+      "id": "redirect-body",
+      "category": "empty_shell",
+      "in": "title",
+      "pattern": "^30[12378] (moved|found|redirect)",
+      "regex": true,
+      "note": "the redirect itself was saved instead of the page it points to"
+    },
+    {
+      "id": "robot-check-title",
+      "category": "captcha",
+      "in": "title",
+      "pattern": "^robot check$",
+      "in_data": true,
+      "regex": true
+    },
+    {
+      "id": "type-characters",
+      "category": "captcha",
+      "in": "text",
+      "pattern": "(type|enter) the characters you see",
+      "regex": true,
+      "in_data": true
+    },
+    {
+      "id": "are-you-human",
+      "category": "captcha",
+      "in": "text",
+      "pattern": "verify (that )?you('re| are) (a )?human|are you a robot\\?|confirm (that )?you('re| are) (a )?human|prove (that )?you('re| are) (a )?human|make sure you('re| are) not a robot|make sure you('re| are) (a )?human",
+      "regex": true,
+      "max_text": 4000
+    },
+    {
+      "id": "recaptcha-widget",
+      "category": "captcha",
+      "in": "html",
+      "pattern": "class=[\\\"'][^\\\"']*g-recaptcha",
+      "regex": true,
+      "max_text": 1500,
+      "note": "the script alone is on many normal pages (login, signup)"
+    },
+    {
+      "id": "hcaptcha-widget",
+      "category": "captcha",
+      "in": "html",
+      "pattern": "class=[\\\"'][^\\\"']*h-captcha|hcaptcha\\.com/1/api",
+      "regex": true,
+      "max_text": 1500
+    },
+    {
+      "id": "turnstile-widget",
+      "category": "captcha",
+      "in": "html",
+      "pattern": "cf-turnstile",
+      "vendor": "Cloudflare",
+      "max_text": 1500
+    },
+    {
+      "id": "search-engine-sorry",
+      "category": "captcha",
+      "in": "text",
+      "pattern": "unusual traffic from your computer network",
+      "in_data": true
+    },
+    {
+      "id": "human-check-text",
+      "category": "captcha",
+      "in": "text",
+      "pattern": "bots use \\S+ too|confirm (that )?this (search|request) was made by a human|select all (squares|images|pictures|tiles) (containing|with)",
+      "regex": true,
+      "max_text": 2000,
+      "note": "image-grid captcha served with 202 by a search engine"
+    },
+    {
+      "id": "too-many-requests",
+      "category": "rate_limited",
+      "in": "text",
+      "pattern": "too many requests|rate limit exceeded|you('ve| have) been rate[- ]limited|(you're|you are) (sending|making) (too many )?requests too (quickly|fast)",
+      "regex": true,
+      "max_text": 2000
+    },
+    {
+      "id": "continue-shopping",
+      "category": "soft_block",
+      "in": "text",
+      "pattern": "Click the button below to continue shopping",
+      "in_data": true,
+      "note": "large marketplace interstitial instead of the product"
+    },
+    {
+      "id": "access-denied",
+      "category": "soft_block",
+      "in": "text",
+      "pattern": "^ ?(access denied|forbidden|403 forbidden|error 403)[.!]?$|access denied\\W.{0,160}(permission|reference ?#|this server|blocked)|you don't have permission to access|request (was |has been )?blocked|403 forbidden|^forbidden\\W.{0,80}(permission|server)",
+      "regex": true,
+      "max_text": 1500,
+      "note": "the words alone are also film, book and song titles: they count only as the whole page, or with the server's wording around them"
+    },
+    {
+      "id": "automated-access",
+      "category": "soft_block",
+      "in": "text",
+      "pattern": "automated (access|queries|requests|traffic)|unusual (traffic|activity) from your (computer|network|ip|device)|suspicious activity from your (computer|network|ip|device)",
+      "regex": true
+    },
+    {
+      "id": "browser-unsupported",
+      "category": "soft_block",
+      "in": "text",
+      "pattern": "your browser is not supported|update your browser|please (enable|turn on) (javascript|cookies)",
+      "regex": true,
+      "max_text": 800
+    },
+    {
+      "id": "something-went-wrong",
+      "category": "soft_block",
+      "in": "text",
+      "pattern": "sorry!? something went wrong|something went wrong on our end",
+      "regex": true,
+      "max_text": 800,
+      "note": "error page served with 200 instead of the listing; the bare phrase is also a book title"
+    },
+    {
+      "id": "trouble-accessing",
+      "category": "soft_block",
+      "in": "text",
+      "pattern": "having trouble accessing|probleme la accesarea|Probleme beim (Zugriff|Aufrufen)|difficult\u00e9s (pour|\u00e0) acc\u00e9der|problemas (para|al) acceder|problemi (ad|nell'?) ?acced",
+      "regex": true,
+      "max_text": 1000,
+      "note": "search engine page that wants JavaScript; localised by the visitor's country, so several languages"
+    },
+    {
+      "id": "geo-block",
+      "category": "soft_block",
+      "in": "text",
+      "pattern": "not available in your (region|country|location|area)|(isn'?t|is not) (currently )?available (to visitors )?(located )?in (your|europe|the eu)|unavailable in your (region|country)",
+      "regex": true,
+      "note": "country block: the site refuses visitors from some regions"
+    },
+    {
+      "id": "sign-in-to-continue",
+      "category": "login_wall",
+      "in": "text",
+      "pattern": "(sign|log) ?in to (continue|see|view|keep reading|access|read)|you must (be (signed|logged) in|log ?in|sign ?in) to (view|see|access|continue|read)|please (sign|log) ?in to (view|see|continue|access|read)",
+      "regex": true
+    },
+    {
+      "id": "login-title",
+      "category": "login_wall",
+      "in": "title",
+      "pattern": "^(sign in|log ?in|login)\\b",
+      "regex": true
+    },
+    {
+      "id": "before-you-continue",
+      "category": "consent_wall",
+      "in": "title",
+      "pattern": "before you continue",
+      "regex": true
+    },
+    {
+      "id": "consent-host",
+      "category": "consent_wall",
+      "in": "html",
+      "pattern": "action=[\\\"']https://consent\\.(google|youtube)\\.com/save",
+      "regex": true,
+      "note": "normal results pages link to the consent host too; only its form means a wall"
+    },
+    {
+      "id": "cookie-choice",
+      "category": "consent_wall",
+      "in": "text",
+      "pattern": "(accept|reject) all( cookies)?|we (and our partners )?use cookies",
+      "regex": true,
+      "max_text": 300,
+      "note": "only counts on short pages: real pages have cookie banners too"
+    },
+    {
+      "id": "not-found-title",
+      "category": "soft_404",
+      "in": "title",
+      "pattern": "\\b(404|page not found|not found|nicht gefunden|introuvable|no encontrada|non trovata|nu a fost g\u0103sit\u0103|niet gevonden|nie znaleziono)\\b",
+      "regex": true
+    },
+    {
+      "id": "not-found-text",
+      "category": "soft_404",
+      "in": "text",
+      "pattern": "page (you('| a)re looking for|you requested) (could not be found|doesn't exist|does not exist|is not available)|this page (doesn't|does not|no longer) exist|no longer available",
+      "regex": true,
+      "max_text": 4000
+    },
+    {
+      "id": "enable-js",
+      "category": "empty_shell",
+      "in": "html",
+      "pattern": "(you need to|please) enable javascript to (run|use|view)",
+      "regex": true,
+      "max_text": 300
+    }
+  ]
+}
