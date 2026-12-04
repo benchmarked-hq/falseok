@@ -8,6 +8,9 @@
 - What to do next: every page result now also has `action` (`keep`, `render_js`, `retry`, `backoff`, `drop`,
   `decompress`, `stop`), `confidence` (`high`, `medium`, `low`) and `retry_after` (seconds, from the `Retry-After`
   header). In `--json` and on the text line; verdicts and reasons are unchanged.
+- Page facts: every page result now also has `content_kind` (`html`, `document`, `data`, `compressed`, `binary`,
+  `empty`), `canonical_url`, `meta_refresh` (the address a `<meta http-equiv="refresh">` sends to) and `script_count`.
+  In `--json`; verdicts and reasons are unchanged.
 
 ## 0.2.0 (2026-12-04)
 

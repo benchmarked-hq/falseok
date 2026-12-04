@@ -185,6 +185,7 @@ r = falseok.check_page(resp.content, url=asked_url, final_url=resp.url)   # wher
 if not r.ok:
     print(r.verdict, r.reason)   # captcha robot-check-title (title: "Robot Check")
 print(r.action, r.confidence, r.retry_after)   # keep / render_js / retry / backoff / drop / decompress / stop
+print(r.content_kind, r.canonical_url, r.meta_refresh, r.script_count)   # html / document / data / compressed / binary / empty
 
 report = falseok.compare(rows_today, rows_yesterday)
 for issue in report.issues:

@@ -40,6 +40,22 @@ get past a block. When the page was given as text, not bytes, only the `Content-
 `retry_after` is the server's `Retry-After` header in seconds (a date is turned into seconds from now, never below
 0), on any verdict; `None` when the header is missing or unreadable.
 
+## Page facts
+
+Four more fields describe what came back. They never change the verdict.
+
+- `content_kind`: `html` (a page read as HTML), `document` (a whole PDF or office file), `data` (a short JSON, XML
+  or plain-text answer let through as data), `compressed` (`not_html` that arrived packed: the `decompress` case),
+  `binary` (any other `not_html`), `empty` (a blank body).
+- `canonical_url`: the `href` of the first `<link rel="canonical">`, read against `final_url` (or `url`) when given,
+  else as written; `None` when there is none.
+- `meta_refresh`: where a `<meta http-equiv="refresh" content="N; url=...">` sends the browser, read the same way;
+  `None` when there is no such tag or it names no address.
+- `script_count`: the `<script>` elements on the page; 0 for a document or binary body.
+
+`canonical_url` and `meta_refresh` are read from the page head only (everything before `<body>`), as search
+engines do for the canonical link; tags inside HTML comments are not read.
+
 ## How sure: `confidence`
 
 Taken from the strongest signal of the winning verdict:

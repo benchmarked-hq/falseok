@@ -663,7 +663,7 @@ class NextStepTests(unittest.TestCase):
         from falseok import PageResult
         r = PageResult("ok", "fine", [], None, "a title", 12)
         self.assertEqual((r.title, r.text_length, r.action, r.confidence, r.retry_after), ("a title", 12, "", "", None))
-        self.assertEqual(list(r.to_dict())[-3:], ["action", "confidence", "retry_after"])
+        self.assertEqual(list(r.to_dict())[-7:-4], ["action", "confidence", "retry_after"])
 
     def test_old_fields_unmoved(self):
         import dataclasses
@@ -674,7 +674,8 @@ class NextStepTests(unittest.TestCase):
                     r = check_page(path.read_bytes(), **kw)
                     bare = dataclasses.replace(r, action="", confidence="", retry_after=None).to_dict()
                     d = r.to_dict()
-                    self.assertEqual(list(d), old + ["action", "confidence", "retry_after"])
+                    self.assertEqual(list(d), old + ["action", "confidence", "retry_after", "content_kind",
+                                                     "canonical_url", "meta_refresh", "script_count"])
                     self.assertEqual({k: d[k] for k in old}, {k: bare[k] for k in old})
 
     def test_cli(self):
@@ -690,6 +691,77 @@ class NextStepTests(unittest.TestCase):
             res = run(self, "page", str(PAGES / "ok_product.html"), "--status", "503", "--headers", head)
             self.assertEqual(res.returncode, 1)
             self.assertTrue(res.stdout.strip().endswith("-> backoff (high confidence, retry after 30 s)"), res.stdout)
+
+
+class PageFactTests(unittest.TestCase):
+    # content_kind, canonical_url, meta_refresh and script_count: facts about the page, never changing the verdict.
+    page = (PAGES / "ok_product.html").read_text(encoding="utf-8")
+    junk = bytes(range(256)) * 8
+
+    def test_content_kinds(self):
+        import gzip
+        self.assertEqual(check_page(self.page).content_kind, "html")
+        self.assertEqual(check_page("<html><body><p>hi</p></body></html>").content_kind, "html")
+        self.assertEqual(check_page(b"%PDF-1.7\n" + b"\x00\x01" * 100).content_kind, "document")
+        self.assertEqual(check_page('{"id": 1, "name": "x"}').content_kind, "data")
+        self.assertEqual(check_page(gzip.compress(self.junk)).content_kind, "compressed")
+        self.assertEqual(check_page(self.junk, headers={"Content-Encoding": "br"}).content_kind, "compressed")
+        self.assertEqual(check_page(self.junk).content_kind, "binary")
+        self.assertEqual(check_page(b"").content_kind, "empty")
+        self.assertEqual(check_page("  \n ").content_kind, "empty")
+        self.assertEqual(check_page('{"message": "blocked"}', status=403).content_kind, "html")  # not let through as data
+
+    def test_canonical(self):
+        head = '<html><head>{}</head><body><p>hi</p></body></html>'
+        rel = head.format('<link rel="canonical" href="/item/9?a=1&amp;b=2">')
+        self.assertEqual(check_page(rel, url="https://x.ro/a", final_url="/item/9").canonical_url,
+                         "https://x.ro/item/9?a=1&b=2")
+        self.assertEqual(check_page(rel, url="https://x.ro/a").canonical_url, "https://x.ro/item/9?a=1&b=2")
+        self.assertEqual(check_page(rel).canonical_url, "/item/9?a=1&b=2")  # no address: as written
+        self.assertEqual(check_page(head.format("<link href=' https://a.b/c ' rel=canonical>")).canonical_url, "https://a.b/c")
+        self.assertEqual(check_page(head.format('<LINK HREF="https://a.b/u" REL="Canonical">')).canonical_url, "https://a.b/u")
+        two = head.format('<link rel="canonical" href="https://a.b/1"><link rel="canonical" href="https://a.b/2">')
+        self.assertEqual(check_page(two).canonical_url, "https://a.b/1")
+        self.assertIsNone(check_page(head.format('<link rel="stylesheet" href="/s.css">')).canonical_url)
+        self.assertIsNone(check_page(head.format('<!-- <link rel="canonical" href="/x"> -->')).canonical_url)
+        self.assertIsNone(check_page(self.page).canonical_url)
+
+    def test_meta_refresh(self):
+        head = '<html><head>{}</head><body><p>hi</p></body></html>'
+        cases = {
+            '<meta http-equiv="refresh" content="0;URL=\'/x\'">': "https://x.ro/x",
+            '<meta http-equiv="refresh" content="5; url=https://a.b/c">': "https://a.b/c",
+            '<META CONTENT="1;url=next.html" HTTP-EQUIV="Refresh">': "https://x.ro/d/next.html",
+            "<meta content='0; URL=\"/q?a=1&amp;b=2\"' http-equiv=REFRESH>": "https://x.ro/q?a=1&b=2",
+            '<meta http-equiv="refresh" content="30">': None,
+            '<meta http-equiv="refresh" content="5; url=">': None,
+            '<meta name="description" content="url=/nope">': None,
+            "": None,
+        }
+        for tag, want in cases.items():
+            with self.subTest(tag):
+                self.assertEqual(check_page(head.format(tag), url="https://x.ro/d/a").meta_refresh, want)
+        tag = '<meta http-equiv="refresh" content="0;URL=\'/x\'">'
+        self.assertEqual(check_page(head.format(tag)).meta_refresh, "/x")
+
+    def test_script_count(self):
+        page = "<html><body><p>hi</p><script>var a = '<script>';</script><SCRIPT src=a.js></SCRIPT></body></html>"
+        self.assertEqual(check_page(page).script_count, 2)
+        self.assertEqual(check_page(b"%PDF-1.7\n" + b"\x00\x01" * 100).script_count, 0)
+        self.assertEqual(check_page(self.junk).script_count, 0)
+
+    def test_to_dict_and_verdict_unchanged(self):
+        import dataclasses
+        keys = ["content_kind", "canonical_url", "meta_refresh", "script_count"]
+        for path in sorted(PAGES.glob("*.html")):
+            with self.subTest(path.name):
+                r = check_page(path.read_bytes(), url="https://x.ro/item/1")
+                d = r.to_dict()
+                self.assertEqual(list(d)[-4:], keys)
+                self.assertEqual([d[k] for k in keys], [r.content_kind, r.canonical_url, r.meta_refresh, r.script_count])
+                bare = dataclasses.replace(r, content_kind="", canonical_url=None, meta_refresh=None, script_count=0)
+                self.assertEqual({k: v for k, v in d.items() if k not in keys},
+                                 {k: v for k, v in bare.to_dict().items() if k not in keys})
 
 
 if __name__ == "__main__":

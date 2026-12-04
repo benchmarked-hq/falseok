@@ -150,6 +150,10 @@ _SEARCH_PATH = re.compile(r"(?:^|/)(?:search|s|find|results?|suche|recherche|bus
                           r"cautare)(?:\.[a-z0-9]+)?(?:/|$)")
 # <link> tags, for the page's canonical address.
 _LINK_REL = re.compile(r"<%s(?=[\t\n\r\f />])(%s)(?:>|\Z)" % (_anycase("link"), _attrs("a")))
+# <meta> tags, for a <meta http-equiv="refresh"> redirect, and the address in its content ("5; url='/next'").
+_META_TAG = re.compile(r"<%s(?=[\t\n\r\f />])(%s)(?:>|\Z)" % (_anycase("meta"), _attrs("b")))
+_REFRESH_URL = re.compile(r"""[\t\n\r\f ]*[\d.]*[\t\n\r\f ]*[;,]?[\t\n\r\f ]*(?:url[\t\n\r\f ]*=[\t\n\r\f ]*)?(["']?)(.*)""",
+                          re.I | re.S)
 # Redirect targets that are a wall or an error page instead of the page asked for: (id, category, host, path).
 _REDIRECT_TARGETS = (
     ("redirect-login", "login_wall", _LOGIN_HOST, _LOGIN_PATH),
@@ -211,6 +215,10 @@ class PageResult:
     action: str = ""  # one of ACTIONS, set by check_page
     confidence: str = ""  # "high", "medium" or "low", set by check_page
     retry_after: Optional[float] = None  # seconds, from the Retry-After response header
+    content_kind: str = ""  # html, document, data, compressed, binary or empty; set by check_page
+    canonical_url: Optional[str] = None  # href of the first <link rel="canonical">
+    meta_refresh: Optional[str] = None  # where a <meta http-equiv="refresh"> sends the browser
+    script_count: int = 0  # <script> elements on the page (0 when the body was not read as HTML)
 
     @property
     def ok(self) -> bool:
@@ -227,6 +235,10 @@ class PageResult:
             "action": self.action,
             "confidence": self.confidence,
             "retry_after": self.retry_after,
+            "content_kind": self.content_kind,
+            "canonical_url": self.canonical_url,
+            "meta_refresh": self.meta_refresh,
+            "script_count": self.script_count,
         }
 
 
@@ -744,7 +756,7 @@ def _term_kept(term: str, parts: tuple) -> bool:
 
 def _canonical_url(markup: str, page: str) -> Optional[str]:
     """The canonical address a page names in its first <link rel="canonical"> (read against the page's own address),
-    or None. Not used by any signal."""
+    or None. Not used by any signal: reported as PageResult.canonical_url."""
     for tag in _LINK_REL.finditer(markup):
         attrs = {m.group(1).lower(): (m.group(2) or "").strip("\"'") for m in _ATTR.finditer(tag.group(1))}
         if "canonical" not in attrs.get("rel", "").lower().split() or not attrs.get("href", "").strip():
@@ -753,6 +765,30 @@ def _canonical_url(markup: str, page: str) -> Optional[str]:
             return urljoin(page, unescape(attrs["href"]).strip())
         except ValueError:
             return None  # only the first canonical link counts, as for search engines
+    return None
+
+
+def _meta_refresh(markup: str, page: str) -> Optional[str]:
+    """The address the first <meta http-equiv="refresh"> sends to (read against the page's own address), or None when
+    there is no such tag or it only reloads the page. Not used by any signal."""
+    for tag in _META_TAG.finditer(markup):
+        attrs = {}
+        for m in _ATTR.finditer(tag.group(1)):
+            value = m.group(2) or ""
+            attrs[m.group(1).lower()] = value[1:-1] if value[:1] in "\"'" else value
+        if attrs.get("http-equiv", "").strip().lower() != "refresh":
+            continue
+        m = _REFRESH_URL.match(unescape(attrs.get("content", "")))
+        target = m.group(2)
+        if m.group(1) and m.group(1) in target:
+            target = target[:target.index(m.group(1))]
+        target = target.strip()
+        if not target:
+            return None
+        try:
+            return urljoin(page, target)
+        except ValueError:
+            return None
     return None
 
 
@@ -818,8 +854,12 @@ def _signal_confidence(sig: Signal) -> str:
     return _SIGNAL_CONFIDENCE.get(sig.id, "medium")
 
 
-def _finish(result: PageResult, status: Optional[int], sent: dict, packed: bool) -> PageResult:
-    """Fill in action, confidence and retry_after from the verdict already decided; nothing else is touched."""
+def _finish(result: PageResult, status: Optional[int], sent: dict, packed: bool, kind: str,
+            facts: tuple = (None, None, 0)) -> PageResult:
+    """Fill in action, confidence and retry_after from the verdict already decided, plus the page facts (content_kind;
+    canonical_url, meta_refresh, script_count); nothing else is touched."""
+    result.content_kind = kind
+    result.canonical_url, result.meta_refresh, result.script_count = facts
     result.retry_after = _retry_after(sent)
     verdict = result.verdict
     if verdict == "not_html":
@@ -886,11 +926,13 @@ def check_page(
     raw = html or ""
 
     if (status is None or status < 400) and _is_document(raw):
-        result = _finish(PageResult("ok", "a whole document (PDF or office file), not an HTML page"), status, sent, packed)
+        result = _finish(PageResult("ok", "a whole document (PDF or office file), not an HTML page"), status, sent, packed,
+                         "document")
         result.confidence = "high"  # sure by its first bytes
         return result
     if _looks_binary(raw):
-        return _finish(PageResult("not_html", "binary or compressed data, not an HTML page"), status, sent, packed)
+        return _finish(PageResult("not_html", "binary or compressed data, not an HTML page"), status, sent, packed,
+                       "compressed" if packed else "binary")
 
     reader = _Page(raw)
     title, text = reader.title, reader.text
@@ -960,9 +1002,10 @@ def check_page(
         signals.append(Signal("password-form", "login_wall", f"password field, only {tlen} chars of text"))
     # An app that never rendered: a menu or a footer at most, under a pile of scripts, and a sign the content is missing.
     app_shell = (min_text <= tlen < SHELL_TEXT and reader.scripts >= SHELL_SCRIPTS and reader.not_rendered)
+    kind = "html" if raw.strip() else "empty"
     if ((tlen < min_text or app_shell) and (status is None or status < 400) and raw.strip()
             and _is_data(raw, sent.get("content-type", ""))):
-        pass  # a short JSON, XML or plain-text answer is data, not an empty HTML page
+        kind = "data"  # a short JSON, XML or plain-text answer is data, not an empty HTML page
     elif tlen < min_text or app_shell:
         if not raw.strip():
             detail = "the response is empty"
@@ -996,4 +1039,23 @@ def check_page(
     elif status is not None and status >= 400:
         result.verdict = "http_error"
         result.reason = f"HTTP status {status}"
-    return _finish(result, status, sent, packed)
+    # Page facts, read from the head only (a page's body can be megabytes; scanning it all cost over 3% of the check),
+    # and only when the word is there in some usual case.
+    canonical = refresh = None
+    markup = reader.markup
+    cut = markup.find("<body")
+    if cut < 0:
+        cut = markup.find("<BODY")
+    head = markup[:cut] if cut >= 0 else markup
+    has_canonical = "anonical" in head or "ANONICAL" in head
+    has_refresh = "efresh" in head or "EFRESH" in head
+    if has_canonical or has_refresh:
+        try:
+            page = (urljoin(str(url), str(final_url)) if url and final_url else str(final_url or url or ""))
+        except ValueError:
+            page = ""
+        if has_canonical:
+            canonical = _canonical_url(head, page)
+        if has_refresh:
+            refresh = _meta_refresh(head, page)
+    return _finish(result, status, sent, packed, kind, (canonical, refresh, reader.scripts))
