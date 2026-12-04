@@ -136,6 +136,19 @@ falseok page page.html --url https://example.com/item/123 --final-url "/login?ne
 
 </details>
 
+### What to do next
+
+Every result also carries an `action`: `keep`, `render_js` (the content needs a browser to appear), `retry`,
+`backoff` (wait, then retry slower; `retry_after` holds the seconds when the server sent `Retry-After`), `drop`,
+`decompress` (the body is still packed) or `stop` (the site refuses this client or wants a person; falseok does not
+suggest ways around a block). `confidence` is `high`, `medium` or `low`: a vendor, a response header or the status
+is sure, a page's wording less so, a guess from the page's shape least. The table and the rules are in
+[docs/verdicts.md](https://github.com/benchmarked-hq/falseok/blob/main/docs/verdicts.md).
+
+```
+challenge [Cloudflare]: cf-mitigated-header (header: "cf-mitigated: challenge") -> stop (high confidence)
+```
+
 ## Check data
 
 ```bash
@@ -171,6 +184,7 @@ r = falseok.check_page(resp.content, status=resp.status_code, headers=resp.heade
 r = falseok.check_page(resp.content, url=asked_url, final_url=resp.url)   # where the redirects ended, optional
 if not r.ok:
     print(r.verdict, r.reason)   # captcha robot-check-title (title: "Robot Check")
+print(r.action, r.confidence, r.retry_after)   # keep / render_js / retry / backoff / drop / decompress / stop
 
 report = falseok.compare(rows_today, rows_yesterday)
 for issue in report.issues:

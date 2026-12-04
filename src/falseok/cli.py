@@ -53,7 +53,9 @@ def _page(args) -> int:
             out.append({"file": path, **r.to_dict()})
         else:
             who = f" [{r.vendor}]" if r.vendor else ""
-            print(f"{path + ': ' if many else ''}{r.verdict}{who}: {r.reason}", flush=True)
+            wait = f", retry after {r.retry_after:g} s" if r.retry_after is not None else ""
+            print(f"{path + ': ' if many else ''}{r.verdict}{who}: {r.reason} -> {r.action} "
+                  f"({r.confidence} confidence{wait})", flush=True)
     if args.json:
         print(json.dumps(out if many else out[0], indent=2, ensure_ascii=False))
     return worst

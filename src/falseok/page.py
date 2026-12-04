@@ -7,6 +7,8 @@ import re
 import sys
 import zlib
 from dataclasses import dataclass, field
+from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
 from html import unescape
 from importlib import resources
 from typing import List, Optional, Union
@@ -155,6 +157,41 @@ _REDIRECT_TARGETS = (
     ("redirect-error", "soft_404", None, _ERROR_PATH),
 )
 
+# What to do with a result. falseok never suggests how to get past a block: "stop" means the site refuses this client
+# or wants a person, and that is where the advice ends.
+ACTIONS = ["keep", "render_js", "retry", "backoff", "drop", "decompress", "stop"]
+_VERDICT_ACTION = {
+    "ok": "keep",
+    "empty_shell": "render_js",
+    "rate_limited": "backoff",
+    "challenge": "stop",
+    "captcha": "stop",
+    "soft_block": "stop",
+    "login_wall": "stop",
+    "consent_wall": "stop",
+    "soft_404": "drop",
+}
+_PACKED_START = (b"\x1f\x8b", b"\x78\x01", b"\x78\x5e", b"\x78\x9c", b"\x78\xda", b"\x28\xb5\x2f\xfd")
+_PACKED_HEADER = re.compile(r"(?:^|[\s,])(?:x-)?(?:gzip|br|zstd|deflate|compress)(?:$|[\s,;])", re.I)
+# How sure a verdict is, from the strongest signal of the winning category. High: the service or the protocol said it
+# (a vendor named, a response header, status 429, a redirect to a block address, an empty body). Medium: a phrase rule
+# or a redirect to a wall, error or home page. Low: a guess from the page's shape. Ids not listed here are signature
+# rules: high with a vendor or when read from a header, else medium.
+_SIGNAL_CONFIDENCE = {
+    "http-429": "high",
+    "redirect-block": "high",
+    "password-form": "medium",
+    "redirect-login": "medium",
+    "redirect-consent": "medium",
+    "redirect-error": "medium",
+    "redirect-home": "medium",
+    "too-little-text": "low",  # high when "the response is empty"
+    "main-empty": "low",
+    "not-rendered": "low",
+    "search-lost": "low",
+}
+_CONFIDENCE_RANK = {"high": 2, "medium": 1, "low": 0}
+
 @dataclass
 class Signal:
     id: str
@@ -171,6 +208,9 @@ class PageResult:
     vendor: Optional[str] = None
     title: str = ""
     text_length: int = 0
+    action: str = ""  # one of ACTIONS, set by check_page
+    confidence: str = ""  # "high", "medium" or "low", set by check_page
+    retry_after: Optional[float] = None  # seconds, from the Retry-After response header
 
     @property
     def ok(self) -> bool:
@@ -184,6 +224,9 @@ class PageResult:
             "title": self.title,
             "text_length": self.text_length,
             "signals": [s.__dict__ for s in self.signals],
+            "action": self.action,
+            "confidence": self.confidence,
+            "retry_after": self.retry_after,
         }
 
 
@@ -749,6 +792,58 @@ def _address_signals(url, final_url) -> List[Signal]:
     return found
 
 
+def _retry_after(sent: dict) -> Optional[float]:
+    """Seconds to wait from the Retry-After header (a number of seconds or an HTTP date, never below 0); None if absent
+    or unreadable."""
+    value = sent.get("retry-after", "").strip()
+    if re.fullmatch(r"\d+(?:\.\d+)?", value):
+        return float(value)
+    try:
+        when = parsedate_to_datetime(value)
+    except (TypeError, ValueError, IndexError, OverflowError):
+        return None
+    if when is None:
+        return None
+    if when.tzinfo is None:
+        when = when.replace(tzinfo=timezone.utc)
+    return float(max(0, round((when - datetime.now(timezone.utc)).total_seconds())))
+
+
+def _signal_confidence(sig: Signal) -> str:
+    """How sure one signal is, by the rules beside _SIGNAL_CONFIDENCE."""
+    if sig.vendor or sig.detail.startswith('header: "'):
+        return "high"
+    if sig.id == "too-little-text" and sig.detail == "the response is empty":
+        return "high"
+    return _SIGNAL_CONFIDENCE.get(sig.id, "medium")
+
+
+def _finish(result: PageResult, status: Optional[int], sent: dict, packed: bool) -> PageResult:
+    """Fill in action, confidence and retry_after from the verdict already decided; nothing else is touched."""
+    result.retry_after = _retry_after(sent)
+    verdict = result.verdict
+    if verdict == "not_html":
+        result.action, result.confidence = ("decompress" if packed else "drop"), "high"
+        return result
+    if verdict == "http_error":
+        if status in (401, 403, 407, 451):
+            result.action = "stop"
+        elif status in (408, 425, 429) or (status or 0) >= 500:
+            result.action = "backoff" if result.retry_after is not None else "retry"
+        else:
+            result.action = "drop"  # 404, 410 and any other client error
+        result.confidence = "high"
+        return result
+    result.action = _VERDICT_ACTION[verdict]
+    if verdict == "ok":
+        # No block rule looks at a page this long. (A whole document is set to high by check_page.)
+        result.confidence = "high" if result.text_length > DEFAULT_MAX_TEXT else "medium"
+        return result
+    levels = [_signal_confidence(x) for x in result.signals if x.category == verdict]
+    result.confidence = max(levels, key=_CONFIDENCE_RANK.__getitem__)
+    return result
+
+
 def check_page(
     html: Union[str, bytes],
     status: Optional[int] = None,
@@ -777,8 +872,11 @@ def check_page(
         signatures = _DEFAULT
     status = _status(status)
     sent = _headers(headers)
+    # Compressed as received: by the header, or by the raw bytes before they are unpacked and decoded.
+    packed = bool(_PACKED_HEADER.search(sent.get("content-encoding", "")))
     if isinstance(html, (bytes, bytearray)):
         html = bytes(html)
+        packed = packed or html.startswith(_PACKED_START)
         if "deflate" in sent.get("content-encoding", "").lower() and html[:1] != b"\x78":
             try:  # "deflate" sent without its zlib header, as some servers do
                 html = zlib.decompress(html, -15)
@@ -788,9 +886,11 @@ def check_page(
     raw = html or ""
 
     if (status is None or status < 400) and _is_document(raw):
-        return PageResult("ok", "a whole document (PDF or office file), not an HTML page")
+        result = _finish(PageResult("ok", "a whole document (PDF or office file), not an HTML page"), status, sent, packed)
+        result.confidence = "high"  # sure by its first bytes
+        return result
     if _looks_binary(raw):
-        return PageResult("not_html", "binary or compressed data, not an HTML page")
+        return _finish(PageResult("not_html", "binary or compressed data, not an HTML page"), status, sent, packed)
 
     reader = _Page(raw)
     title, text = reader.title, reader.text
@@ -896,4 +996,4 @@ def check_page(
     elif status is not None and status >= 400:
         result.verdict = "http_error"
         result.reason = f"HTTP status {status}"
-    return result
+    return _finish(result, status, sent, packed)

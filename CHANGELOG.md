@@ -5,6 +5,9 @@
 - Addresses as input (`url=` and `final_url=` in Python, `--url` and `--final-url` on the command line): a redirect
   to a sign-in, consent, error, home, captcha or challenge page, or a search that lost its words, is now a signal.
   Six new signal ids, all in the existing verdicts. Without the addresses every result is the same as before.
+- What to do next: every page result now also has `action` (`keep`, `render_js`, `retry`, `backoff`, `drop`,
+  `decompress`, `stop`), `confidence` (`high`, `medium`, `low`) and `retry_after` (seconds, from the `Retry-After`
+  header). In `--json` and on the text line; verdicts and reasons are unchanged.
 
 ## 0.2.0 (2026-12-04)
 

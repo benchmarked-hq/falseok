@@ -593,5 +593,104 @@ class AddressTests(unittest.TestCase):
         self.assertTrue(check_page(self.page, url="https://x.ro/").ok)
 
 
+class NextStepTests(unittest.TestCase):
+    # action, confidence and retry_after: added on top of the verdict, never changing it.
+    page = (PAGES / "ok_product.html").read_text(encoding="utf-8")
+    junk = bytes(range(256)) * 8  # binary, not a page
+
+    def step(self, html, **kw):
+        r = check_page(html, **kw)
+        return r.verdict, r.action, r.confidence
+
+    def test_actions_by_verdict(self):
+        self.assertEqual(self.step(self.page), ("ok", "keep", "high"))
+        self.assertEqual(verdict("shell_js_app.html").action, "render_js")
+        self.assertEqual(self.step(self.page, status=429), ("rate_limited", "backoff", "high"))
+        for name in ("block_datadome.html", "block_captcha_form.html", "block_access_denied.html"):
+            self.assertEqual(verdict(name).action, "stop", name)
+        self.assertEqual(check_page(self.page, url="https://x.ro/item/1", final_url="/login").action, "stop")
+        self.assertEqual(check_page(self.page, url="https://x.com/a/1", final_url="/gdpr").action, "stop")
+        self.assertEqual(verdict("soft404_german.html").action, "drop")
+        search = check_page(self.page, url="https://x.ro/search?q=red+shoes", final_url="/search")
+        self.assertEqual((search.verdict, search.action, search.confidence), ("empty_shell", "render_js", "low"))
+
+    def test_http_error_actions(self):
+        cases = {404: "drop", 410: "drop", 418: "drop", 401: "stop", 403: "stop", 407: "stop", 451: "stop",
+                 408: "retry", 425: "retry", 500: "retry", 503: "retry"}
+        for status, action in cases.items():
+            with self.subTest(status):
+                self.assertEqual(self.step(self.page, status=status), ("http_error", action, "high"))
+        r = check_page(self.page, status=503, headers={"Retry-After": "30"})
+        self.assertEqual((r.action, r.retry_after), ("backoff", 30.0))
+
+    def test_not_html_actions(self):
+        import gzip
+        self.assertEqual(self.step(gzip.compress(self.junk)), ("not_html", "decompress", "high"))
+        self.assertEqual(self.step(b"\x28\xb5\x2f\xfd" + self.junk)[1], "decompress")
+        self.assertEqual(self.step(b"\x78\x9c" + self.junk)[1], "decompress")
+        self.assertEqual(self.step(self.junk, headers={"Content-Encoding": "br"})[1], "decompress")
+        self.assertEqual(self.step(self.junk.decode("latin-1"), headers="Content-Encoding: gzip")[1], "decompress")
+        self.assertEqual(self.step(self.junk), ("not_html", "drop", "high"))
+        self.assertEqual(self.step("\x1f\x8b" + self.junk.decode("latin-1"))[1], "drop")  # text: only the header counts
+
+    def test_confidence_levels(self):
+        self.assertEqual(verdict("block_datadome.html").confidence, "high")  # vendor named
+        headed = check_page(self.page, headers={"cf-mitigated": "challenge"})
+        self.assertEqual((headed.verdict, headed.confidence), ("challenge", "high"))
+        self.assertEqual(verdict("block_security_check.html").confidence, "medium")  # a title rule, no vendor
+        self.assertEqual(check_page(self.page, url="https://x.ro/item/1", final_url="/login").confidence, "medium")
+        self.assertEqual(self.step(""), ("empty_shell", "render_js", "high"))  # the response is empty
+        self.assertEqual(verdict("shell_js_app.html").confidence, "low")
+        self.assertEqual(verdict("shell_skeleton.html").confidence, "low")
+        self.assertEqual(verdict("ok_short_contact.html").confidence, "medium")
+        self.assertEqual(self.step(b"%PDF-1.7\n" + self.junk), ("ok", "keep", "high"))
+
+    def test_retry_after(self):
+        from email.utils import format_datetime
+        from datetime import datetime, timedelta, timezone
+        wait = lambda value: check_page(self.page, headers={"Retry-After": value}).retry_after  # noqa: E731
+        self.assertEqual(wait("120"), 120.0)
+        self.assertEqual(wait("1.5"), 1.5)
+        self.assertEqual(wait("Wed, 21 Oct 2015 07:28:00 GMT"), 0.0)
+        ahead = wait(format_datetime(datetime.now(timezone.utc) + timedelta(seconds=120), usegmt=True))
+        self.assertTrue(100 <= ahead <= 121, ahead)
+        for bad in ("soon", "-5", "", "Mon, 99 Foo 20xx"):
+            self.assertIsNone(wait(bad), bad)
+        self.assertIsNone(check_page(self.page).retry_after)
+        self.assertEqual(check_page(self.page, headers={"Retry-After": "7"}).verdict, "ok")  # any verdict
+
+    def test_positional_construction(self):
+        from falseok import PageResult
+        r = PageResult("ok", "fine", [], None, "a title", 12)
+        self.assertEqual((r.title, r.text_length, r.action, r.confidence, r.retry_after), ("a title", 12, "", "", None))
+        self.assertEqual(list(r.to_dict())[-3:], ["action", "confidence", "retry_after"])
+
+    def test_old_fields_unmoved(self):
+        import dataclasses
+        old = ["verdict", "reason", "vendor", "title", "text_length", "signals"]
+        for path in sorted(PAGES.glob("*.html")):
+            for kw in ({}, {"url": "https://x.ro/item/1", "final_url": "/login"}, {"status": 503}):
+                with self.subTest(path.name, **kw):
+                    r = check_page(path.read_bytes(), **kw)
+                    bare = dataclasses.replace(r, action="", confidence="", retry_after=None).to_dict()
+                    d = r.to_dict()
+                    self.assertEqual(list(d), old + ["action", "confidence", "retry_after"])
+                    self.assertEqual({k: d[k] for k in old}, {k: bare[k] for k in old})
+
+    def test_cli(self):
+        run = CliTests.run_cli
+        out = json.loads(run(self, "page", str(PAGES / "block_datadome.html"), "--json").stdout)
+        self.assertEqual((out["action"], out["confidence"], out["retry_after"]), ("stop", "high", None))
+        line = run(self, "page", str(PAGES / "ok_product.html")).stdout.strip()
+        self.assertTrue(line.startswith("ok: ") and line.endswith("-> keep (high confidence)"), line)
+        import tempfile, os
+        with tempfile.TemporaryDirectory() as d:
+            head = os.path.join(d, "h.txt")
+            Path(head).write_text("HTTP/1.1 503 Service Unavailable\r\nRetry-After: 30\r\n\r\n")
+            res = run(self, "page", str(PAGES / "ok_product.html"), "--status", "503", "--headers", head)
+            self.assertEqual(res.returncode, 1)
+            self.assertTrue(res.stdout.strip().endswith("-> backoff (high confidence, retry after 30 s)"), res.stdout)
+
+
 if __name__ == "__main__":
     unittest.main()

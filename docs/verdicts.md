@@ -17,6 +17,41 @@ names and identifiers are removed.
 | `empty_shell` | nothing usable came back | empty body, a saved "301 Moved", a JavaScript app with no rendered text | render with a browser, or use the site's data endpoint |
 | `http_error` | you passed a 4xx/5xx status and nothing else fired | a plain error | retry or drop |
 
+## What to do next: `action`
+
+Every result carries one `action`, decided from the verdict alone (and, for `http_error`, the status):
+
+| verdict | action |
+|---|---|
+| `ok` (including a whole PDF or office document) | `keep` |
+| `empty_shell` (also a search that lost its words) | `render_js`: the content needs a browser to appear |
+| `rate_limited` | `backoff`: wait, then go slower |
+| `challenge`, `captcha`, `soft_block`, `login_wall`, `consent_wall` | `stop` |
+| `soft_404` | `drop` |
+| `http_error` 404, 410 | `drop` |
+| `http_error` 401, 403, 407, 451 | `stop` |
+| `http_error` 408, 425, 429, 5xx | `retry`, or `backoff` when the server sent `Retry-After` |
+| `http_error`, any other status | `drop` |
+| `not_html` | `decompress` when the body arrived packed (gzip, zlib, zstd first bytes, or a `Content-Encoding` of gzip, br, zstd, deflate or compress), else `drop` |
+
+`stop` means the site refuses this client or wants a person. falseok only reports that; it never suggests how to
+get past a block. When the page was given as text, not bytes, only the `Content-Encoding` header can show it was packed.
+
+`retry_after` is the server's `Retry-After` header in seconds (a date is turned into seconds from now, never below
+0), on any verdict; `None` when the header is missing or unreadable.
+
+## How sure: `confidence`
+
+Taken from the strongest signal of the winning verdict:
+
+- `high`: a vendor named, a response header, status 429, a redirect to a captcha or challenge address, an empty
+  response body; also every `http_error`, `not_html` and whole document.
+- `medium`: a wording rule without a vendor (title, text, heading or HTML), a password form, a redirect to a sign-in,
+  consent, error or home page.
+- `low`: a guess from the page's shape: too little text (but not an empty body), an empty `<main>`, a "Loading..."
+  note, a search that lost its words.
+- `ok` is `high` above 3,000 characters of text (no block rule looks at pages that long), else `medium`.
+
 ## Real examples
 
 What falseok says about pages our scrapers and our live test received (identifiers removed):
