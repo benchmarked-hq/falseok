@@ -362,6 +362,13 @@ class CliTests(unittest.TestCase):
             self.assertEqual(self.run_cli("page", page, "--headers", bad).returncode, 2)
             self.assertEqual(self.run_cli("page", page, "--headers", os.path.join(d, "missing")).returncode, 2)
 
+    def test_page_addresses(self):
+        page = str(PAGES / "ok_product.html")
+        out = self.run_cli("page", page, page, "--url", "https://x.ro/item/123", "--final-url", "/login?next=1")
+        self.assertEqual(out.returncode, 1)
+        self.assertEqual([line.split(": ")[1] for line in out.stdout.splitlines()], ["login_wall"] * 2)
+        self.assertEqual(self.run_cli("page", page, "--url", "https://x.ro/item/123").returncode, 0)
+
     def test_data_exit_codes(self):
         out = self.run_cli("data", str(DATA / "jobs_today.jsonl"), "--vs", str(DATA / "jobs_yesterday.json"))
         self.assertEqual(out.returncode, 1)
@@ -507,6 +514,83 @@ class AdblockWallTests(unittest.TestCase):
         page = ("<html><body><p>Willkommen. Bitte deaktivieren Sie sämtliche Hard- und Software-Komponenten, die in der "
                 "Lage sind Teile unserer Website zu blockieren. Z.B. Browser-AddOns wie Adblocker.</p></body></html>")
         self.assertEqual(check_page(page).verdict, "soft_block")
+
+
+class AddressTests(unittest.TestCase):
+    # The address asked for and the one a redirect landed on. A real page, so only the address can raise a signal.
+    page = (PAGES / "ok_product.html").read_text(encoding="utf-8")
+
+    def ids(self, url=None, final_url=None, page=None):
+        r = check_page(self.page if page is None else page, url=url, final_url=final_url)
+        return [s.id for s in r.signals], r.verdict
+
+    def test_no_address_is_unchanged(self):
+        for path in sorted(PAGES.glob("*.html")):
+            with self.subTest(path.name):
+                raw = path.read_bytes()
+                self.assertEqual(check_page(raw, url=None, final_url=None).to_dict(), check_page(raw).to_dict())
+
+    def test_redirect_login(self):
+        self.assertEqual(self.ids("https://x.ro/item/123", "/login?next=/item/123"), (["redirect-login"], "login_wall"))
+        self.assertEqual(self.ids("https://x.ro/a/b", "https://accounts.x.ro/v3/start")[1], "login_wall")
+        self.assertEqual(self.ids("https://x.ro/a/b", "/users/sign_in")[1], "login_wall")
+        r = check_page(self.page, url="https://x.ro/item/123", final_url="/login?next=1")
+        self.assertEqual(r.signals[-1].detail, 'redirect: "/item/123" -> "/login?next=1"')
+        self.assertTrue(check_page(self.page, url="https://x.ro/authors/7", final_url="/authors/8").ok)  # not "auth"
+        self.assertTrue(check_page(self.page, url="https://x.ro/login", final_url="/signin").ok)  # asked for it
+
+    def test_redirect_consent(self):
+        self.assertEqual(self.ids("https://news.x.com/a/1", "https://consent.x.com/v2/collect")[1], "consent_wall")
+        self.assertEqual(self.ids("https://x.com/a/1", "/gdpr?return=/a/1")[1], "consent_wall")
+        self.assertTrue(check_page(self.page, url="https://x.com/a/1", final_url="/cookies-and-cream/2").ok)
+        self.assertTrue(check_page(self.page, url="https://x.com/cookies", final_url="/cmp").ok)
+
+    def test_redirect_error(self):
+        self.assertEqual(self.ids("https://x.ro/p/1", "/404.aspx")[1], "soft_404")
+        self.assertEqual(self.ids("https://x.ro/p/1", "/errors/notfound")[0], ["redirect-error"])
+        self.assertEqual(self.ids("https://x.ro/p/1", "/Shared/Oops?aspxerrorpath=/p/1")[1], "soft_404")
+        self.assertTrue(check_page(self.page, url="https://x.ro/p/1", final_url="/errors-and-omissions-blog").ok)
+        self.assertTrue(check_page(self.page, url="https://x.ro/error", final_url="/error.html").ok)
+
+    def test_redirect_home(self):
+        for final in ("/", "https://www.x.ro/", "/index.php", "/en/", "/de-de", "/pt_BR/", "https://y.com/"):
+            with self.subTest(final):
+                self.assertEqual(self.ids("https://x.ro/item/123", final), (["redirect-home"], "soft_404"))
+        self.assertTrue(check_page(self.page, url="https://x.ro/en/", final_url="/").ok)  # home to home
+        self.assertTrue(check_page(self.page, url="https://x.ro/item/1", final_url="/item/2").ok)  # deep to deep
+        self.assertTrue(check_page(self.page, url="https://x.ro/item/1", final_url="/about").ok)
+
+    def test_redirect_block(self):
+        r = check_page(self.page, url="https://www.google.com/search?q=a", final_url="/sorry/index?continue=x")
+        self.assertEqual((r.verdict, r.vendor), ("captcha", None))
+        r = check_page(self.page, url="https://x.ro/p/1", final_url="/p/1?__cf_chl_tk=abc")
+        self.assertEqual((r.verdict, r.vendor), ("challenge", "Cloudflare"))
+        self.assertTrue(check_page(self.page, url="https://x.ro/p/1", final_url="/sorry/index").ok)  # not Google
+
+    def test_search_lost(self):
+        self.assertEqual(self.ids("https://x.ro/search?q=shoes", "/search"), (["search-lost"], "empty_shell"))
+        self.assertEqual(self.ids("https://x.ro/s?k=tv", "/s?k=+")[1], "empty_shell")
+        self.assertTrue(check_page(self.page, url="https://x.ro/search?q=shoes", final_url="/search?q=shoes&p=1").ok)
+        self.assertTrue(check_page(self.page, url="https://x.ro/search?q=", final_url="/search").ok)
+        self.assertTrue(check_page(self.page, url="https://x.ro/item?q=1", final_url="/item/1").ok)
+
+    def test_search_term_moved_into_path(self):
+        for url, final in (("https://jurnalul.ro/dosearch.php?q=laptop", "https://jurnalul.ro/search/laptop.html"),
+                           ("https://benchmark.rs?s=laptop", "https://benchmark.rs/search/laptop/all"),
+                           ("https://x.ro/s?q=Gaming+Laptop", "/search/gaming-laptop"),
+                           ("https://x.ro/s?q=gaming%20laptop", "/search/Gaming%20Laptop")):
+            with self.subTest(final):
+                self.assertTrue(check_page(self.page, url=url, final_url=final).ok)
+
+    def test_same_address_no_redirect_signal(self):
+        for url in ("https://x.ro/item/123", "https://x.ro/login", "https://x.ro/search?q=a"):
+            with self.subTest(url):
+                self.assertTrue(check_page(self.page, url=url, final_url=url).ok)
+        self.assertTrue(check_page(self.page, url="https://x.ro/item/1", final_url="https://www.x.ro/item/1").ok)
+
+    def test_only_one_address_skips_redirect_checks(self):
+        self.assertTrue(check_page(self.page, final_url="https://x.ro/login").ok)
+        self.assertTrue(check_page(self.page, url="https://x.ro/").ok)
 
 
 if __name__ == "__main__":

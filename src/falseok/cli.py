@@ -45,7 +45,8 @@ def _page(args) -> int:
             if args.json:
                 out.append({"file": path, "verdict": None, "error": e.strerror or str(e)})
             continue
-        r = check_page(data, status=status, signatures=sigs, headers=headers)  # bytes: the headers may name the charset
+        r = check_page(data, status=status, signatures=sigs, headers=headers,  # bytes: the headers may name the charset
+                       url=args.url, final_url=args.final_url)
         if not r.ok:
             worst = max(worst, 1)
         if args.json:
@@ -84,6 +85,9 @@ def main(argv=None) -> int:
     pg.add_argument("--status", type=int, help="the HTTP status you got")
     pg.add_argument("--headers", metavar="FILE", help="the response headers you got: a file of 'Name: value' lines "
                     "(what `curl -D FILE` saves) or a JSON object")
+    pg.add_argument("--url", help="the address you asked for (applies to every file given)")
+    pg.add_argument("--final-url", metavar="URL", help="the address you ended up at after redirects; may be relative "
+                    "to --url (applies to every file given)")
     pg.add_argument("--signatures", help="use your own signatures JSON file")
     pg.add_argument("--json", action="store_true")
     pg.set_defaults(fn=_page)

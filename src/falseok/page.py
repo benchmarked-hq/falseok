@@ -10,6 +10,7 @@ from dataclasses import dataclass, field
 from html import unescape
 from importlib import resources
 from typing import List, Optional, Union
+from urllib.parse import parse_qsl, unquote, urljoin, urlsplit
 
 # When several signals fire, the strongest category wins.
 PRIORITY = [
@@ -121,6 +122,38 @@ _FORM = re.compile(r"<%s(?=[\t\n\r\f />]).*?(?:</%s[^>]*>|\Z)" % (_anycase("form
 _PLAIN = {"’": "'", "‘": "'", "ʼ": "'", "“": '"', "”": '"', "…": "...", "\u200b": ""}
 _PLAIN_RX = re.compile("[%s]" % "".join(_PLAIN))
 _BAD_CHAR = re.compile("[\x00-\x08\x0b\x0e-\x1f\ufffd]")
+
+# The address checks (only when check_page gets an address) read lowercased paths one whole segment at a time, an
+# optional file extension allowed: "/authors" is not "auth", "/errors-and-omissions-blog" is not "error".
+# Sign-in pages by path segment (users/sign_in and account(s)/login end in one of these too).
+_LOGIN_PATH = re.compile(r"(?:^|/)(?:log-?in|sign-?in|sign_in|logon|auth|authenticate|sso|oauth2?|authorize)"
+                         r"(?:\.[a-z0-9]+)?(?:/|$)")
+# Sign-in services on a host of their own.
+_LOGIN_HOST = re.compile(r"^(?:login|auth|sso|accounts)\.")
+# Consent and cookie walls on a host of their own.
+_CONSENT_HOST = re.compile(r"^(?:consent|guce)\.")
+# Consent and cookie walls by path segment.
+_CONSENT_PATH = re.compile(r"(?:^|/)(?:consent|cookie-consent|cookies|gdpr|privacy-gate|cmp)(?:\.[a-z0-9]+)?(?:/|$)")
+# Error pages by path segment or file name (404.aspx, error.html, /errors/500...).
+_ERROR_PATH = re.compile(r"(?:^|/)(?:404|500|errors?|error-page|errorpage|notfound|not-found|page-not-found|"
+                         r"pagenotfound)(?:\.[a-z0-9]+)?(?:/|$)")
+# A home page: "/", "/index.*", or a single language segment (/en/, /de-de/, /pt_br), with or without its index.
+_HOME_PATH = re.compile(r"^/(?:[a-z]{2}(?:[-_][a-z]{2,4})?(?:/|$))?(?:index\.[a-z0-9]+)?$")
+# Google's hosts, where /sorry/ is the "unusual traffic" captcha.
+_GOOGLE_HOST = re.compile(r"(?:^|\.)google(?:\.[a-z]{2,3}){1,2}$")
+# Query keys that carry what the visitor searched for.
+_SEARCH_KEYS = ("q", "query", "search", "s", "k", "keyword", "keywords", "term", "text", "w")
+# A search results path, by segment.
+_SEARCH_PATH = re.compile(r"(?:^|/)(?:search|s|find|results?|suche|recherche|buscar?|cerca|ricerca|zoeken|szukaj|"
+                          r"cautare)(?:\.[a-z0-9]+)?(?:/|$)")
+# <link> tags, for the page's canonical address.
+_LINK_REL = re.compile(r"<%s(?=[\t\n\r\f />])(%s)(?:>|\Z)" % (_anycase("link"), _attrs("a")))
+# Redirect targets that are a wall or an error page instead of the page asked for: (id, category, host, path).
+_REDIRECT_TARGETS = (
+    ("redirect-login", "login_wall", _LOGIN_HOST, _LOGIN_PATH),
+    ("redirect-consent", "consent_wall", _CONSENT_HOST, _CONSENT_PATH),
+    ("redirect-error", "soft_404", None, _ERROR_PATH),
+)
 
 @dataclass
 class Signal:
@@ -626,12 +659,104 @@ def _headers(headers) -> dict:
     return out
 
 
+def _parts(address: str) -> Optional[tuple]:
+    """An address as (host without a leading "www.", lowercase path, query pairs, raw query, path as written);
+    None if it cannot be read."""
+    try:
+        p = urlsplit(address)
+        host = p.hostname or ""
+        pairs = parse_qsl(p.query, keep_blank_values=True)
+    except ValueError:
+        return None
+    if host.startswith("www."):
+        host = host[4:]
+    path = p.path or "/"
+    return host, path.lower(), pairs, p.query, path
+
+
+def _shown(parts: tuple, other: tuple) -> str:
+    """An address as a signal shows it: path and query, with the host when the other address is on another host."""
+    host = f"//{parts[0]}" if parts[0] != other[0] else ""
+    return (host + parts[4] + (f"?{parts[3]}" if parts[3] else ""))[:80]
+
+
+def _is_target(rule: tuple, parts: tuple) -> bool:
+    """Whether an address (from _parts) is the wall or error page a _REDIRECT_TARGETS rule looks for."""
+    sid, _, host_rx, path_rx = rule
+    if path_rx.search(parts[1]) or (host_rx is not None and host_rx.match(parts[0])):
+        return True
+    return sid == "redirect-error" and any(k.lower() == "aspxerrorpath" for k, _ in parts[2])
+
+
+def _term_kept(term: str, parts: tuple) -> bool:
+    """Whether a search term still shows in an address (from _parts), moved into the path or into another query value:
+    case ignored, url-encoding undone, spaces possibly turned into -, + or _."""
+    term = " ".join(term.lower().split())
+    if not term:
+        return True
+    where = [unquote(parts[4]).lower()] + [v.lower() for _, v in parts[2]]
+    forms = {term, term.replace(" ", "-"), term.replace(" ", "+"), term.replace(" ", "_")}
+    return any(f in w for f in forms for w in where)
+
+
+def _canonical_url(markup: str, page: str) -> Optional[str]:
+    """The canonical address a page names in its first <link rel="canonical"> (read against the page's own address),
+    or None. Not used by any signal."""
+    for tag in _LINK_REL.finditer(markup):
+        attrs = {m.group(1).lower(): (m.group(2) or "").strip("\"'") for m in _ATTR.finditer(tag.group(1))}
+        if "canonical" not in attrs.get("rel", "").lower().split() or not attrs.get("href", "").strip():
+            continue
+        try:
+            return urljoin(page, unescape(attrs["href"]).strip())
+        except ValueError:
+            return None  # only the first canonical link counts, as for search engines
+    return None
+
+
+def _address_signals(url, final_url) -> List[Signal]:
+    """Signals read from the page's addresses: where a redirect landed (needs both url and final_url).
+    Only called when an address is given."""
+    found: List[Signal] = []
+    try:
+        if url and final_url:
+            final_url = urljoin(str(url), str(final_url))
+        page = str(final_url or url)
+    except ValueError:
+        return found
+    at = _parts(page)
+    if at is None:
+        return found
+    was = _parts(str(url)) if url and final_url else None
+    if was is not None and was != at:
+        pair = f'redirect: "{_shown(was, at)}" -> "{_shown(at, was)}"'
+        if was[0] != at[0] or was[1] != at[1]:  # moved to another path or host, not only another query
+            for rule in _REDIRECT_TARGETS:
+                if _is_target(rule, at) and not _is_target(rule, was):
+                    found.append(Signal(rule[0], rule[1], pair))
+            if not _HOME_PATH.match(was[1]) and _HOME_PATH.match(at[1]):
+                found.append(Signal("redirect-home", "soft_404", pair))
+        if at[1].startswith("/sorry/") and _GOOGLE_HOST.search(at[0]) and not was[1].startswith("/sorry/"):
+            found.append(Signal("redirect-block", "captcha", pair))
+        elif "__cf_chl_" in at[3] and "__cf_chl_" not in was[3]:
+            found.append(Signal("redirect-block", "challenge", pair, "Cloudflare"))
+        if _SEARCH_PATH.search(at[1]):
+            asked = {k.lower(): v for k, v in was[2]}
+            kept = {k.lower(): v for k, v in at[2]}
+            for key in _SEARCH_KEYS:
+                if asked.get(key, "").strip() and not kept.get(key, "").strip() and not _term_kept(asked[key], at):
+                    found.append(Signal("search-lost", "empty_shell", f'search "{key}" lost, {pair}'))
+                    break
+    return found
+
+
 def check_page(
     html: Union[str, bytes],
     status: Optional[int] = None,
     signatures: Optional[List[dict]] = None,
     min_text: int = 150,
     headers=None,
+    url: Optional[str] = None,
+    final_url: Optional[str] = None,
 ) -> PageResult:
     """Return a verdict for one HTML page.
 
@@ -640,6 +765,10 @@ def check_page(
     min_text: below this many characters of visible text, a page counts as empty.
     headers: the response headers, if you have them (a dict, your HTTP client's headers object, a list of pairs or
         the raw text). Some anti-bot services mark a blocked response there, whatever the page looks like.
+    url: the address you asked for, if you know it.
+    final_url: the address you ended up at after redirects (relative is fine: read against url). With both, a
+        redirect to a sign-in, consent, error, home, captcha or challenge page, or one that dropped the search
+        words, is a signal. Without them the check is exactly what it was.
     """
     global _DEFAULT
     if signatures is None:
@@ -718,6 +847,8 @@ def check_page(
             detail = f'{where}: "{m.group(0)[:80]}"'
             signals.append(Signal(s["id"], s["category"], detail, s.get("vendor")))
 
+    if url or final_url:
+        signals.extend(_address_signals(url, final_url))
     if status == 429:
         signals.append(Signal("http-429", "rate_limited", "status 429"))
     passwords = reader.password_inputs if tlen < 1500 or any(x.category == "captcha" for x in signals) else 0

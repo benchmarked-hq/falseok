@@ -38,6 +38,20 @@ empty_shell: too-little-text (0 chars of text, 18 scripts: an app that never ren
 empty_shell: main-empty (only 47 chars of text inside <main> (697 on the page, 56 scripts): the content never rendered)
 ```
 
+## Signals from the address
+
+Only when you pass `url` and `final_url` (`--url`, `--final-url`); without them none of these runs. The redirect
+signals need both addresses and a different final address.
+
+| signal | verdict | fires when |
+|---|---|---|
+| `redirect-login` | `login_wall` | the request landed on a sign-in path or host it did not ask for |
+| `redirect-consent` | `consent_wall` | the request landed on a consent or cookie page or host |
+| `redirect-error` | `soft_404` | the request landed on an error page (`/404`, `/error.html`, `aspxerrorpath=` ...) |
+| `redirect-home` | `soft_404` | a deep address ended on a home page (`/`, `/index.*`, a language root like `/en/`) |
+| `redirect-block` | `captcha` or `challenge` | the request landed on Google's `/sorry/` page, or on a Cloudflare challenge address |
+| `search-lost` | `empty_shell` | a search ended on a results path without the words it searched for |
+
 ## `vendor`
 
 When the HTML names the anti-bot vendor (a script address, a cookie name, a page title), `vendor` says which one:

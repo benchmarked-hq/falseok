@@ -100,6 +100,16 @@ falseok page page.html --headers headers.txt   # the response headers, as `curl 
 falseok page page.html --json
 ```
 
+### Where the request ended up
+
+Give the address you asked for and the one you landed on after redirects (`--final-url` may be relative). A deep
+link that ended on a sign-in, consent, error or home page, on a captcha or challenge address, or on a search that
+lost its words is flagged even when the page itself looks fine. Without them nothing changes.
+
+```bash
+falseok page page.html --url https://example.com/item/123 --final-url "/login?next=/item/123"   # login_wall
+```
+
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/benchmarked-hq/falseok/main/assets/verdicts-dark.svg">
@@ -158,6 +168,7 @@ import falseok
 
 r = falseok.check_page(html, status=200)   # html can be text or the raw bytes you received
 r = falseok.check_page(resp.content, status=resp.status_code, headers=resp.headers)   # headers are optional
+r = falseok.check_page(resp.content, url=asked_url, final_url=resp.url)   # where the redirects ended, optional
 if not r.ok:
     print(r.verdict, r.reason)   # captcha robot-check-title (title: "Robot Check")
 

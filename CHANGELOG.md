@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Addresses as input (`url=` and `final_url=` in Python, `--url` and `--final-url` on the command line): a redirect
+  to a sign-in, consent, error, home, captcha or challenge page, or a search that lost its words, is now a signal.
+  Six new signal ids, all in the existing verdicts. Without the addresses every result is the same as before.
+
 ## 0.2.0 (2026-12-04)
 
 - Faster page checks: under 2 ms a page on the 5,071 benchmark pages, about 1.3 times faster than the most used
