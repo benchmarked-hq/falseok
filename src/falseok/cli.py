@@ -17,6 +17,17 @@ def _page(args) -> int:
     status = args.status
     if status is not None and not 100 <= status <= 599:
         raise ValueError(f"--status must be between 100 and 599, got {status}")
+    headers = None
+    if args.headers:
+        with open(args.headers, "rb") as f:
+            headers = f.read().decode("latin-1")
+        if headers.lstrip()[:1] == "{":  # a JSON object instead of raw "Name: value" lines
+            try:
+                headers = json.loads(headers.encode("latin-1").decode("utf-8"))
+            except ValueError as e:
+                raise ValueError(f"{args.headers}: starts like JSON but is not valid JSON ({e})") from None
+            if not isinstance(headers, dict):
+                raise ValueError(f"{args.headers}: expected a JSON object of header names and values")
     worst, out, stdin = 0, [], None
     many = len(args.files) > 1
     for path in args.files:
@@ -34,7 +45,7 @@ def _page(args) -> int:
             if args.json:
                 out.append({"file": path, "verdict": None, "error": e.strerror or str(e)})
             continue
-        r = check_page(decode_html(data), status=status, signatures=sigs)
+        r = check_page(data, status=status, signatures=sigs, headers=headers)  # bytes: the headers may name the charset
         if not r.ok:
             worst = max(worst, 1)
         if args.json:
@@ -71,6 +82,8 @@ def main(argv=None) -> int:
     pg = sub.add_parser("page", help="is this HTML page real content or a block page?")
     pg.add_argument("files", nargs="+", help="HTML files, or - for stdin")
     pg.add_argument("--status", type=int, help="the HTTP status you got")
+    pg.add_argument("--headers", metavar="FILE", help="the response headers you got: a file of 'Name: value' lines "
+                    "(what `curl -D FILE` saves) or a JSON object")
     pg.add_argument("--signatures", help="use your own signatures JSON file")
     pg.add_argument("--json", action="store_true")
     pg.set_defaults(fn=_page)

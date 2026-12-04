@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="330" viewBox="0 0 880 330" role="img" aria-label="falseok: catch the 200 OK that isn't">
+<title>falseok: catch the 200 OK that isn't</title>
+<rect x="0.5" y="0.5" width="879" height="329" rx="14" fill="#15181C" stroke="#30353D"/>
+<g transform="translate(40 38) scale(0.8125)"><path fill="#FAFAF7" d="M14 15 Q14 8 21 8 H40 L50 18 V50 A4.5 4.5 0 0 1 41 50 A4.5 4.5 0 0 1 32 50 A4.5 4.5 0 0 1 23 50 A4.5 4.5 0 0 1 14 50 Z"/><ellipse cx="25.5" cy="30" rx="3" ry="4.5" fill="#15181C"/><ellipse cx="38.5" cy="30" rx="3" ry="4.5" fill="#15181C"/><path fill="#E8590C" d="M40 8 V18 H50 Z"/></g>
+<text x="104" y="76" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="32" font-weight="700" fill="#FAFAF7">false<tspan fill="#E8590C">ok</tspan></text>
+<text x="40" y="152" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="46" font-weight="700" fill="#FAFAF7" text-anchor="start">Catch the 200 OK</text>
+<text x="40" y="202" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="46" font-weight="700" fill="#FAFAF7">that <tspan fill="#E8590C">isn’t.</tspan></text>
+<text x="40" y="240" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="17" font-weight="400" fill="#B4B8BF" text-anchor="start">Block pages, login walls and empty shells</text>
+<text x="40" y="266" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="17" font-weight="400" fill="#B4B8BF" text-anchor="start">that arrive as a success. And datasets that</text>
+<text x="40" y="292" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="17" font-weight="400" fill="#B4B8BF" text-anchor="start">broke without an error.</text>
+<rect x="500" y="54" width="340" height="222" rx="10" fill="#0B0D10" stroke="#30353D"/>
+<text x="522" y="92" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="15" font-weight="400" fill="#8D939C" text-anchor="start">GET /product/8841</text>
+<text x="522" y="118" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="15" font-weight="400" fill="#FAFAF7" text-anchor="start">HTTP/1.1 200 OK</text>
+<text x="522" y="144" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="15" font-weight="400" fill="#8D939C" text-anchor="start">&lt;title&gt;Just a moment...&lt;/title&gt;</text>
+<text x="522" y="190" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="15" font-weight="400" fill="#8D939C" text-anchor="start">$ falseok page product.html</text>
+<text x="522" y="216" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="15" font-weight="700" fill="#FF9259" text-anchor="start">challenge [Cloudflare]</text>
+<text x="522" y="242" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="15" font-weight="400" fill="#FAFAF7" text-anchor="start">cf-just-a-moment</text>
+<rect x="522" y="164" width="296" height="1" fill="#3A3F47"/>
+</svg>

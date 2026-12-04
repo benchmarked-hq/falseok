@@ -14,25 +14,39 @@ bytes ──> decode ──> binary? ──> read like a browser ──> rules �
 ```
 
 1. **Decode.** Raw bytes are unpacked if they are gzip (a scraper that forgot to decompress), then decoded
-   using the byte-order mark, the page's `<meta charset>`, UTF-8, and finally cp1252. Text you pass in is used as-is.
+   using the byte-order mark, the character set the server declared (the `Content-Type` header, when you pass
+   `headers`), the page's `<meta charset>`, UTF-8, and finally cp1252. Declared names are read the way browsers read
+   them (`iso-8859-1` is Windows-1252, `gb2312` is GBK...), and bytes that are valid UTF-8 are UTF-8 whatever was
+   declared. Without the server's character set, a page in Russian, Japanese or Thai that has no `<meta charset>`
+   comes out as garbage, and no rule can read it. Text you pass in is used as-is.
 2. **Binary check.** If more than 5% of the first 4 KB are control characters or broken characters, the verdict is
    `not_html` and nothing else runs. An image or a compressed body saved as `.html` stops here.
-3. **Read the page like a browser.** The page goes through Python's own HTML parser (`html.parser`). falseok keeps:
+3. **Read the page like a browser.** A handful of regular expressions read the page the way Python's own HTML parser
+   (`html.parser`) does, with the same result on 798 saved real pages, about 6 times faster, and the same on every
+   Python version. Every pattern is linear: a tag that never closes runs to the end of the page, so a hostile page
+   cannot make it slow. falseok keeps:
    - the **title**: the first `<title>` that is not inside an inline `<svg>` icon;
    - the **visible text**: everything except `<script>`, `<style>`, `<noscript>`, `<template>`, comments and inline
      `<svg>`. Block tags (`<p>`, `<div>`, `<li>`...) become spaces, inline tags (`<b>`, `<span>`) do not, so
      `Acc<b>ess</b> denied` reads as `Access denied`, as on screen. Curly quotes, `…` and non-breaking spaces
      become plain characters, so a rule written as `isn't` also matches `isn’t`;
-   - a few counts: scripts, password fields, and app mount points such as `<div id="root">`.
+   - a few counts: scripts, password fields, and app mount points such as `<div id="root">`;
+   - when a rule needs them: the first `<h1>` and `<h2>` **headings**, and the text and links inside `<main>`.
 
    Broken HTML does not stop it: an unclosed `<svg>` ends at the next block tag, a missing `</head>` hides nothing.
-4. **Rules.** Each rule in [`signatures.json`](signatures.md) looks in the title, the text (title plus visible text)
-   or the raw HTML. A rule only counts when the page has little visible text: its `max_text`, or 3,000 characters
+4. **Rules.** Each rule in [`signatures.json`](signatures.md) looks in the title, the text (title plus visible text),
+   the headings or the raw HTML. A rule only counts when the page has little visible text: its `max_text`, or 3,000 characters
    by default. This one idea removes most false alarms: anti-bot scripts, captcha widgets on signup forms and cookie
    banners all sit on real pages too, but real pages also carry thousands of characters of content.
-5. **Built-in checks.** HTTP 429 means `rate_limited`; a password field on a page with under 1,500 characters means
-   `login_wall`; under 150 characters of visible text means `empty_shell`.
-6. **Verdict.** When several signals fire, the strongest category wins, in this order:
+5. **Headers, if you pass them.** A few anti-bot services mark a blocked response in its headers
+   (`cf-mitigated: challenge`, `x-dd-b`, `x-amzn-waf-action`, `x-px-blocked`). These rules are in the same file, with
+   `"in": "header"`. They count on a page of any length, because the service itself is saying what it sent. Headers
+   that sit on real pages too (`server: cloudflare`, cookies, cache headers) are not signals. `headers` takes a
+   dict, your HTTP client's headers object, a list of pairs or the raw text; without it nothing changes.
+6. **Built-in checks.** HTTP 429 means `rate_limited`; a password field on a page with under 1,500 characters means
+   `login_wall`; under 150 characters of visible text means `empty_shell`, and so does a short page whose `<main>`
+   holds next to no text and no link while the menu and the footer are there (a skeleton waiting for its scripts).
+7. **Verdict.** When several signals fire, the strongest category wins, in this order:
    `challenge`, `captcha`, `rate_limited`, `login_wall`, `consent_wall`, `soft_block`, `soft_404`, `empty_shell`.
    If nothing fired and you passed a status of 400 or more, the verdict is `http_error`. Otherwise `ok`.
 

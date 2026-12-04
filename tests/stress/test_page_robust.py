@@ -4,7 +4,7 @@ import random
 import time
 import unittest
 
-from ._util import SIG, SAMPLE, SAMPLED, SIGS, VERDICTS, add_cases, check_page, long_page, timed
+from ._util import HEADER_RULES, HEADER_SAMPLE, HEADING_RULES, HEADING_SAMPLE, SIG, SAMPLE, SAMPLED, SIGS, VERDICTS, add_cases, check_page, long_page, timed
 
 LONG = long_page("article")
 
@@ -247,7 +247,9 @@ class Signatures(unittest.TestCase):
     """The rule list itself."""
 
     def test_every_rule_has_sample(self):
-        self.assertEqual([s["id"] for s in SIGS if s["id"] not in SAMPLE], [])
+        self.assertEqual([s["id"] for s in SIGS if s["id"] not in {**SAMPLE, **HEADER_SAMPLE, **HEADING_SAMPLE}], [])
+        self.assertEqual(sorted(HEADING_SAMPLE), sorted(s["id"] for s in HEADING_RULES))
+        self.assertEqual(sorted(HEADER_SAMPLE), sorted(s["id"] for s in HEADER_RULES))
 
     def test_ids_unique(self):
         ids = [s["id"] for s in SIGS]
@@ -257,7 +259,7 @@ class Signatures(unittest.TestCase):
         self.assertTrue({s["category"] for s in SIGS} <= VERDICTS)
 
     def test_in_values_known(self):
-        self.assertTrue({s.get("in", "text") for s in SIGS} <= {"title", "text", "html"})
+        self.assertTrue({s.get("in", "text") for s in SIGS} <= {"title", "text", "html", "header", "heading"})
 
 
 def _sample_fires(rule):
@@ -270,3 +272,84 @@ def _sample_fires(rule):
 
 
 add_cases(Signatures, "sample_fires", [(r["id"].replace("-", "_"), r) for r in SAMPLED], _sample_fires)
+
+
+def _header_rule(case):
+    rule, kind = case
+
+    def t(self):
+        fires, harmless = HEADER_SAMPLE[rule["id"]]
+        page = long_page(kind)  # a long real page: only the header can decide
+        name = rule["header"]
+        self.assertTrue(check_page(page).ok)
+        for spelled in (name, name.upper(), name.title()):
+            r = check_page(page, status=200, headers={spelled: fires})
+            self.assertEqual((r.verdict, r.vendor), (rule["category"], rule.get("vendor")), r.reason)
+            self.assertIn(rule["id"], [x.id for x in r.signals])
+        self.assertNotIn(rule["id"], [x.id for x in check_page(page, headers={name: harmless}).signals])
+        # The same words in the page, or in another header, are not this rule's business.
+        self.assertNotIn(rule["id"], [x.id for x in check_page(page + f"<p>{name}: {fires}</p>").signals])
+        self.assertNotIn(rule["id"], [x.id for x in check_page(page, headers={"x-other": f"{name}: {fires}"}).signals])
+    return t
+
+
+add_cases(Signatures, "header_rule", [(f"{r['id'].replace('-', '_')}_{k}", (r, k)) for r in HEADER_RULES
+                                      for k in ("product", "article", "search")], _header_rule)
+
+
+def _heading_rule(rule):
+    def t(self):
+        s = HEADING_SAMPLE[rule["id"]]
+        menu = "<nav>" + "Section link. " * 60 + "</nav>"  # a not-found page keeps the site's menus: ~800 characters
+        fires = lambda html: rule["id"] in [x.id for x in check_page(html).signals]  # noqa: E731
+        for tag in (f"<h1>{s}</h1>", f"<H2 class='t'><span> {s} </span></H2>", f"<h1\n id=x>{s}<br></h1>"):
+            self.assertTrue(fires(menu + tag), tag)
+        for tag in (f"<h3>{s}</h3>", f"<template><h1>{s}</h1></template>", f"<h1>{s} {'and many more words ' * 8}</h1>",
+                    f"<h1>{s}", f"<!-- <h1>{s}</h1> -->", f"<script>var a = '<h1>{s}</h1>'</script>", f"<p>{s}</p><h1>Other</h1>"):
+            self.assertFalse(fires(menu + "<p>" + "Plain words. " * 80 + "</p>" + tag), tag)
+        long = long_page("forum", inject=f"<h1>{s}</h1>", where="raw")  # a long real page: over the rule's limit
+        self.assertFalse(fires(long))
+    return t
+
+
+add_cases(Signatures, "heading_rule", [(r["id"].replace("-", "_"), r) for r in HEADING_RULES], _heading_rule)
+
+
+class TitleOfALongPage(unittest.TestCase):
+    """not-found-title-long counts on pages up to 30,000 characters, so it must read the title strictly."""
+    ERROR = ["Page not found", "Erreur 404", "Page erreur 404 - Example", "Ein Fehler ist aufgetreten (#404) | example.de",
+             "Página no encontrada o de acceso restringido | EXAMPLE", "Example :: 페이지를 찾을 수 없습니다.", "404 - Seite nicht gefunden",
+             "Ошибка 404 - Пример", "Virhe: Sivua ei löytynyt - Example", "404 - https://example.in - Page Not Found",
+             "Example - De pagina kan helaas niet worden gevonden", "404 - الصفحة غير موجودة | مثال", "ページが見つかりませんでした : Example"]
+    REAL = ["404 Media", "404 - Wikipedia", "HTTP 404 - Wikipedia", "404 Not Found - HTTP | MDN", "Error 404 handling in Django - Blog",
+            "Not Found - Song by Example | Music", "How to fix a Page Not Found error in WordPress", "The Page Not Found | Films",
+            "Peugeot 404 for sale", "Room 404: a novel", "Errors and how we handle them | Docs", "Seite 404 von 512 | Forum"]
+
+    def test_error_titles_fire(self):
+        for title in self.ERROR:
+            for kind in ("product", "article"):
+                with self.subTest(title=title, kind=kind):
+                    r = check_page(long_page(kind, title=title))
+                    self.assertEqual((r.verdict, r.signals[0].id), ("soft_404", "not-found-title-long"), r.reason)
+
+    def test_real_titles_stay_ok(self):
+        for title in self.REAL:
+            for kind in ("product", "article", "docs"):
+                with self.subTest(title=title, kind=kind):
+                    r = check_page(long_page(kind, title=title))
+                    self.assertTrue(r.ok, f"{r.verdict}: {r.reason}")
+
+
+class HeaderShapes(unittest.TestCase):
+    """`headers` comes from other people's code: no value of it may crash a check or slow it down."""
+
+    def test_huge_and_hostile_headers(self):
+        page = long_page("product")
+        many = {f"x-h{n}": "v" * 50 for n in range(20_000)}
+        self.assertTrue(timed(self.id(), check_page, page, headers=many).ok)
+        self.assertTrue(check_page(page, headers={"server": "D" * 2_000_000}).ok)
+        self.assertTrue(check_page(page, headers="\n".join(":" * n for n in range(300)) + "\x00\ud800: x").ok)
+        self.assertTrue(check_page(page, headers="x-dd-b" * 100_000).ok)
+        self.assertEqual(check_page(page, headers="X-DD-B:1\nX-DD-B:2").verdict, "challenge")
+        self.assertEqual(check_page("", headers={"cf-mitigated": "challenge"}).verdict, "challenge")  # empty body
+        self.assertEqual(check_page(page, status=503, headers={"cf-mitigated": "challenge"}).verdict, "challenge")

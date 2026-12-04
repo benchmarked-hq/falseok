@@ -7,6 +7,7 @@ import io
 import json
 import re
 from collections import Counter
+from itertools import chain
 from dataclasses import dataclass, field
 from typing import Iterable, List, Optional
 
@@ -168,6 +169,8 @@ def _empty(v) -> bool:
 _BOOL_WORDS = {"true", "false", "yes", "no", "y", "n", "on", "off"}
 _NUMBER = re.compile(r"^[+-]?(\d[\d,. ']*)?\d$|^[+-]?\d*[.,]\d+$")
 _MONEY = re.compile(r"^[\s$€£¥₹₽₺₩¢%]+|[\s$€£¥₹₽₺₩¢%]+$|^(usd|eur|gbp|ron|lei|chf|cad|aud)\s*|\s*(usd|eur|gbp|ron|lei|chf|cad|aud)$", re.I)
+# A character no number can hold, even after the currency is taken off (re.I also folds ſ, İ and ı into s and i).
+_NOT_NUMBER = re.compile(r"[^\d\s+\-.,'$€£¥₹₽₺₩¢%usdeiorgbpnlchfaUSDEIORGBPNLCHFAſİı]")
 
 
 def _kind(v) -> str:
@@ -179,6 +182,8 @@ def _kind(v) -> str:
         s = v.strip().replace(" ", " ").replace(" ", " ")
         if s.lower() in _BOOL_WORDS:
             return "bool"  # CSV keeps booleans as text
+        if _NOT_NUMBER.search(s):
+            return "text"  # most text stops here, before the two slower patterns
         if _NUMBER.match(_MONEY.sub("", s)):
             return "number"
         return "text"
@@ -209,23 +214,67 @@ def _dump(v, depth: int = 0) -> str:
         return repr(v)
 
 
+def _row_key(r: dict) -> str:
+    """A row as text, to spot exact repeats. The C JSON encoder does it about 10 times faster than _dump; rows it
+    cannot encode (odd keys or values, deep nesting) fall back to _dump, marked so the two forms never mix."""
+    try:
+        return json.dumps(r, sort_keys=True)
+    except (TypeError, ValueError, RecursionError):
+        return "\x00" + _dump(r)
+
+
+_PLAIN_TYPES = (str, int, float, bool, type(None))
+
+
 class _Profile:
-    def __init__(self, rows: List[dict]):
+    def __init__(self, rows: List[dict], judged: Optional[dict] = None):
         self.n = len(rows)
-        self.fields = Counter()  # rows where the key exists
+        self.fields = Counter(chain.from_iterable(rows))  # rows where the key exists, in first-seen order
         self.empty = Counter()
         self.kinds = {}
         self.values = {}
-        for r in rows:
-            for k, v in r.items():
-                self.fields[k] += 1
-                if _empty(v):
-                    self.empty[k] += 1
+        # Column by column. Real columns repeat their values ("Diesel" 2,000 times): equal values are counted in one
+        # C-level pass, then each distinct value is judged once (and once for both runs: pass the same judged dict).
+        # Keyed by (type, value), since 1, 1.0 and True are equal in Python but not the same value here.
+        judged = {} if judged is None else judged
+        for k, have in self.fields.items():
+            col = [r[k] for r in rows] if have == self.n else [r[k] for r in rows if k in r]
+            try:
+                counts = Counter(zip(map(type, col), col))
+                exact = (float, 0.0) not in counts  # 0.0 and -0.0 would merge; they print differently
+            except TypeError:  # a list or dict in the column
+                exact = False
+            if not exact:
+                self._slow(k, col)
+                continue
+            kinds, vals = Counter(), set()
+            for key, n in counts.items():
+                j = judged.get(key)
+                if j is None:
+                    e = _empty(key[1])
+                    j = judged[key] = [e, None if e else _kind(key[1]), None]
+                if j[0]:
+                    self.empty[k] += n
                     continue
-                self.kinds.setdefault(k, Counter())[_kind(v)] += 1
-                vals = self.values.setdefault(k, set())
+                kinds[j[1]] += n
                 if len(vals) < 50:
-                    vals.add(_dump(v)[:200])
+                    if j[2] is None:
+                        j[2] = _dump(key[1])[:200]
+                    vals.add(j[2])
+            if kinds:
+                self.kinds[k] = kinds
+                self.values[k] = vals
+
+    def _slow(self, k, col) -> None:
+        """Value by value, for a column holding lists or dicts (or a 0.0 next to a -0.0)."""
+        for v in col:
+            if _empty(v):
+                self.empty[k] += 1
+                continue
+            self.kinds.setdefault(k, Counter())[_kind(v)] += 1
+            vals = self.values.setdefault(k, set())
+            if len(vals) < 50:
+                vals.add(_dump(v)[:200])
 
     def empty_rate(self, k) -> float:
         # A missing key counts as empty.
@@ -243,8 +292,16 @@ def _pct(x: float) -> str:
     return f"{x * 100:.0f}%"
 
 
-def _block_phrases() -> List:
-    return [s["_rx"] for s in load_signatures() if s.get("in_data")]
+_PHRASES = None
+
+
+def _block_phrases():
+    """One search for every block phrase at once, built once (one pass per value instead of one per phrase)."""
+    global _PHRASES
+    if _PHRASES is None:
+        parts = [f"(?:{s['_rx'].pattern})" for s in load_signatures() if s.get("in_data")]
+        _PHRASES = re.compile("|".join(parts), re.I) if parts else re.compile(r"(?!)")
+    return _PHRASES
 
 
 def _check_share(name: str, x: float) -> float:
@@ -267,7 +324,8 @@ def compare(
     rows = [r for r in rows if isinstance(r, dict)]
     if before is not None:
         before = [r for r in before if isinstance(r, dict)]
-    now = _Profile(rows)
+    judged: dict = {}  # shared by both runs: most values come back from one day to the next
+    now = _Profile(rows, judged)
     report = DataReport(rows=now.n, rows_before=len(before) if before is not None else None)
     add = report.issues.append
 
@@ -276,7 +334,7 @@ def compare(
         return report
 
     # Duplicates: whole rows that repeat.
-    keys = Counter(_dump(r) for r in rows)
+    keys = Counter(_row_key(r) for r in rows)
     dupes = sum(c - 1 for c in keys.values() if c > 1)
     if dupes / now.n > max_duplicates:
         add(Issue("duplicates", None, f"{dupes} of {now.n} rows are exact repeats ({_pct(dupes / now.n)})"))
@@ -284,9 +342,11 @@ def compare(
     # Block text that ended up inside the data ("Robot Check" as a product title).
     phrases = _block_phrases()
     hit_rows, example = 0, None
-    for r in rows:
+    # Each distinct text is searched once; rows are walked only when some text matched.
+    hits = {v for v in {v for r in rows for v in r.values() if isinstance(v, str)} if phrases.search(v)}
+    for r in rows if hits else ():
         for k, v in r.items():
-            if isinstance(v, str) and any(p.search(v) for p in phrases):
+            if isinstance(v, str) and v in hits:
                 hit_rows += 1
                 example = example or (k, v[:60])
                 break
@@ -300,7 +360,7 @@ def compare(
                 add(Issue("field_emptied", k, f"{k}: empty in all {now.n} rows"))
         return report
 
-    old = _Profile(before)
+    old = _Profile(before, judged)
     if old.n:
         drop = (old.n - now.n) / old.n
         if drop > max_drop:

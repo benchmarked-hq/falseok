@@ -26,6 +26,7 @@ challenge [DataDome]: datadome (html: "captcha-delivery.com")                 # 
 challenge [Cloudflare]: cf-just-a-moment (title: "Just a moment...")
 challenge [Akamai]: akamai-bm-verify (html: "bm-verify=")                     # a refresh to a bot check, no results
 challenge: security-check-title (title: "Security Check")
+challenge [PerimeterX]: px-blocked-header (header: "x-px-blocked: 1")        # named from the response headers
 captcha: human-check-text (text: "bots use Example too")                   # image grid, served with status 202
 soft_block: continue-shopping (text: "Click the button below to continue shopping")
 soft_block: access-denied (text: "Access Denied ... Reference #18....")
@@ -34,6 +35,7 @@ soft_block: trouble-accessing (text: "probleme la accesarea")                 # 
 soft_404: not-found-title (title: "nicht gefunden")         
 empty_shell: redirect-body (title: "301 Moved")
 empty_shell: too-little-text (0 chars of text, 18 scripts: an app that never rendered)
+empty_shell: main-empty (only 47 chars of text inside <main> (697 on the page, 56 scripts): the content never rendered)
 ```
 
 ## `vendor`

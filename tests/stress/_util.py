@@ -137,7 +137,11 @@ SAMPLE = {
     "perimeterx": "<div id=\"px-captcha\"></div>",
     "px-press-hold": "Press & Hold",
     "imperva": "<script src='/_Incapsula_Resource?SWJIYLWA=719d34d31c8e3a6e6fffd425f7e032f3'></script>",
+    "imperva-incident": "<p>Request unsuccessful. Incapsula incident ID: 428000490256449142-1104793071778532470</p>",
     "akamai-denied": "<p>Reference #18.4b2d3e17.1764850000.1a2b3c4d</p>",
+    "f5-support-id": "<p>Your support ID is: 13359978559312119488</p>",
+    "adblock-wall-de": "<p>Bitte deaktivieren Sie alle Komponenten, z.B. Browser-AddOns wie Adblocker.</p>",
+    "server-error-code": "<p>There was an error. Error 500</p>",
     "aws-waf": "<script src='https://example.token.awswaf.com/challenge.js'></script>",
     "kasada": "<script src='/149e9513-01fa-4fb0-aad4-566afd725d1b/2d206a39-8ed7-437e-a3be-862e0f06eea3/ips.js?x=1'></script>",
     "enable-js-adblock": "Please enable JS and disable any ad blocker",
@@ -170,8 +174,27 @@ SAMPLE = {
     "human-check-text": "Select all squares containing a bicycle",
     "geo-block": "This content is not available in your region",
     "not-found-short": "Page not found",
+    "request-blocked-long": "Your request has been blocked",
     "enable-js": "<noscript>Please enable JavaScript to view this page</noscript>",
+    "not-found-title-long": "Page not found",
+    "verification-title": "验证中心",
+    "privacy-gate-title": "Privacy Gate",
+    "browser-not-identified": "No podemos identificar tu navegador",
+    "pay-or-consent": "Besuchen Sie uns wie gewohnt mit Werbung und Tracking",
 }
+# Heading rules read <h1>/<h2>: a heading that fires each.
+HEADING_SAMPLE = {"not-found-heading": "Seite nicht gefunden", "error-404-heading": "404"}
+HEADING_RULES = [s for s in SIGS if s.get("in") == "heading"]
 
 # Rules we have a sample for (rules added later without a sample are listed by test_every_rule_has_sample).
 SAMPLED = [s for s in SIGS if s["id"] in SAMPLE]
+# Header rules look at a response header, not at the page: a value that fires each, and one that must not.
+HEADER_SAMPLE = {
+    "cf-mitigated-header": ("challenge", "none"),
+    "datadome-blocked-header": ("259", ""),
+    "datadome-server-header": ("DataDome", "DataDome-proxy nginx"),
+    "aws-waf-captcha-header": ("captcha", "allow"),
+    "aws-waf-challenge-header": ("challenge", "allow"),
+    "px-blocked-header": ("1", "10"),
+}
+HEADER_RULES = [s for s in SIGS if s.get("in") == "header"]

@@ -19,7 +19,8 @@ Found a block page falseok missed, or a real page it flagged? That is the most u
    }
    ```
 
-   - `in`: `title`, `text` (title plus visible text) or `html` (raw, scripts included).
+   - `in`: `title`, `text` (title plus visible text), `html` (raw, scripts included), `heading` (the first `<h1>`
+     and `<h2>` headings) or `header` (a response header; then also give `"header": "its-name"`).
    - `regex: true` if the pattern is a regular expression. Keep it simple; the test suite runs every regex against
      long adversarial strings with a time limit.
    - `max_text`: how much visible text a page may have for the rule to count (default 3,000). Lower it for markers

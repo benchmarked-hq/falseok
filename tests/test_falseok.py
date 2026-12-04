@@ -34,6 +34,7 @@ class PageTests(unittest.TestCase):
         "shell_redirect.html": ("empty_shell", None),
         "shell_js_app.html": ("empty_shell", None),
         "shell_empty.html": ("empty_shell", None),
+        "shell_skeleton.html": ("empty_shell", None),  # menu and footer came, <main> holds only placeholder headings
     }
 
     def test_block_pages(self):
@@ -60,6 +61,225 @@ class PageTests(unittest.TestCase):
     def test_login_wall(self):
         html = "<title>Welcome</title><form><input type=email><input type=password></form><p>Members only.</p>"
         self.assertEqual(check_page(html).verdict, "login_wall")
+        # A password and its confirmation: a sign-up form the visitor asked for; its captcha box guards the form.
+        signup = ("<title>Sign Up | Example</title><form><input type=email><input type=password><input type=password>"
+                  "<label>Verify you're a human</label><div class='pt-2 cf-turnstile' data-sitekey='x'></div></form>"
+                  "<p>" + "Free and editable, made by people like you. " * 8 + "</p>")
+        self.assertTrue(check_page(signup).ok, check_page(signup).reason)
+        self.assertEqual(check_page(signup.replace("<input type=password>", "", 1)).verdict, "captcha")
+
+    def test_empty_main(self):
+        menu = "<nav>" + "".join(f'<a href="/c{n}">Category number {n}</a> ' for n in range(12)) + "</nav>"
+        foot = "<footer>" + "About us. Careers. Press. Terms of use. Privacy policy. Cookie settings. " * 3 + "</footer>"
+        js = "<script src='/app.js'></script>"
+        page = lambda main, extra="", scripts=js: f"<html><body>{scripts}{menu}{main}{extra}{foot}</body></html>"
+        empty = "<main><h2>Popular homes</h2><div><span></span></div><h2>Popular homes</h2></main>"
+        r = check_page(page(empty))
+        self.assertEqual((r.verdict, r.signals[0].id), ("empty_shell", "main-empty"), r.reason)
+        # A <main> that never closes runs to the end of the page, as in a browser.
+        self.assertEqual(check_page(f"<html><body>{js}{menu}{foot}<main><h2>Popular homes</h2>").verdict, "empty_shell")
+        self.assertTrue(check_page(page("<main><h2>Popular homes</h2>")).ok)  # ... so here the footer is inside it
+        self.assertEqual(check_page(page("<MAIN class='x'></MAIN>")).verdict, "empty_shell")
+        stays_ok = {
+            "text in main": page("<main>" + "A real paragraph about the thing this page is for. " * 4 + "</main>"),
+            "links in main": page('<main><a href="/p/1"><img src="1.jpg" alt=""></a><a href="/p/2"><img src="2.jpg"></a></main>'),
+            "no scripts": page(empty, scripts=""),
+            "no main": page("<div><h2>Popular homes</h2></div>"),
+            "long page": page(empty, extra="<div>" + "Plenty of words outside the main element. " * 80 + "</div>"),
+            "second main has the text": page(empty + "<main>" + "The real content sits in a second main element. " * 4 + "</main>"),
+            "main only inside a template": page("<template>" + empty + "</template><div>" + "Shown text. " * 20 + "</div>"),
+            "content beside main": page(empty, extra="<div>" + "Grey and misty for days, little wind. " * 18 + "</div>"),
+            "search box in main": page("<main><h1>Compare prices</h1><form><input type=text name=q></form></main>"),
+        }
+        for name, html in stays_ok.items():
+            with self.subTest(name):
+                r = check_page(html)
+                self.assertTrue(r.ok, f"{r.verdict}: {r.reason}")
+        still_empty = {
+            "disabled search box": page("<main><form><input type=search disabled value='Rome'></form></main>"),
+            "only a menu in main": page("<main><nav><a href='/a'>Polls</a> <a href='/b'>Results</a></nav><div></div></main>"),
+            "header, menus and footer beside main": page(empty, extra="<header>" + "Subscribe now. " * 40 + "</header>"),
+        }
+        for name, html in still_empty.items():
+            with self.subTest(name):
+                self.assertEqual(check_page(html).verdict, "empty_shell", check_page(html).reason)
+        # A small page whose text is mostly in <main> is judged by its size alone, as before.
+        small = "<html><body><script></script><main>" + "x" * 140 + "</main><p>" + "y" * 60 + "</p></body></html>"
+        self.assertTrue(check_page(small).ok)
+        self.assertTrue(check_page(page(empty), min_text=0).ok)
+
+    def test_round2_false_alarms(self):
+        # A vendor's script on a page with real content is not a block; its block wording or a near-empty page is.
+        text = "<p>" + "Opening hours, prices and the address of every office in the country. " * 25 + "</p>"
+        script = "<script src='/_Incapsula_Resource?SWJIYLWA=abc'></script>"
+        self.assertTrue(check_page(f"<title>Offices</title>{script}{text}").ok)
+        self.assertEqual(check_page(f"<title>x</title>{script}<iframe src='/_Incapsula_Resource?x=1'></iframe>").verdict, "challenge")
+        self.assertEqual(check_page("<p>Request unsuccessful. Incapsula incident ID: 123-456</p>" + text).verdict, "challenge")
+        waf = "<script src='https://x.token.awswaf.com/x/challenge.js'></script>"
+        self.assertTrue(check_page(waf + "<p>" + "A real article paragraph with its own words. " * 15 + "</p>").ok)
+        self.assertEqual(check_page(waf + "<div id=challenge-container></div>").verdict, "challenge")
+        # 150-300 characters under many scripts: an app shell only with a sign the content is missing.
+        scripts = "<script></script>" * 25
+        small = "<p>" + "Complete review text written by a reader. " * 5 + "</p>"
+        self.assertTrue(check_page(scripts + small).ok)
+        self.assertEqual(check_page(scripts + small + "<div id='root'></div>").verdict, "empty_shell")
+        self.assertEqual(check_page(scripts + small + "<p>Loading...</p>").verdict, "empty_shell")
+        self.assertEqual(check_page(scripts + small.replace("reader", "{{item.name}}")).verdict, "empty_shell")
+        frame = "<nav>" + "".join(f"<a href='/s{n}'>Section {n}</a> " for n in range(20)) + "</nav><footer>About. Terms.</footer>"
+        self.assertEqual(check_page(scripts + frame + "<p>Search</p>").verdict, "empty_shell")  # only the frame came
+        self.assertTrue(check_page(scripts + "<nav><a href='/a'>Home</a> <a href='/b'>Help</a></nav>" + small).ok)
+        self.assertEqual(check_page(scripts + "<p>Menu Help</p>").verdict, "empty_shell")  # under min_text: as before
+        # A login box beside the page's own content is not a login wall; a page that is only the form still is.
+        form = "<form><input type=text name=u><input type=password name=p><button>Log in</button></form>"
+        home = "<p>" + "Today's races, results and the schedule for the week ahead. " * 20 + "</p>"
+        self.assertTrue(check_page("<title>Home</title>" + form + home).ok)
+        self.assertEqual(check_page("<title>Mail</title><p>Sign in to your mailbox.</p>" + form).verdict, "login_wall")
+        self.assertEqual(check_page("<title>Mail</title><form>" + home + "<input type=password></form>").verdict, "login_wall")
+
+    def test_headers(self):
+        real = (PAGES / "ok_product.html").read_text(encoding="utf-8")
+        marks = {  # rule id: (a blocked response's header, the verdict, the vendor, a value that must not count)
+            "cf-mitigated-header": ("cf-mitigated", "challenge", "challenge", "Cloudflare", ""),
+            "datadome-blocked-header": ("X-DD-B", "1", "challenge", "DataDome", ""),
+            "datadome-server-header": ("Server", "DataDome", "challenge", "DataDome", "nginx"),
+            "aws-waf-captcha-header": ("x-amzn-waf-action", "captcha", "captcha", "AWS WAF", "allow"),
+            "aws-waf-challenge-header": ("x-amzn-waf-action", "challenge", "challenge", "AWS WAF", "allow"),
+            "px-blocked-header": ("X-PX-Blocked", "1", "challenge", "PerimeterX", "0"),
+        }
+        for rule, (name, value, verdict_, vendor, harmless) in marks.items():
+            with self.subTest(rule):
+                r = check_page(real, status=200, headers={name: value})  # a long, real-looking page: the header decides
+                self.assertEqual((r.verdict, r.vendor, r.signals[0].id), (verdict_, vendor, rule), r.reason)
+                self.assertTrue(check_page(real, headers={name: harmless}).ok)
+        ordinary = {"Server": "cloudflare", "CF-RAY": "8f2a1b2c3d4e5f6a-OTP", "Set-Cookie": "datadome=abc; Path=/",
+                    "x-datadome-cid": "abc", "akamai-grn": "0.1.2.3", "x-amz-cf-id": "xyz", "Content-Type": "text/html"}
+        self.assertTrue(check_page(real, headers=ordinary).ok)
+        # Every shape an HTTP client hands over, and junk that must not crash.
+        raw = "HTTP/1.1 301 Moved\r\nx-px-blocked: 1\r\n\r\nHTTP/2 200\r\nserver: nginx\r\ncf-mitigated: challenge\r\n\r\n"
+        for shape in ({"CF-Mitigated": "challenge"}, [("cf-mitigated", "challenge")], [(b"CF-Mitigated", b"challenge")],
+                      raw, raw.encode(), {"cf-mitigated": ["challenge"]}.items()):
+            with self.subTest(shape=repr(shape)[:40]):
+                r = check_page(real, headers=shape)
+                self.assertEqual([s.id for s in r.signals], ["cf-mitigated-header"], r.reason)  # not the 301's header
+        for junk in (None, {}, [], "", "no colon here", 5, [1, 2], [("a",)], {"cf-mitigated": None}, {None: "x"}, object()):
+            with self.subTest(junk=repr(junk)[:30]):
+                self.assertTrue(check_page(real, headers=junk).ok)
+        from falseok import load_signatures
+        import tempfile, os
+        with tempfile.TemporaryDirectory() as d:
+            f = os.path.join(d, "s.json")
+            Path(f).write_text(json.dumps([{"pattern": "deny", "category": "soft_block", "in": "header"}]))
+            self.assertRaises(ValueError, load_signatures, f)
+            Path(f).write_text(json.dumps([{"pattern": "deny", "category": "soft_block", "in": "header", "header": "X-Edge"}]))
+            self.assertEqual(check_page(real, headers={"x-edge": "DENY"}, signatures=load_signatures(f)).verdict, "soft_block")
+
+    def test_languages(self):
+        # Wording taken from pages that really came back (site names removed). One line per phrase.
+        not_found = """de Seite nicht gefunden|fr Page introuvable|fr Nous ne trouvons pas la page demandée|es Página no encontrada
+            it Pagina non trovata|it La pagina richiesta non è stata trovata|pt Página não encontrada
+            nl De pagina kan helaas niet worden gevonden|pl Strona nie została odnaleziona|pl Nie znaleźliśmy tej strony
+            ro Pagina căutată nu există|sv Sidan kunde inte hittas|sv Sidan finns inte|no Siden finnes ikke|no Fant ikke siden
+            no Vi kan ikke finne siden du er ute etter|da Siden kunne ikke findes|da Siden blev desværre ikke fundet
+            fi Sivua ei löydy|fi Valitettavasti etsimääsi sivua ei löytynyt|cs Stránka nenalezena|sk Stránka sa nenašla
+            hu A keresett oldal nem található|el Η σελίδα δεν βρέθηκε|el Η ΣΕΛΙΔΑ ΠΟΥ ΖΗΤΗΣΑΤΕ ΔΕ ΒΡΕΘΗΚΕ|tr Sayfa Bulunamadı
+            ru Страница не найдена|uk Сторінка не знайдена|bg Страницата не беше намерена|hr Ups, tražena stranica nije pronađena
+            sr Izgleda da se stranica koju tražite ne može pronaći|sl Stran ne obstaja|lv Lapa nav atrasta
+            lt Atsiprašome, šio puslapio nepavyko rasti|ja ページが見つかりませんでした|ko 요청하신 페이지를 찾을 수 없습니다
+            zh 页面没有找到|zh 您访问的页面找不到了|zh-tw 找不到網頁|th ไม่พบหน้านี้|ar الصفحة غير موجودة|ar الصفحة غير متاحة
+            he העמוד שחיפשת לא נמצא|he אופס, הדף שחיפשת אינו קיים במערכת|fa صفحه یافت نشد|id Halaman tidak ditemukan
+            ms Maaf, kami tidak menemukan halaman yang anda cari|vi Nội dung không tìm thấy hoặc không tồn tại
+            en This page could not be found|de Wir können die gesuchte Seite nicht finden
+            es ¡No podemos encontrar la página que estás buscando!|es La página que buscás no está disponible.
+            pl Przepraszamy, strona nie została znaleziona|pl Strona nie znaleziona|hu A keresett oldal sajnos nem található.
+            lt Šiame puslapyje nėra informacijos, kurios jūs ieškote|en Sorry, we can't find the page you requested."""
+        menu = "<nav>" + "Home News Sport Culture Weather Contact " * 30 + "</nav>"  # 1,200 characters of site menu
+        for line in not_found.replace("\n", "|").split("|"):
+            lang, phrase = line.strip().split(" ", 1)
+            for shape in ("<title>{} - Example</title>" + menu, menu + "<h1>{}</h1>", "<body><p>{}</p><a href='/'>Home</a>"):
+                with self.subTest(lang=lang, phrase=phrase, shape=shape[:8]):
+                    r = check_page(shape.format(phrase))
+                    self.assertEqual(r.verdict, "soft_404", f"{r.reason} / {[s.id for s in r.signals]}")
+        refused = """soft_block pt Se você estiver com problemas para acessar a Pesquisa, clique aqui
+            soft_block nl Als je problemen hebt met de toegang tot Zoeken, kun je hier klikken
+            soft_block pl Jeśli masz problemy z dostępem do wyszukiwarki, kliknij tutaj
+            soft_block sv Om du har problem med att komma åt Sök kan du klicka här
+            soft_block tr Arama'ya erişme konusunda sorun yaşıyorsanız lütfen burayı tıklayın
+            soft_block ru Если у вас возникли проблемы с доступом к Поиску, нажмите здесь
+            soft_block ja 検索にアクセスできない場合は、ここをクリックしてください
+            soft_block ko 검색에 액세스하는 데 문제가 있으면 여기를 클릭하세요
+            soft_block zh 如果您无法访问搜索，请点击此处
+            soft_block ar في حال مواجهة مشاكل في الوصول إلى البحث، يُرجى النقر هنا
+            soft_block cs Pokud máte potíže s přístupem k Vyhledávání, klikněte sem
+            soft_block hu Ha problémája van a Keresőhöz való hozzáféréssel, akkor kattintson ide
+            soft_block el Αν αντιμετωπίζετε προβλήματα με την πρόσβαση στην Αναζήτηση, κάντε κλικ εδώ
+            soft_block da Hvis du har problemer med at tilgå Søgning, kan du klikke her
+            soft_block no Hvis du har problemer med å bruke Søk, kan du klikke her
+            soft_block fi Jos sinulla on ongelmia Haun käytössä, klikkaa tästä
+            soft_block uk Якщо вам не вдається отримати доступ до Пошуку, натисніть тут
+            soft_block id Jika Anda mengalami masalah saat mengakses Penelusuran, klik di sini
+            soft_block vi Nếu bạn gặp vấn đề khi truy cập vào Tìm kiếm, vui lòng nhấp vào đây
+            soft_block th หากพบปัญหาในการเข้าถึง Search โปรดคลิกที่นี่
+            soft_block hi अगर आपको Search ऐक्सेस करने में समस्या आ रही है, तो यहां क्लिक करें
+            soft_block pt Algo deu errado
+            soft_block en Sorry! Something has gone wrong. Please reach out with reference ID 0.1a2b3c4d.1700000000.5e6f7a8b
+            soft_block en IP address is blocked. Your access to Example has been temporarily blocked due to possible abuse
+            soft_block fr Malheureusement notre site n'est actuellement pas disponible.
+            soft_block ja ご使用のブラウザでJavaScriptが無効なため、一部の機能をご利用できません。
+            captcha nl We moeten soms verifiëren dat onze bezoekers echte mensen zijn.
+            soft_404 en Server Error in '/' Application. The resource cannot be found.
+            soft_404 en The page you're trying to reach cannot be found. Please visit our Homepage.
+            soft_404 en The requested content does not exist. HttpStatusCode: 404 ErrorCode: WebContentNotFound
+            soft_404 ru Оо! Страница не найдена Похоже такой страницы больше нет, либо произошла какая-то ошибка
+            captcha cs Opište kód z obrázku: submit ID pro komunikaci s podporou
+            captcha sk Opíšte kód z obrázku: submit ID pre komunikáciu s podporou
+            challenge es No podemos identificar tu navegador ¿Cómo lo solucionamos?
+            challenge en To regain access, please make sure that cookies and JavaScript are enabled before reloading the page.
+            soft_block en Example is not available to customers based in this region
+            soft_block en Due to GDPR regulations, Example.com is not available to customers located in the European Union.
+            consent_wall de Besuchen Sie Example.de wie gewohnt mit Werbung und Tracking, indem Sie der Nutzung aller Cookies zustimmen."""
+        filler = "<p>" + "Kontakt Impressum Datenschutz AGB Hilfe. " * 6 + "</p>"  # enough text not to be an empty shell
+        for line in refused.split("\n"):
+            want, lang, phrase = line.strip().split(" ", 2)
+            with self.subTest(lang=lang, phrase=phrase[:30]):
+                r = check_page(f"<html><body>{filler}<p>{phrase}</p></body></html>")
+                self.assertEqual(r.verdict, want, f"{r.reason} / {[s.id for s in r.signals]}")
+        self.assertEqual(check_page("<title>验证中心</title><p>身份核实</p>" + filler).verdict, "captcha")
+        self.assertEqual(check_page("<title>Example Media Privacy Gate</title><script></script>").verdict, "consent_wall")
+        self.assertEqual(check_page("<title>Client Challenge</title><p>A required part of this site couldn't load.</p>").verdict, "challenge")
+        self.assertEqual(check_page("<title>دخــــول | Example</title>" + filler).verdict, "login_wall")
+        # Long pages (menus, footer, news) whose title or heading is nothing but the error.
+        news = "<div>" + "Ein ganz normaler Absatz mit Inhalt. " * 200 + "</div>"  # 7,400 characters
+        for head in ("<title>הודעת שגיאה | Example</title>", "<title>דף לא נמצא</title>",
+                     "<title>Example</title><h1>HTTP 404</h1>", "<title>Example</title><h2>Opgevraagde pagina niet gevonden (Code 404)</h2>"):
+            with self.subTest(head=head):
+                more = news * 2 if "דף" in head else ""  # past the old limit of 20,000
+                r = check_page(head + news + more)
+                self.assertEqual(r.verdict, "soft_404", r.reason)
+        self.assertTrue(check_page("<title>Peugeot 404 - Example</title>" + news).ok)
+        # The same words inside a long real page are not a verdict.
+        long = "<title>Example</title><main>" + "<p>" + "Ein ganz normaler Absatz mit Inhalt. " * 300 + "</p>"
+        for phrase in ("Seite nicht gefunden", "ページが見つかりません", "проблемы с доступом", "Something has gone wrong"):
+            self.assertTrue(check_page(long + f"<p>{phrase}</p></main>").ok, phrase)
+
+    def test_charset_from_headers(self):
+        ru = "Если у вас возникли проблемы с доступом к Поиску, нажмите здесь или отправьте отзыв."
+        page = lambda text: f"<html><head><title>Search</title></head><body><p>{text}</p><p>{'. ' * 60}</p></body></html>"  # noqa: E731
+        cases = [(ru, "windows-1251", "cp1251"), ("検索にアクセスできない場合は、ここをクリックしてください。" * 3, "Shift_JIS", "cp932"),
+                 ("검색에 액세스하는 데 문제가 있으면 여기를 클릭하세요. " * 3, "EUC-KR", "cp949"), ("如果您无法访问搜索，请点击此处。" * 4, "GB2312", "gbk"),
+                 ("หากพบปัญหาในการเข้าถึง Search โปรดคลิกที่นี่ " * 3, "windows-874", "cp874")]
+        for text, declared, codec in cases:
+            with self.subTest(declared):
+                raw = page(text).encode(codec)
+                r = check_page(raw, headers={"Content-Type": f"text/html; charset={declared}"})
+                self.assertEqual((r.verdict, r.signals[0].id), ("soft_block", "trouble-accessing"), r.reason)
+                self.assertNotEqual(check_page(raw).signals[:1] and check_page(raw).signals[0].id, "trouble-accessing")
+        from falseok import decode_html
+        utf8 = page("Zażółć gęślą jaźń — “quoted”").encode("utf-8")
+        self.assertIn("gęślą", decode_html(utf8, "text/html; charset=ISO-8859-1"))  # valid UTF-8 wins over a stale header
+        self.assertIn("“quoted”", decode_html(page("“quoted”").encode("cp1252"), "iso-8859-1"))  # read as Windows-1252
+        self.assertIn("gęślą", decode_html(b'<meta charset="iso-8859-2">' + "gęślą".encode("iso-8859-2")))
+        for junk in ("x-unknown-charset", "text/html", "", None, 5, "charset=", "text/html; charset=\"utf-8\""):
+            self.assertIn("gęślą", decode_html(utf8, junk))
 
     def test_broken_html_does_not_crash(self):
         self.assertEqual(check_page("<html><body><div <<< >>> &&&").verdict, "empty_shell")
@@ -128,11 +348,165 @@ class CliTests(unittest.TestCase):
         self.assertEqual(bad.returncode, 1)
         self.assertEqual(json.loads(bad.stdout)["verdict"], "challenge")
 
+    def test_page_headers_file(self):
+        import tempfile, os
+        with tempfile.TemporaryDirectory() as d:
+            raw, as_json, bad = (os.path.join(d, n) for n in ("h.txt", "h.json", "bad.json"))
+            Path(raw).write_text("HTTP/2 403\r\nserver: cloudflare\r\ncf-mitigated: challenge\r\n\r\n")
+            Path(as_json).write_text(json.dumps({"X-DD-B": "1"}))
+            Path(bad).write_text("{not json")
+            page = str(PAGES / "ok_product.html")
+            out = self.run_cli("page", page, "--headers", raw)
+            self.assertEqual((out.returncode, out.stdout.split(":")[0]), (1, "challenge [Cloudflare]"), out.stdout)
+            self.assertEqual(self.run_cli("page", page, "--headers", as_json).returncode, 1)
+            self.assertEqual(self.run_cli("page", page, "--headers", bad).returncode, 2)
+            self.assertEqual(self.run_cli("page", page, "--headers", os.path.join(d, "missing")).returncode, 2)
+
     def test_data_exit_codes(self):
         out = self.run_cli("data", str(DATA / "jobs_today.jsonl"), "--vs", str(DATA / "jobs_yesterday.json"))
         self.assertEqual(out.returncode, 1)
         self.assertIn("salary", out.stdout)
         self.assertEqual(self.run_cli("data", "missing.json").returncode, 2)
+
+
+class DocumentTests(unittest.TestCase):
+    # A PDF or an office file is the file that was asked for, by its magic bytes only.
+    def test_pdf_is_ok(self):
+        self.assertEqual(check_page(b"%PDF-1.7\r\n%\xcc\xcc\n" + b"\x00\x01\x02" * 100).verdict, "ok")
+
+    def test_office_file_is_ok(self):
+        data = b"PK\x03\x04\x14\x00\x06\x00" + b"\x00" * 22 + b"[Content_Types].xml" + b"\x00\x9c" * 100
+        self.assertEqual(check_page(data).verdict, "ok")
+
+    def test_plain_zip_stays_not_html(self):
+        self.assertEqual(check_page(b"PK\x03\x04" + b"\x00\x01" * 200).verdict, "not_html")
+
+    def test_pdf_on_error_status_is_not_ok(self):
+        self.assertNotEqual(check_page(b"%PDF-1.7\n" + b"\x00\x01" * 100, status=500).verdict, "ok")
+
+
+class VendorIdTests(unittest.TestCase):
+    # Reference ids printed by vendor block pages.
+    def test_akamai_reference_with_colon(self):
+        page = "<html><body><h2>Access Denied</h2><div>Reference: 0.8e3bd417.1796413622.8cb1da7</div></body></html>"
+        self.assertEqual(check_page(page).verdict, "challenge")
+
+    def test_f5_support_id(self):
+        page = ("<html><body>The requested URL was rejected. Please consult with your administrator.<br>"
+                "Your support ID is: 13359978559312119488.</body></html>")
+        self.assertEqual(check_page(page).verdict, "challenge")
+
+    def test_short_support_number_is_not_f5(self):
+        page = "<html><body><p>%s</p><p>Your support ID is: 1234.</p></body></html>" % ("Help desk notes. " * 20)
+        self.assertEqual(check_page(page).verdict, "ok")
+
+
+class UnframedTests(unittest.TestCase):
+    # Header, menus and footer cut out the way a browser nests them.
+    def test_unclosed_tag_does_not_stop_the_rest(self):
+        from falseok.page import _unframed, _visible
+        out = _visible(_unframed("<nav>never closed <p>body</p><footer>foot</footer>"))
+        self.assertIn("body", out)
+        self.assertNotIn("foot", out)
+
+    def test_nested_menu_is_cut_whole(self):
+        from falseok.page import _unframed, _visible
+        out = _visible(_unframed("<nav>a <nav>crumb</nav> rest of menu</nav><p>body</p>"))
+        self.assertEqual(out, "body")
+
+    def test_article_header_and_footer_are_content(self):
+        from falseok.page import _unframed, _visible
+        html = "<header>site</header><article><header><h1>Story</h1></header><footer>by Ana</footer></article>"
+        out = _visible(_unframed(html))
+        self.assertIn("Story", out)
+        self.assertIn("by Ana", out)
+        self.assertNotIn("site", out)
+
+
+class HeadingIconTests(unittest.TestCase):
+    # A long inline icon inside a heading no longer hides the heading.
+    def test_heading_with_long_svg(self):
+        from falseok.page import _Page
+        svg = "<svg viewBox='0 0 9 9'><path d='%s'/></svg>" % ("M1 1L2 2 " * 120)
+        page = _Page("<html><body><h1 class='x' data-a='1>2'>%sPage not found</h1></body></html>" % svg)
+        self.assertEqual(page.headings, ["Page not found"])
+
+
+class DataBodyTests(unittest.TestCase):
+    # Short JSON, XML or plain-text answers are data, and deflate is undone.
+    def test_short_json_is_ok(self):
+        self.assertEqual(check_page('{"id": 1, "name": "x"}').verdict, "ok")
+
+    def test_short_xml_is_ok(self):
+        page = '<?xml version="1.0"?><rss><channel><title>t</title></channel></rss>'
+        self.assertEqual(check_page(page, headers={"Content-Type": "application/rss+xml"}).verdict, "ok")
+
+    def test_short_plain_text_stays_empty(self):
+        self.assertEqual(check_page(b"OK", headers={"Content-Type": "text/plain"}).verdict, "empty_shell")
+
+    def test_json_error_with_error_status_stays_flagged(self):
+        page = '{"message":"This service is not available from your current location."}'
+        self.assertEqual(check_page(page, status=403).verdict, "empty_shell")
+
+    def test_short_html_stays_empty(self):
+        self.assertEqual(check_page("<html><body><p>hi</p></body></html>").verdict, "empty_shell")
+
+    def test_deflate_is_undone(self):
+        import zlib
+        page = b"<html><body><h1>Access Denied</h1></body></html>"
+        self.assertNotEqual(check_page(zlib.compress(page)).verdict, "not_html")
+        raw = zlib.compressobj(wbits=-15)
+        body = raw.compress(page) + raw.flush()
+        self.assertNotEqual(check_page(body, headers={"Content-Encoding": "deflate"}).verdict, "not_html")
+
+
+class PageFormTests(unittest.TestCase):
+    # A <form> wrapped around the whole page is the page, not a login box beside it.
+    def test_page_wrapper_form_is_not_a_login_wall(self):
+        page = ("<html><body><form method='post'><header>Bank</header><main><input type='password' name='p'>"
+                "<p>%s</p></main><footer>foot</footer></form></body></html>" % ("Notice about the service. " * 40))
+        self.assertEqual(check_page(page).verdict, "ok")
+
+    def test_login_box_alone_is_still_a_wall(self):
+        page = ("<html><body><p>Sign in</p><form method='post'><input name='u'><input type='password' name='p'>"
+                "<button>Go</button></form><p>%s</p></body></html>" % ("Help text. " * 15))
+        self.assertEqual(check_page(page).verdict, "login_wall")
+
+
+class SoftServerErrorTests(unittest.TestCase):
+    # A server error page sent with status 200.
+    def test_error_500_on_short_page(self):
+        page = "<html><body><h1>There was an error</h1><p>%s</p><p>Error 500</p></body></html>" % ("Try again later. " * 15)
+        self.assertEqual(check_page(page, status=200).verdict, "soft_block")
+
+    def test_long_page_mentioning_error_500_is_ok(self):
+        page = "<html><body><p>%s Error 500 means the server failed.</p></body></html>" % ("A long guide. " * 120)
+        self.assertEqual(check_page(page).verdict, "ok")
+
+
+class LoadingNoteTests(unittest.TestCase):
+    # A short page under many scripts that still says it is loading.
+    def test_loading_note_under_scripts(self):
+        page = ("<html><body>%s<p>%s</p><div>Loading...</div></body></html>"
+                % ("<script>var a=1</script>" * 12, "Menu item one two three. " * 15))
+        self.assertEqual(check_page(page).verdict, "empty_shell")
+
+    def test_loading_word_in_prose_is_ok(self):
+        page = ("<html><body>%s<p>%s The loading dock opens at nine.</p></body></html>"
+                % ("<script>var a=1</script>" * 12, "Menu item one two three. " * 15))
+        self.assertEqual(check_page(page).verdict, "ok")
+
+    def test_loading_note_with_few_scripts_is_ok(self):
+        page = "<html><body><script></script><p>%s</p><div>Loading...</div></body></html>" % ("Words here. " * 30)
+        self.assertEqual(check_page(page).verdict, "ok")
+
+
+class AdblockWallTests(unittest.TestCase):
+    # The German wall asking to switch blockers off, in the words of a real saved page.
+    def test_german_adblock_wall(self):
+        page = ("<html><body><p>Willkommen. Bitte deaktivieren Sie sämtliche Hard- und Software-Komponenten, die in der "
+                "Lage sind Teile unserer Website zu blockieren. Z.B. Browser-AddOns wie Adblocker.</p></body></html>")
+        self.assertEqual(check_page(page).verdict, "soft_block")
 
 
 if __name__ == "__main__":

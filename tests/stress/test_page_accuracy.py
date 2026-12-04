@@ -174,7 +174,10 @@ add_cases(FalseNegativeNoise, "footer", [(n[:-5], n) for n in BLOCKS if not n.st
 
 
 class ReDoS(unittest.TestCase):
-    """Every rule regex against adversarial strings (long repeats of partial matches), 0.5 s budget each."""
+    """Every rule regex against adversarial strings (long repeats of partial matches), 2 s budget each.
+
+    The budget catches runaway backtracking, not slow machines: the slowest rule is linear, about 0.3 s for
+    200,000 characters on a desktop and about 0.5 s on a shared CI runner."""
 
 
 def _adversarial(rule):
@@ -199,7 +202,7 @@ def _redos(rule):
             t0 = time.perf_counter()
             rx.search(s)
             dt = time.perf_counter() - t0
-            self.assertLess(dt, 0.5, f"string #{i} took {dt:.2f}s")
+            self.assertLess(dt, 2.0, f"string #{i} took {dt:.2f}s")
     return t
 
 

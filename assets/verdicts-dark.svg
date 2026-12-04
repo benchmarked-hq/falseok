@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="666" viewBox="0 0 880 666" role="img" aria-label="Verdicts: ok: no block signal found; not_html: binary or compressed data; challenge: an anti-bot check page; captcha: a captcha instead of content; rate_limited: too many requests, or HTTP 429; login_wall: content needs an account; consent_wall: a consent page instead of content; soft_block: a refusal dressed as 200 OK; soft_404: 200, but says it does not exist; empty_shell: nothing usable came back; http_error: 4xx or 5xx, nothing else fired">
+<title>Verdicts: ok: no block signal found; not_html: binary or compressed data; challenge: an anti-bot check page; captcha: a captcha instead of content; rate_limited: too many requests, or HTTP 429; login_wall: content needs an account; consent_wall: a consent page instead of content; soft_block: a refusal dressed as 200 OK; soft_404: 200, but says it does not exist; empty_shell: nothing usable came back; http_error: 4xx or 5xx, nothing else fired</title>
+<rect x="0.5" y="0.5" width="879" height="665" rx="20" fill="#15181C" stroke="#3A4048"/>
+<text x="40" y="64" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="30" font-weight="800" fill="#FAFAF7" text-anchor="start">Every page gets one verdict</text>
+<rect x="40" y="92" width="236" height="38" rx="19" fill="#13303A"/>
+<text x="60" y="118" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="21" font-weight="700" fill="#7DD3EA" text-anchor="start">ok</text>
+<text x="300" y="118" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="23" font-weight="500" fill="#FAFAF7" text-anchor="start">no block signal found</text>
+<rect x="40" y="142" width="236" height="38" rx="19" fill="#262B32"/>
+<text x="60" y="168" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="21" font-weight="700" fill="#C4C9D0" text-anchor="start">not_html</text>
+<text x="300" y="168" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="23" font-weight="500" fill="#FAFAF7" text-anchor="start">binary or compressed data</text>
+<rect x="40" y="192" width="236" height="38" rx="19" fill="#3A2418"/>
+<text x="60" y="218" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="21" font-weight="700" fill="#FF8A4C" text-anchor="start">challenge</text>
+<text x="300" y="218" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="23" font-weight="500" fill="#FAFAF7" text-anchor="start">an anti-bot check page</text>
+<rect x="40" y="242" width="236" height="38" rx="19" fill="#3A2418"/>
+<text x="60" y="268" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="21" font-weight="700" fill="#FF8A4C" text-anchor="start">captcha</text>
+<text x="300" y="268" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="23" font-weight="500" fill="#FAFAF7" text-anchor="start">a captcha instead of content</text>
+<rect x="40" y="292" width="236" height="38" rx="19" fill="#3A2418"/>
+<text x="60" y="318" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="21" font-weight="700" fill="#FF8A4C" text-anchor="start">rate_limited</text>
+<text x="300" y="318" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="23" font-weight="500" fill="#FAFAF7" text-anchor="start">too many requests, or HTTP 429</text>
+<rect x="40" y="342" width="236" height="38" rx="19" fill="#3A2418"/>
+<text x="60" y="368" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="21" font-weight="700" fill="#FF8A4C" text-anchor="start">login_wall</text>
+<text x="300" y="368" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="23" font-weight="500" fill="#FAFAF7" text-anchor="start">content needs an account</text>
+<rect x="40" y="392" width="236" height="38" rx="19" fill="#3A2418"/>
+<text x="60" y="418" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="21" font-weight="700" fill="#FF8A4C" text-anchor="start">consent_wall</text>
+<text x="300" y="418" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="23" font-weight="500" fill="#FAFAF7" text-anchor="start">a consent page instead of content</text>
+<rect x="40" y="442" width="236" height="38" rx="19" fill="#3A2418"/>
+<text x="60" y="468" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="21" font-weight="700" fill="#FF8A4C" text-anchor="start">soft_block</text>
+<text x="300" y="468" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="23" font-weight="500" fill="#FAFAF7" text-anchor="start">a refusal dressed as 200 OK</text>
+<rect x="40" y="492" width="236" height="38" rx="19" fill="#262B32"/>
+<text x="60" y="518" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="21" font-weight="700" fill="#C4C9D0" text-anchor="start">soft_404</text>
+<text x="300" y="518" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="23" font-weight="500" fill="#FAFAF7" text-anchor="start">200, but says it does not exist</text>
+<rect x="40" y="542" width="236" height="38" rx="19" fill="#262B32"/>
+<text x="60" y="568" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="21" font-weight="700" fill="#C4C9D0" text-anchor="start">empty_shell</text>
+<text x="300" y="568" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="23" font-weight="500" fill="#FAFAF7" text-anchor="start">nothing usable came back</text>
+<rect x="40" y="592" width="236" height="38" rx="19" fill="#262B32"/>
+<text x="60" y="618" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="21" font-weight="700" fill="#C4C9D0" text-anchor="start">http_error</text>
+<text x="300" y="618" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="23" font-weight="500" fill="#FAFAF7" text-anchor="start">4xx or 5xx, nothing else fired</text>
+</svg>

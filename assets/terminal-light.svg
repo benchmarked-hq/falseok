@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="316" viewBox="0 0 880 316" role="img" aria-label="falseok data output: 131 rows instead of 200, duplicates, block-page text, salary emptied">
+<title>falseok data output: 131 rows instead of 200, duplicates, block-page text, salary emptied</title>
+<rect x="0.5" y="0.5" width="879" height="315" rx="20" fill="#FAFAF7" stroke="#D9D9D2"/>
+<rect x="20" y="20" width="840" height="276" rx="14" fill="#15181C"/>
+<circle cx="48" cy="48" r="6" fill="#E8590C"/>
+<circle cx="70" cy="48" r="6" fill="#5B6068"/>
+<circle cx="92" cy="48" r="6" fill="#5B6068"/>
+<text x="44" y="104" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="16" font-weight="400" fill="#A3A8B0" text-anchor="start">$ falseok data today.json --vs yesterday.json</text>
+<text x="44" y="136" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="16" font-weight="700" fill="#FF8A4C" text-anchor="start">PROBLEM: 131 rows (before: 200)</text>
+<text x="44" y="168" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="16" fill="#FAFAF7"><tspan fill="#FF8A4C">  - duplicates</tspan>: 10 of 131 rows are exact repeats (8%)</text>
+<text x="44" y="200" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="16" fill="#FAFAF7"><tspan fill="#FF8A4C">  - block_text</tspan>: 1 row contains block-page text, e.g. title = "Just a moment..."</text>
+<text x="44" y="232" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="16" fill="#FAFAF7"><tspan fill="#FF8A4C">  - rows_dropped</tspan>: 131 rows, was 200 (-34%)</text>
+<text x="44" y="264" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="16" fill="#FAFAF7"><tspan fill="#FF8A4C">  - field_emptied</tspan>: salary: 0% empty before, 62% now</text>
+</svg>

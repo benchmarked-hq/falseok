@@ -8,6 +8,12 @@ reads the blob. Pages slightly above 150 characters pass as `ok`: a large video 
 only its footer (192 characters in 1 MB) and was judged `ok`. If you parse embedded JSON, judge your parsed result
 with `falseok data` instead, or pass a higher `min_text`.
 
+**Skeleton pages are caught through `<main>` only.** A page that arrives with its menu and footer but an empty
+content area is `empty_shell` when that area is a `<main>` element (`main-empty`). The same skeleton built from plain
+`<div>`s, or marked only with `role="main"`, is not recognised: on the pages we measured, that variant added no catch.
+Like every empty-shell verdict it is about visible text, so a parser that reads the embedded data may still succeed
+on such a page.
+
 **A login page you asked for is a login page.** A site's home page that is a sign-in form ("Continue with phone,
 Email or username") is reported `ok`: falseok cannot know you wanted something else. The password-field check only
 fires on short pages.
@@ -17,9 +23,24 @@ The rules for such words need the server's wording around them ("You don't have 
 #") or must be the whole page. A block page worded in a new way can slip through: please send it (see
 [contributing](contributing.md)).
 
-**Languages.** Most rules are in English. A few are translated where we met them (page-not-found titles in eight
-languages; the search engine's "trouble accessing" page in six). A block page in another language may only be
-caught by its size (`empty_shell`) or not at all.
+**Languages.** Anti-bot services mostly answer in English or with markers that have no language, and those rules
+work everywhere. What sites write themselves is another matter. "Page not found" is covered in about 35 languages and
+the search engine's "trouble accessing" page in 27, each phrase copied from a page that really came back, none
+translated by us. On 168 refused responses from sites in 42 languages, the page alone (no status given) was flagged
+154 times; the 14 misses are sites that answer a missing page with their home page or with wording of their own.
+Refusals worded by the site ("we need to verify that our visitors are real people") exist only where we met them:
+a block page in a language we have not seen may be caught only by its size (`empty_shell`) or not at all. Send it
+(see [contributing](contributing.md)).
+
+**A title that is the error.** On pages of up to 20,000 characters a title such as "Page not found - Site" or
+"Erreur 404" is a `soft_404` even when the page still carries the site's full menu. The title must start or end with
+the error, so "404 Media", "HTTP 404 - Wikipedia" or "How to fix a Page Not Found error" stay `ok`; an article
+titled exactly "Page not found: ..." would be flagged.
+
+**Headers only add, and only for four services.** A header rule exists where we met the header on real blocked
+responses and never on a real page: Cloudflare, DataDome, AWS WAF, PerimeterX. Other services mark blocks in headers
+too; we add them when someone sends a real case. A response with none of these headers is judged by its page, as
+before.
 
 **The vendor is only named when the page names it.** A block page with no vendor marker gets the right category and
 `vendor: None`.

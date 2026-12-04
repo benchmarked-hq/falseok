@@ -35,7 +35,10 @@ def render() -> str:
         f"falseok ships {len(rules)} rules. Each one is a pattern, a place to look and a category.",
         "",
         "- **where**: `title` = the page title; `text` = the title plus the visible text (scripts, styles and",
-        "  comments removed, curly quotes made straight); `html` = the raw HTML, scripts included.",
+        "  comments removed, curly quotes made straight); `html` = the raw HTML, scripts included;",
+        "  `heading` = each of the page's first `<h1>` and `<h2>` headings (up to 120 characters long);",
+        "  `header: name` = the value of that response header, when you pass `headers`. Header rules count on a page",
+        "  of any length: they are the anti-bot service's own word about the response.",
         f"- **max text**: the rule only counts when the page has at most this many characters of visible text."
         f" Rules without their own limit use {DEFAULT_MAX_TEXT:,}. This is what keeps a real, long page from being"
         " flagged because its footer or a script mentions a block word.",
@@ -55,8 +58,10 @@ def render() -> str:
         for r in group:
             pat = r["pattern"].replace("|", "\\|")
             out.append(
-                f"| `{r['id']}` | {r.get('in', 'text')} | `{pat}`{' (regex)' if r.get('regex') else ''} | "
-                f"{r.get('vendor', '')} | {r.get('max_text', DEFAULT_MAX_TEXT):,} | {'yes' if r.get('in_data') else ''} | "
+                f"| `{r['id']}` | {'header: ' + r['header'] if r.get('in') == 'header' else r.get('in', 'text')} | "
+                f"`{pat}`{' (regex)' if r.get('regex') else ''} | {r.get('vendor', '')} | "
+                f"{'any' if r.get('in') == 'header' else format(r.get('max_text', DEFAULT_MAX_TEXT), ',')} | "
+                f"{'yes' if r.get('in_data') else ''} | "
                 f"{r.get('note', '')} |"
             )
         out.append("")
@@ -66,8 +71,9 @@ def render() -> str:
         "| id | category | when |",
         "|---|---|---|",
         "| `http-429` | rate_limited | you passed `status=429` |",
-        "| `password-form` | login_wall | the page has a password field and less than 1,500 characters of text |",
+        "| `password-form` | login_wall | the page has a password field and less than 1,500 characters of text (a page with two, a password and its confirmation, is a sign-up form: neither this check nor a captcha rule counts on it) |",
         "| `too-little-text` | empty_shell | less than `min_text` (150) characters of visible text, or less than 300 with 20 or more scripts (an app that never rendered) |",
+        "| `main-empty` | empty_shell | the page has a `<main>` with less than `min_text` characters of text and no field to type into, at least one script, under 3,000 characters in all, and `min_text` or more of them outside `<main>`, but under 600 outside `<main>` and the page's header, menus and footer; links in `<main>` count against it unless under `min_text` characters sit there (menu and footer arrived, the content did not) |",
         "| (binary check) | not_html | more than 5% of the first 4 KB is control or broken characters |",
         "| (status check) | http_error | you passed a status of 400 or more and nothing else fired |",
         "",
