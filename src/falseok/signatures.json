@@ -342,6 +342,15 @@
       "max_text": 4000
     },
     {
+      "id": "not-found-short",
+      "category": "soft_404",
+      "in": "text",
+      "pattern": "\\b(page not found|page cannot be found|seite nicht gefunden|page introuvable|p\u00e1gina no encontrada|pagina non trovata|pagina nu a fost g\u0103sit\u0103|nie znaleziono strony)\\b",
+      "regex": true,
+      "max_text": 800,
+      "note": "a short page whose text says not found, even with no title; real pages that mention it are longer"
+    },
+    {
       "id": "enable-js",
       "category": "empty_shell",
       "in": "html",

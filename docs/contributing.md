@@ -39,5 +39,5 @@ banners; a rule that fires on them will fail the build. That is on purpose.
 
 ## Code changes
 
-Standard library only, Python 3.9 or newer. Run the full suite before a pull request. The property tests in
+Standard library only, Python 3.10 or newer. Run the full suite before a pull request. The property tests in
 `tests/stress/test_props.py` need `hypothesis` (`pip install hypothesis`) and are skipped without it.

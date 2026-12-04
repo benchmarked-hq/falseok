@@ -169,6 +169,7 @@ SAMPLE = {
     "not-found-text": "The page you are looking for could not be found",
     "human-check-text": "Select all squares containing a bicycle",
     "geo-block": "This content is not available in your region",
+    "not-found-short": "Page not found",
     "enable-js": "<noscript>Please enable JavaScript to view this page</noscript>",
 }
 

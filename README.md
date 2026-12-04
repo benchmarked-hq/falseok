@@ -113,7 +113,7 @@ for issue in report.issues:
 - **A stress suite of 1,476 tests** written to break it: random bytes, 50 MB pages, unclosed tags, every
   rule's wording hidden in long real pages, CSV files from European Excel, JSON nested three levels down, a million
   rows. The first run found 107 failures; all are fixed and stay in the suite.
-- Runs on Linux, macOS and Windows, Python 3.9 to 3.13, on every change.
+- Runs on Linux, macOS and Windows, Python 3.10 to 3.14, on every change.
 
 The full story, with numbers, is in [docs/testing.md](docs/testing.md).
 

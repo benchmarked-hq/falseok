@@ -26,6 +26,11 @@ VERDICTS = ["ok", "not_html", *PRIORITY, "http_error"]
 # Real block pages measured so far carry 0 to ~2,000 characters; real content pages carry far more.
 DEFAULT_MAX_TEXT = 3000
 
+# Measured on 530 real pages: real content under 300 characters of text came with at most 19 scripts, while
+# apps that never rendered (only their menu or footer visible) came with 24 to 52.
+SHELL_TEXT = 300
+SHELL_SCRIPTS = 20
+
 _SKIP_TAGS = {"script", "style", "noscript", "template"}
 _MOUNT_IDS = {"root", "app", "__next", "__nuxt", "svelte", "main-app"}
 # Tags that break a line in a browser: text on both sides must not glue together.
@@ -264,7 +269,9 @@ def check_page(
         signals.append(Signal("http-429", "rate_limited", "status 429"))
     if reader.password_inputs and tlen < 1500:
         signals.append(Signal("password-form", "login_wall", f"password field, only {tlen} chars of text"))
-    if tlen < min_text:
+    # An app that never rendered: a menu or a footer at most, under a pile of scripts.
+    app_shell = tlen < SHELL_TEXT and reader.scripts >= SHELL_SCRIPTS
+    if tlen < min_text or app_shell:
         if not raw.strip():
             detail = "the response is empty"
         elif reader.mount_point or reader.scripts:

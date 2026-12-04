@@ -93,7 +93,7 @@ Two choices made along the way:
 No regular expression showed slow backtracking on long adversarial input.
 
 Machine: Intel i7-10700, Python 3.12, Linux. On GitHub the suite also runs on Linux, macOS and Windows with Python
-3.9 to 3.13 on every change.
+3.10 to 3.14 on every change.
 
 ## Run it yourself
 

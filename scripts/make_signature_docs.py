@@ -67,7 +67,7 @@ def render() -> str:
         "|---|---|---|",
         "| `http-429` | rate_limited | you passed `status=429` |",
         "| `password-form` | login_wall | the page has a password field and less than 1,500 characters of text |",
-        "| `too-little-text` | empty_shell | less than `min_text` (150) characters of visible text |",
+        "| `too-little-text` | empty_shell | less than `min_text` (150) characters of visible text, or less than 300 with 20 or more scripts (an app that never rendered) |",
         "| (binary check) | not_html | more than 5% of the first 4 KB is control or broken characters |",
         "| (status check) | http_error | you passed a status of 400 or more and nothing else fired |",
         "",

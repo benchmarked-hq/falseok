@@ -451,11 +451,11 @@ class Scale(unittest.TestCase):
 
     def test_1m_rows(self):
         code = (
-            "import time,resource,sys,json;from falseok import compare\n"
+            "import time,sys,json;from falseok import compare\n"
             "rows=[{f'f{j}':i if j==0 else (i*7+j)%1000 if j%2 else f'v{i%5000}-{j}' for j in range(10)} for i in range(1_000_000)]\n"
             "old=rows[:]\n"
             "t=time.time();r=compare(rows,old);dt=time.time()-t\n"
-            "print(json.dumps({'sec':round(dt,1),'maxrss_mb':resource.getrusage(resource.RUSAGE_SELF).ru_maxrss//1024,'ok':r.ok}))\n"
+            "print(json.dumps({'sec':round(dt,1),'maxrss_mb':(__import__('resource').getrusage(__import__('resource').RUSAGE_SELF).ru_maxrss//(1048576 if sys.platform=='darwin' else 1024) if sys.platform!='win32' else None),'ok':r.ok}))\n"
         )
         t0 = time.perf_counter()
         p = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=600,
