@@ -1,4 +1,4 @@
-"""Command line: falseok page ... / falseok data ..."""
+"""Command line: falseok page ... / falseok api ... / falseok data ... / falseok report ... / falseok badge ..."""
 from __future__ import annotations
 
 import argparse
@@ -6,11 +6,83 @@ import csv
 import json
 import os
 import sys
+import time
 
 from . import __version__
 from .batch import check_pages
 from .data import compare, load_rows
 from .page import _allowed, check_page, decode_html, load_signatures
+
+
+def _status(status):
+    """The --status value, refused when it is not an HTTP status."""
+    if status is not None and not 100 <= status <= 599:
+        raise ValueError(f"--status must be between 100 and 599, got {status}")
+    return status
+
+
+def _headers(path):
+    """The --headers file: raw "Name: value" lines (kept as text) or a JSON object (read as a dict); None without one."""
+    if not path:
+        return None
+    with open(path, "rb") as f:
+        headers = f.read().decode("latin-1")
+    if headers.lstrip()[:1] == "{":  # a JSON object instead of raw "Name: value" lines
+        try:
+            headers = json.loads(headers.encode("latin-1").decode("utf-8"))
+        except ValueError as e:
+            raise ValueError(f"{path}: starts like JSON but is not valid JSON ({e})") from None
+        if not isinstance(headers, dict):
+            raise ValueError(f"{path}: expected a JSON object of header names and values")
+    return headers
+
+
+def _urls(path) -> dict:
+    """The --urls file as {file name: (url, final url or None)}.
+
+    Two forms: a JSON object {"a.html": "https://...", "b.html": ["https://...", "https://.../final"]}, or text lines
+    "a.html<TAB>https://...[<TAB>final url]" (blank lines and lines starting with # are skipped).
+    """
+    with open(path, encoding="utf-8-sig") as f:
+        text = f.read()
+    found = {}
+    if text.lstrip()[:1] == "{":
+        try:
+            data = json.loads(text)
+        except ValueError as e:
+            raise ValueError(f"{path}: starts like JSON but is not valid JSON ({e})") from None
+        for name, v in data.items():
+            pair = [v] if isinstance(v, str) else v
+            if not isinstance(pair, list) or not 1 <= len(pair) <= 2 or not all(isinstance(x, str) for x in pair):
+                raise ValueError(f"{path}: {name}: expected an address or [address, final address]")
+            found[name] = (pair[0], pair[1] if len(pair) > 1 else None)
+        return found
+    for n, line in enumerate(text.splitlines(), 1):
+        if not line.strip() or line.lstrip().startswith("#"):
+            continue
+        parts = line.rstrip("\r\n").split("\t")
+        if len(parts) not in (2, 3) or not parts[0] or not parts[1]:
+            raise ValueError(f"{path}, line {n}: expected file name<TAB>address[<TAB>final address]")
+        found[parts[0]] = (parts[1], parts[2] if len(parts) > 2 and parts[2] else None)
+    return found
+
+
+def _memory(path):
+    """The site memory saved at path, or a new empty one when the file does not exist yet."""
+    from .memory import SiteMemory
+    if not os.path.exists(path):
+        return SiteMemory()
+    try:
+        return SiteMemory.load(path)
+    except (KeyError, TypeError, AttributeError) as e:
+        raise ValueError(f"{path}: not a falseok site memory file ({e})") from None
+
+
+def _say(r) -> str:
+    """One result as the plain line `falseok page` prints (without the file name)."""
+    who = f" [{r.vendor}]" if r.vendor else ""
+    wait = f", retry after {r.retry_after:g} s" if r.retry_after is not None else ""
+    return f"{r.verdict}{who}: {r.reason} -> {r.action} ({r.confidence} confidence{wait})"
 
 
 def _page(args) -> int:
@@ -19,20 +91,20 @@ def _page(args) -> int:
     if allow:
         _allowed(allow)  # a bad name stops here, before any file is read
     sigs = load_signatures(args.signatures, extra_signatures=args.extra_signatures, disable_ids=off)
-    status = args.status
-    if status is not None and not 100 <= status <= 599:
-        raise ValueError(f"--status must be between 100 and 599, got {status}")
-    headers = None
-    if args.headers:
-        with open(args.headers, "rb") as f:
-            headers = f.read().decode("latin-1")
-        if headers.lstrip()[:1] == "{":  # a JSON object instead of raw "Name: value" lines
-            try:
-                headers = json.loads(headers.encode("latin-1").decode("utf-8"))
-            except ValueError as e:
-                raise ValueError(f"{args.headers}: starts like JSON but is not valid JSON ({e})") from None
-            if not isinstance(headers, dict):
-                raise ValueError(f"{args.headers}: expected a JSON object of header names and values")
+    status = _status(args.status)
+    headers = _headers(args.headers)
+    urls = _urls(args.urls) if args.urls else None
+    if args.memory and not (args.url or urls):
+        raise ValueError("--memory needs the pages' addresses: give --url or --urls")
+    memory = _memory(args.memory) if args.memory else None
+
+    def where(path) -> dict:
+        """The address pair --urls gives this file (by the path as typed, then by its file name), or nothing."""
+        if urls is None:
+            return {}
+        pair = urls.get(path) or urls.get(os.path.basename(path))
+        return {"url": pair[0], "final_url": pair[1]} if pair else {}
+
     worst, out, stdin = 0, [], None
     many = len(args.files) > 1
     jobs = args.jobs
@@ -50,12 +122,10 @@ def _page(args) -> int:
         if args.json:
             out.append({"file": path, **r.to_dict()})
         else:
-            who = f" [{r.vendor}]" if r.vendor else ""
-            wait = f", retry after {r.retry_after:g} s" if r.retry_after is not None else ""
-            print(f"{path + ': ' if many else ''}{r.verdict}{who}: {r.reason} -> {r.action} "
-                  f"({r.confidence} confidence{wait})", flush=True)
+            print(f"{path + ': ' if many else ''}{_say(r)}", flush=True)
 
-    pending = []  # with --jobs: (path, data, error entry) read first, checked together, reported in the same order
+    # With --jobs or --memory: (path, data, error entry) read first, checked together, reported in the same order.
+    pending = []
     for path in args.files:
         try:
             if path == "-":
@@ -70,25 +140,96 @@ def _page(args) -> int:
             worst = 2
             if args.json:
                 entry = {"file": path, "verdict": None, "error": e.strerror or str(e)}
-                if jobs == 1:
+                if jobs == 1 and memory is None:
                     out.append(entry)
                 else:
                     pending.append((path, None, entry))  # keeps its place among the results
             continue
-        if jobs == 1:
-            report(path, check_page(data, **kw))
+        if jobs == 1 and memory is None:
+            report(path, check_page(data, **{**kw, **where(path)}))
         else:
             pending.append((path, data, None))
     if pending:
-        results = iter(check_pages([d for _, d, e in pending if e is None], jobs=jobs, **kw))
+        items = [{"html": d, **where(p)} if urls else d for p, d, e in pending if e is None]
+        if memory is not None:  # one process, two passes: every page is judged against all the others
+            from .memory import check_pages_with_memory
+            results = iter(check_pages_with_memory(items, memory=memory, **kw))
+        else:
+            results = iter(check_pages(items, jobs=jobs, **kw))
         for path, _, entry in pending:
             if entry is None:
                 report(path, next(results))
             else:
                 out.append(entry)
+    if memory is not None:
+        memory.save(args.memory)
     if args.json:
         print(json.dumps(out if many else out[0], indent=2, ensure_ascii=False))
+    elif len(args.files) >= 100 and sys.stderr.isatty():
+        from .report import suggestion_line
+        hint = suggestion_line(len(args.files))
+        if hint:
+            print(hint, file=sys.stderr)
     return worst
+
+
+def _api(args) -> int:
+    from .api import check_api
+    status = _status(args.status)
+    headers = _headers(args.headers)
+    try:
+        if args.file == "-":
+            data = sys.stdin.buffer.read()
+        else:
+            with open(args.file, "rb") as f:
+                data = f.read()
+    except OSError as e:
+        print(f"falseok: {args.file}: {e.strerror or e}", file=sys.stderr)
+        if args.json:
+            print(json.dumps({"file": args.file, "verdict": None, "error": e.strerror or str(e)}, indent=2,
+                             ensure_ascii=False))
+        return 2
+    r = check_api(data, status=status, headers=headers, url=args.url, empty_is_error=args.empty_is_error)
+    if args.json:
+        print(json.dumps({"file": args.file, **r.to_dict()}, indent=2, ensure_ascii=False))
+    else:
+        print(_say(r))
+    return 0 if r.ok else 1
+
+
+def _results(path) -> list:
+    """The output of `falseok page --json` read from a file, or from stdin for "-"."""
+    from .report import load_results
+    if path != "-":
+        return load_results(path)
+    data = json.loads(sys.stdin.read())
+    if isinstance(data, dict):
+        return [data]
+    if not isinstance(data, list):
+        raise ValueError("-: expected a JSON list of page results or one result object")
+    return data
+
+
+def _report(args) -> int:
+    from .report import write_report
+    s = write_report(_results(args.results), args.output, title=args.title,
+                     generated=time.strftime("%Y-%m-%d %H:%M"))
+    print(f"{args.output}: {s['checked']} page{'' if s['checked'] == 1 else 's'}, "
+          f"{s['usable']} usable ({s['usable_percent']}%)")
+    return 0
+
+
+def _badge(args) -> int:
+    from .report import badge_markdown, badge_svg, summary
+    checked = usable = None
+    if args.results:
+        s = summary(_results(args.results))
+        checked, usable = s["checked"], s["usable"]
+    svg = badge_svg(checked, usable)
+    with open(args.output, "w", encoding="utf-8") as f:
+        f.write(svg)
+    print(badge_markdown(checked, usable, image=args.output))
+    return 0
 
 
 def _data(args) -> int:
@@ -128,8 +269,38 @@ def main(argv=None) -> int:
                     help="accept these categories, e.g. login_wall when you scrape behind a login (repeatable)")
     pg.add_argument("--jobs", type=int, default=1, metavar="N",
                     help="check this many files at once (default 1; 0 = every CPU core); the results are the same")
+    pg.add_argument("--urls", metavar="FILE", help="the address of each file: a JSON object {\"a.html\": \"https://...\"} "
+                    "(or [address, final address]), or lines 'a.html<TAB>address[<TAB>final address]'; a file is "
+                    "found by the name you typed or by its file name")
+    pg.add_argument("--memory", metavar="FILE", help="remember the site's pages in FILE (made if missing, saved after): "
+                    "a deep address that shows the home page or a page seen at other paths becomes soft_404; "
+                    "needs --url or --urls, checks in one process")
     pg.add_argument("--json", action="store_true")
     pg.set_defaults(fn=_page)
+
+    ap = sub.add_parser("api", help="is this JSON answer the data, or an error dressed as 200 OK?")
+    ap.add_argument("file", help="the response body, or - for stdin")
+    ap.add_argument("--status", type=int, help="the HTTP status you got")
+    ap.add_argument("--headers", metavar="FILE", help="the response headers you got: a file of 'Name: value' lines "
+                    "(what `curl -D FILE` saves) or a JSON object")
+    ap.add_argument("--url", help="the address you asked for")
+    ap.add_argument("--empty-is-error", action="store_true",
+                    help="treat an empty answer ([], {}, {\"data\": []} ...) as empty_shell instead of ok")
+    ap.add_argument("--json", action="store_true")
+    ap.set_defaults(fn=_api)
+
+    rp = sub.add_parser("report", help="turn `falseok page --json` results into one HTML page you can share")
+    rp.add_argument("results", help="the saved output of `falseok page ... --json`, or - for stdin")
+    rp.add_argument("-o", "--output", default="report.html", metavar="FILE", help="where to write it (default report.html)")
+    rp.add_argument("--title", help="the page's title (default: the headline numbers)")
+    rp.set_defaults(fn=_report)
+
+    bg = sub.add_parser("badge", help="write a README badge (SVG) and print the markdown line for it")
+    bg.add_argument("results", nargs="?", help="the saved output of `falseok page ... --json`, or - for stdin; "
+                    "without it the badge just says 'checked'")
+    bg.add_argument("-o", "--output", default="falseok-badge.svg", metavar="FILE",
+                    help="where to write the SVG (default falseok-badge.svg)")
+    bg.set_defaults(fn=_badge)
 
     dt = sub.add_parser("data", help="did this dataset silently break?")
     dt.add_argument("file", help="today's data: .json, .jsonl or .csv")

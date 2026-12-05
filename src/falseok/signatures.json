@@ -217,6 +217,24 @@
       "max_text": 1500
     },
     {
+      "id": "checking-browser-text",
+      "category": "challenge",
+      "in": "text",
+      "pattern": "checking your browser before accessing|verifying your browser|verificăm browserul|dein browser löst gerade eine kurze automatische aufgabe",
+      "regex": true,
+      "max_text": 1500,
+      "note": "an anti-bot interstitial that says it is checking the browser, served with 200"
+    },
+    {
+      "id": "captcha-title",
+      "category": "captcha",
+      "in": "title",
+      "pattern": "\\bcaptcha\\b",
+      "regex": true,
+      "max_text": 1500,
+      "note": "a short page whose title names the captcha it shows"
+    },
+    {
       "id": "akamai-bm-verify",
       "category": "challenge",
       "in": "html",
@@ -588,6 +606,24 @@
       "regex": true,
       "max_text": 2500,
       "note": "the web server's own welcome page: the site itself is not there"
+    },
+    {
+      "id": "hosting-default-page",
+      "category": "soft_404",
+      "in": "text",
+      "pattern": "^ ?domain default page\\b|you've successfully installed tomcat|you are all set to go!? all you have to do now is upload your website files",
+      "regex": true,
+      "max_text": 2500,
+      "note": "a hosting company's or app server's placeholder for a site that was never uploaded"
+    },
+    {
+      "id": "unavailable-title",
+      "category": "soft_block",
+      "in": "title",
+      "pattern": "^(site is under construction|서비스 점검|ただいまメンテナンス中です)",
+      "regex": true,
+      "max_text": 1500,
+      "note": "the page's title says the site is closed for maintenance or not built yet"
     },
     {
       "id": "parked-domain",

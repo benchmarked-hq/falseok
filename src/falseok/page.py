@@ -6,6 +6,7 @@ import json
 import os
 import re
 import sys
+import threading
 import unicodedata
 import zlib
 from dataclasses import dataclass, field
@@ -1128,6 +1129,15 @@ _DEFAULT: Optional[List[dict]] = None
 _DEFAULT_CAP: Optional[int] = None  # _text_cap(_DEFAULT, 0), found once
 
 
+class _Handover(threading.local):
+    """Per thread: when `on`, check_page leaves its page reader in `reader` (private, for the site memory)."""
+    on = False
+    reader = None
+
+
+_HANDOVER = _Handover()
+
+
 def _status(status) -> Optional[int]:
     if status is None:
         return None
@@ -1781,6 +1791,8 @@ def check_page(
           and (status is None or status < 400) and all(x.id == "too-little-text" for x in result.signals)
           and _WAY_ON.search(raw)):
         result.confidence = "low"  # too little text alone, on a page that still shows an image or a link (_WAY_ON)
+    if _HANDOVER.on:
+        _HANDOVER.reader = reader  # site memory reuses the text read here instead of reading the page again
     if counted:
         return result
     result._count_scripts = lambda: reader.scripts  # the first pass stopped early: counted when script_count is read

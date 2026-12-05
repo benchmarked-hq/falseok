@@ -766,6 +766,43 @@ class RoundThreeTests(unittest.TestCase):
         self.assertTrue(check_page(page).ok, check_page(page).reason)
 
 
+class RoundFiveTests(unittest.TestCase):
+    # Round 5: interstitials and closed sites the earlier rounds let through, each with a real page left alone.
+    long = RoundThreeTests.long
+
+    def test_browser_check_interstitial(self):
+        for said in ("Checking your browser before accessing the website... Please complete the security check.",
+                     "Protecție DDoS Veți fi redirecționat(ă) în 5 secunde... Verificăm browserul dvs. înainte de a accesa",
+                     "Sicherheitscheck Einen kleinen Moment ... Dein Browser löst gerade eine kurze automatische Aufgabe"):
+            with self.subTest(said):
+                r = check_page(f"<p>{said}</p>")
+                self.assertEqual(r.verdict, "challenge")
+                self.assertNotEqual(r.confidence, "high")
+        self.assertTrue(check_page("<p>Checking your browser before accessing a site is common.</p>" + self.long).ok)
+
+    def test_captcha_title(self):
+        r = check_page("<title>Captcha Magalu</title><p>Complete o CAPTCHA para confirmar.</p>")
+        self.assertEqual(r.verdict, "captcha")
+        self.assertTrue(check_page("<title>What a captcha is</title>" + self.long).ok)
+
+    def test_hosting_placeholder(self):
+        for page in ("<title>Default page</title><p>You Are All Set to Go! All you have to do now is upload your "
+                     "website files and start your journey.</p>",
+                     "<title>Apache Tomcat/7.0.82</title><p>If you're seeing this, you've successfully installed "
+                     "Tomcat. Congratulations!</p>"):
+            with self.subTest(page[:40]):
+                self.assertEqual(check_page(page).verdict, "soft_404")
+        self.assertTrue(check_page("<p>Once you've successfully installed Tomcat, deploy the app.</p>" + self.long).ok)
+
+    def test_closed_site_title(self):
+        for title in ("Site is Under Construction", "서비스 점검", "ただいまメンテナンス中です。 | teket"):
+            with self.subTest(title):
+                r = check_page(f"<title>{title}</title><p>" + "This site is not available right now. " * 6 + "</p>")
+                self.assertEqual(r.verdict, "soft_block")
+                self.assertNotEqual(r.confidence, "high")
+        self.assertTrue(check_page("<title>서비스 점검 안내 모음</title>" + self.long).ok)
+
+
 class RoundFourTests(unittest.TestCase):
     # Round 4 of the accuracy work: wording of saved pages, each with a real page the rule must leave alone.
     js = "<script src='/app.js'></script>"
