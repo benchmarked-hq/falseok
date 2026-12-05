@@ -8,6 +8,7 @@ import os
 import sys
 
 from . import __version__
+from .batch import check_pages
 from .data import compare, load_rows
 from .page import _allowed, check_page, decode_html, load_signatures
 
@@ -34,6 +35,27 @@ def _page(args) -> int:
                 raise ValueError(f"{args.headers}: expected a JSON object of header names and values")
     worst, out, stdin = 0, [], None
     many = len(args.files) > 1
+    jobs = args.jobs
+    if jobs < 0:
+        raise ValueError(f"--jobs must be 0 (all cores) or more, got {jobs}")
+    jobs = (os.cpu_count() or 1) if jobs == 0 else jobs
+    kw = dict(status=status, signatures=sigs, headers=headers,  # bytes: the headers may name the charset
+              url=args.url, final_url=args.final_url, disable_ids=off, allow_categories=allow)
+
+    def report(path, r):
+        """Count one result toward the exit code and print it (or keep it for --json)."""
+        nonlocal worst
+        if not r.ok:
+            worst = max(worst, 1)
+        if args.json:
+            out.append({"file": path, **r.to_dict()})
+        else:
+            who = f" [{r.vendor}]" if r.vendor else ""
+            wait = f", retry after {r.retry_after:g} s" if r.retry_after is not None else ""
+            print(f"{path + ': ' if many else ''}{r.verdict}{who}: {r.reason} -> {r.action} "
+                  f"({r.confidence} confidence{wait})", flush=True)
+
+    pending = []  # with --jobs: (path, data, error entry) read first, checked together, reported in the same order
     for path in args.files:
         try:
             if path == "-":
@@ -47,19 +69,23 @@ def _page(args) -> int:
             print(f"falseok: {path}: {e.strerror or e}", file=sys.stderr)
             worst = 2
             if args.json:
-                out.append({"file": path, "verdict": None, "error": e.strerror or str(e)})
+                entry = {"file": path, "verdict": None, "error": e.strerror or str(e)}
+                if jobs == 1:
+                    out.append(entry)
+                else:
+                    pending.append((path, None, entry))  # keeps its place among the results
             continue
-        r = check_page(data, status=status, signatures=sigs, headers=headers,  # bytes: the headers may name the charset
-                       url=args.url, final_url=args.final_url, disable_ids=off, allow_categories=allow)
-        if not r.ok:
-            worst = max(worst, 1)
-        if args.json:
-            out.append({"file": path, **r.to_dict()})
+        if jobs == 1:
+            report(path, check_page(data, **kw))
         else:
-            who = f" [{r.vendor}]" if r.vendor else ""
-            wait = f", retry after {r.retry_after:g} s" if r.retry_after is not None else ""
-            print(f"{path + ': ' if many else ''}{r.verdict}{who}: {r.reason} -> {r.action} "
-                  f"({r.confidence} confidence{wait})", flush=True)
+            pending.append((path, data, None))
+    if pending:
+        results = iter(check_pages([d for _, d, e in pending if e is None], jobs=jobs, **kw))
+        for path, _, entry in pending:
+            if entry is None:
+                report(path, next(results))
+            else:
+                out.append(entry)
     if args.json:
         print(json.dumps(out if many else out[0], indent=2, ensure_ascii=False))
     return worst
@@ -100,6 +126,8 @@ def main(argv=None) -> int:
     pg.add_argument("--disable", metavar="ID[,ID...]", action="append", help="ignore these signal ids (repeatable)")
     pg.add_argument("--allow", metavar="CATEGORY[,CATEGORY...]", action="append",
                     help="accept these categories, e.g. login_wall when you scrape behind a login (repeatable)")
+    pg.add_argument("--jobs", type=int, default=1, metavar="N",
+                    help="check this many files at once (default 1; 0 = every CPU core); the results are the same")
     pg.add_argument("--json", action="store_true")
     pg.set_defaults(fn=_page)
 

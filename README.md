@@ -62,6 +62,24 @@ Some of these tools were built for a narrower job (only Cloudflare challenges, o
 **Speed:** about 1.3 times faster than the most used JavaScript detector, level with the Rust classifier, about 30.0 times faster than the new Python classifier. The quickest checks (the Rust challenge detector, the proxy add-on's ban rule, the Cloudflare checks, status code, page size) are faster still, because they read almost nothing or stop at the first match. Next to a download of 500 ms or more, under 2 ms is noise.
 <!-- bench:end -->
 
+The table above was measured with 0.2.0. How 0.3 compares with 0.1 and 0.2, on 40,432 fresh pages none of them was tuned on:
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/benchmarked-hq/falseok/main/assets/versions-dark.svg">
+    <img src="https://raw.githubusercontent.com/benchmarked-hq/falseok/main/assets/versions-light.svg" alt="Three versions on the same 40,432 fresh pages: 0.3 checks a page in 1.68 ms (0.1: 15.4 ms, 0.2: 2.15 ms), catches 74.6% of made-up addresses that answer 200 OK (0.1: 64.2%), gets 97.7% of everyday pages right (0.1: 97.4%), and checks 2,000 files 3.6 times faster on all cores" width="880">
+  </picture>
+</p>
+
+## New in 0.3
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/benchmarked-hq/falseok/main/assets/new03-dark.svg">
+    <img src="https://raw.githubusercontent.com/benchmarked-hq/falseok/main/assets/new03-light.svg" alt="New in 0.3: where the request ended up (url, final_url), what to do next (action, confidence, retry_after), page facts, your own rules, many pages at once (check_pages, --jobs)" width="880">
+  </picture>
+</p>
+
 ## More than a block detector
 
 <!-- more:start -->
@@ -163,6 +181,14 @@ r = check_page(html, signatures=load_signatures(extra_signatures="my_rules.json"
 ```
 
 Details in [docs/signatures.md](https://github.com/benchmarked-hq/falseok/blob/main/docs/signatures.md#adjust-the-rules).
+
+Many pages at once: `falseok page pages/*.html --jobs 0` uses every CPU core; the answers and their order are the
+same as with one. In Python, `falseok.check_pages(items, jobs=None)` takes html (or dicts of `check_page` arguments)
+and returns a list of results in the same order.
+
+```python
+results = falseok.check_pages([{"html": body, "status": 200} for body in bodies], jobs=4)
+```
 
 ## Check data
 

@@ -51,6 +51,11 @@ MAIN_PAGE_TEXT = 3000
 # outside <main>, the page header, menus and footer (an app-install notice); a real home page with its weather
 # report there, 804.
 SIDE_TEXT = 600
+# The same skeleton without a <main> to point at: header, menus and footer, and next to nothing between them. On the
+# labelled sets the skeletons kept 0 to 23 characters outside that frame and the frame was mostly menu labels; a real
+# page with an empty middle carried its own prose in the header (more than half of its text outside links and buttons).
+FRAME_ONLY_TEXT = 25
+FRAME_SCRIPTS = 4
 
 # The page is read with a few regular expressions, not an HTML parser: same text, about 5 times faster, and the same
 # result on every Python version (the standard library parser changed its rules for <script> and friends in 2025).
@@ -80,23 +85,31 @@ _RAW = ("script", "style", "xmp", "iframe", "noembed", "noframes", "textarea", "
 # browser, and the search never restarts from each "<" (a page of 10,000 unclosed tags would take minutes).
 # The first pass also finds noscript/template tags: their content is never shown (they nest: web components put
 # templates in templates).
-# (The names are written as a tree behind a first-letter check: this pattern is tried at every "<" of the page.)
-_OPEN = re.compile(r"<(?:!--|(?=[sSxXiInNtT])(?P<raw>%s)(?=[\s/>])%s(?:>|\Z)"
-                   r"|(?P<end>/?)(?=[nNtT])(?P<skip>%s)(?=[\s/>])[^>]*(?:>|\Z))"
-                   % (_anycase(r"s(?:cript|tyle)|xmp|iframe|no(?:embed|frames)|t(?:extarea|itle)"), _attrs("a"),
-                      _anycase("noscript|template")))
+# (The names are written as a tree behind a first-letter check: this pattern is tried at every "<" of the page. A
+# first gate turns away <div>, <a>, <p>... in one step; the three branches never match at the same place, so their
+# order does not matter.)
+# A comment is matched whole, up to its first "--!?>" (or the end of the page): the dash loop stops at each "-", so
+# the end found is the first one after "<!--", as a separate search for it would find. One search less per comment.
+_OPEN = re.compile(r"<(?=[/!sStTiInNxX])(?:(?=[/nNtT])(?P<end>/?)(?=[nNtT])(?P<skip>%s)(?=[\s/>])[^>]*(?:>|\Z)"
+                   r"|(?=[sSxXiInNtT])(?P<raw>%s)(?=[\s/>])%s(?:>|\Z)|!--%s(?:--!?>|\Z))"
+                   % (_anycase("noscript|template"),
+                      _anycase(r"s(?:cript|tyle)|xmp|iframe|no(?:embed|frames)|t(?:extarea|itle)"), _attrs("a"),
+                      r"(?:[^-]++|-(?!-!?>))*+" if _ATOMIC else r"(?:[^-]+|-(?!-!?>))*"))
 _CLOSE = {t: re.compile(r"</%s(?=[\s/>])[^>]*(?:>|\Z)" % _anycase(t)) for t in _RAW}
-_COMMENT_END = re.compile(r"--!?>")
 # Never shown either: an <svg> up to its end, or up to a page tag when it was never closed (atomic again).
+# A self-closed <svg .../>: its first ">" right after a "/" (= the lazy [^>]*?/>, which cannot pass a ">" either; the
+# "/" cannot come before the attributes, a "g" stands there), about a tenth faster on the svg pass.
 _SVG = re.compile(
-    (r"<%s(?=[\s/>])(?:[^>]*?/>|(?:[^<]++|<(?!/%s|(?:%s)[\s/>]))*+(?:</%s[^>]*(?:>|\Z))?)" if _ATOMIC else
-     r"<%s(?=[\s/>])(?:[^>]*?/>|(?=(?P<s>(?:[^<]+|<(?!/%s|(?:%s)[\s/>]))*))(?P=s)(?:</%s[^>]*(?:>|\Z))?)")
+    (r"<%s(?=[\s/>])(?:[^>]*+(?<=/)>|(?:[^<]++|<(?!/%s|(?:%s)[\s/>]))*+(?:</%s[^>]*(?:>|\Z))?)" if _ATOMIC else
+     r"<%s(?=[\s/>])(?:[^>]*(?<=/)>|(?=(?P<s>(?:[^<]+|<(?!/%s|(?:%s)[\s/>]))*))(?P=s)(?:</%s[^>]*(?:>|\Z))?)")
     % (_anycase("svg"), _anycase("svg"), _anycase("body|main|article|section|p|div|h1|h2|h3|ul|table|footer"), _anycase("svg")))
 # Tags that break a line in a browser (written as a tree for speed): text on both sides must not glue together.
-_BLOCK_TAG = re.compile(r"</?(?:%s)(?=[\t\n\r\f />])%s(?:>|\Z)" % (_anycase(
-    r"a(?:ddress|rticle|side)|b(?:lockquote|ody|r|utton)|d(?:d|etails|i(?:alog|v)|l|t)|f(?:i(?:eldset|g(?:caption|ure))"
-    r"|o(?:oter|rm))|h(?:[1-6]|eader|r|tml)|i(?:mg|nput)|l(?:abel|egend|i)|main|nav|o(?:l|ption)|p(?:re)?|s(?:e(?:ction|lect)"
-    r"|ummary)|t(?:able|body|d|extarea|foot|h(?:ead)?|itle|r)|ul"), _attrs("a")))
+# A first-letter gate, the most frequent names first (a name followed by its delimiter matches one way only, so the
+# order does not change a match), and a bare ">" taken before the attribute loop: about a tenth faster, same matches.
+_BLOCK_TAG = re.compile(r"</?(?=[dDlLpPtTiIhHbBuUsSfFaAnNoOmM])(?:%s)(?:>|[\t\n\r\f /]%s(?:>|\Z))" % (_anycase(
+    r"d(?:iv|d|t|l|etails|ialog)|l(?:i|abel|egend)|p(?:re)?|t(?:d|r|h(?:ead)?|able|body|itle|foot|extarea)|i(?:mg|nput)"
+    r"|h(?:[1-6]|eader|r|tml)|b(?:r|utton|ody|lockquote)|ul|s(?:ection|elect|ummary)|f(?:ooter|orm|ig(?:ure|caption)"
+    r"|ieldset)|a(?:rticle|side|ddress)|nav|o(?:ption|l)|main"), _attrs("a")))
 _ANY_TAG = re.compile(r"<(?:/?[a-zA-Z]|[!?])%s(?:>|\Z)|</(?![a-zA-Z])[^>]*(?:>|\Z)" % _attrs("a"))
 # <input> tags, then their attributes one by one (name, optional value), the way a browser reads them.
 _INPUT_TAG = re.compile(r"<%s(?=[\t\n\r\f />])(%s)(?:>|\Z)" % (_anycase("input"), _attrs("a")))
@@ -119,17 +132,29 @@ _MOUNT = re.compile(r"""id\s*=\s*["']?(?:root|app|__next|__nuxt|svelte|main-app)
 _EMPTY_MOUNT = re.compile(r"""id\s*=\s*["']?(?:root|app|__next|__nuxt|svelte|main-app)["']?(?=[\s/>])[^>]*>\s*</""")
 _NOT_RENDERED = re.compile(r"\{\{[^{}]{1,80}\}\}|\bloading\b", re.I)
 # A loading note in the words real stuck pages used ("Loading...", Finnish "Ladataan").
-_LOADING = re.compile(r"\bloading\.\.\.|\bladataan\b", re.I)
+_LOADING = re.compile(r"\bloading\.\.\.|\bladataan\b|\bcarregando(?: \S+){0,2}\.\.\.|جاري التحميل", re.I)
+# Rows of dots an app draws where its text will go (a 77-dot line, again and again), never filled in.
+_DOT_ROWS = re.compile(r"(?:^| )\.{30,}(?: \.{30,}){2,}")
+# A template's {{name}} the app never filled in (Angular's {{'key' | translate}}).
+_TEMPLATE = re.compile(r"\{\{[^{}]{1,80}\}\}")
+# A search that found nothing, said inside <main>: the page answered, it is not an empty frame.
+_NO_RESULTS = re.compile(r"nothing matched your search|\bno (?:matching )?(?:search )?results\b|\bkeine? suchergebnis|"
+                         r"\baucun r[ée]sultat|\baffichage de 0 r[ée]sultat|\bsin resultados\b|\bnessun risultato\b|\bgeen (?:zoek)?resultaten\b|"
+                         r"ничего не найдено|検索結果.{0,10}0件", re.I)
+_LABELS = re.compile(r"<(a|button)(?=[\t\n\r\f />])[^>]*>.*?</\1[\t\n\r\f ]*>", re.I | re.S)
+# A link to a place on the same page ("skip to content"): a way around the frame, not content.
+_JUMP_LINK = re.compile(r"""<a\b[^>]*\bhref\s*=\s*["']#[^"']*["'][^>]*>.{0,120}?</a\s*>""", re.I | re.S)
 _FORM = re.compile(r"<%s(?=[\t\n\r\f />]).*?(?:</%s[^>]*>|\Z)" % (_anycase("form"), _anycase("form")), re.S)
 # Curly quotes and "…" become plain ones, so "isn’t" matches a rule written as "isn't". (\s+ already turns nbsp into a space.)
 _PLAIN = {"’": "'", "‘": "'", "ʼ": "'", "“": '"', "”": '"', "…": "...", "\u200b": ""}
 _PLAIN_RX = re.compile("[%s]" % "".join(_PLAIN))
+_PLAIN_ITEMS = tuple(_PLAIN.items())
 _BAD_CHAR = re.compile("[\x00-\x08\x0b\x0e-\x1f\ufffd]")
 
 # The address checks (only when check_page gets an address) read lowercased paths one whole segment at a time, an
 # optional file extension allowed: "/authors" is not "auth", "/errors-and-omissions-blog" is not "error".
 # Sign-in pages by path segment (users/sign_in and account(s)/login end in one of these too).
-_LOGIN_PATH = re.compile(r"(?:^|/)(?:log-?in|sign-?in|sign_in|logon|auth|authenticate|sso|oauth2?|authorize)"
+_LOGIN_PATH = re.compile(r"(?:^|/)(?:log-?in|sign-?in|sign_in|logon|auth|authenticate|sso|oauth2?|authorize|uyegirisi)"
                          r"(?:\.[a-z0-9]+)?(?:/|$)")
 # Sign-in services on a host of their own.
 _LOGIN_HOST = re.compile(r"^(?:login|auth|sso|accounts)\.")
@@ -138,7 +163,7 @@ _CONSENT_HOST = re.compile(r"^(?:consent|guce)\.")
 # Consent and cookie walls by path segment.
 _CONSENT_PATH = re.compile(r"(?:^|/)(?:consent|cookie-consent|cookies|gdpr|privacy-gate|cmp)(?:\.[a-z0-9]+)?(?:/|$)")
 # Error pages by path segment or file name (404.aspx, error.html, /errors/500...).
-_ERROR_PATH = re.compile(r"(?:^|/)(?:404|500|errors?|error-page|errorpage|notfound|not-found|page-not-found|"
+_ERROR_PATH = re.compile(r"(?:^|/)(?:404|500|errors?|error[-_]?page|page_error|notfound|not-found|page-not-found|"
                          r"pagenotfound)(?:\.[a-z0-9]+)?(?:/|$)")
 # A home page: "/", "/index.*", or a single language segment (/en/, /de-de/, /pt_br), with or without its index.
 _HOME_PATH = re.compile(r"^/(?:[a-z]{2}(?:[-_][a-z]{2,4})?(?:/|$))?(?:index\.[a-z0-9]+)?$")
@@ -192,6 +217,7 @@ _SIGNAL_CONFIDENCE = {
     "redirect-home": "medium",
     "too-little-text": "low",  # high when "the response is empty"
     "main-empty": "low",
+    "frame-only": "low",
     "not-rendered": "low",
     "search-lost": "low",
 }
@@ -242,18 +268,92 @@ class PageResult:
             "script_count": self.script_count,
         }
 
+    def _length_at_least(self) -> int:
+        """text_length, or the part of it already measured when the rest waits to be read (always more than any
+        threshold check_page compares it with)."""
+        return self.__dict__.get("_text_length", 0)
+
+    def __getstate__(self) -> dict:
+        # A copy or a pickle carries the measured length and count, not the functions that measure them.
+        self.text_length
+        self.script_count
+        return self.__dict__
+
+
+def _get_text_length(self: PageResult) -> int:
+    """On a long page check_page reads the text only as far as its checks need: the rest is measured on first read."""
+    count = self.__dict__.pop("_count_text", None)
+    if count is not None:
+        self._text_length = count()
+    return self._text_length
+
+
+def _set_text_length(self: PageResult, value: int) -> None:
+    """A length set by hand replaces the one waiting to be measured."""
+    self.__dict__.pop("_count_text", None)
+    self._text_length = value
+
+
+def _get_script_count(self: PageResult) -> int:
+    """On a long page check_page reads the markup only as far as its checks need: the rest is counted on first read."""
+    count = self.__dict__.pop("_count_scripts", None)
+    if count is not None:
+        self._script_count = count()
+    return self._script_count
+
+
+def _set_script_count(self: PageResult, value: int) -> None:
+    """A count set by hand replaces the one waiting to be made."""
+    self.__dict__.pop("_count_scripts", None)
+    self._script_count = value
+
+
+# Properties over the dataclass fields: construction, equality, repr and to_dict() see the exact values as before.
+PageResult.text_length = property(_get_text_length, _set_text_length)
+PageResult.script_count = property(_get_script_count, _set_script_count)
+
 
 class _Page:
     """The page roughly as a browser shows it: the title, the visible text, a few counts."""
 
-    def __init__(self, raw: str) -> None:
-        out: List[str] = []
-        hidden: List[tuple] = []  # noscript/template parts, as (first, last) indexes into out
-        pos, n, title, depth, first, scripts = 0, len(raw), None, 0, 0, 0
+    def __init__(self, raw: str, cap: Optional[int] = None) -> None:
+        """cap: stop reading the visible text once it is longer than this (text_floor, cut); None reads it all. The
+        first pass (comments, script/style content and hidden parts out) then also runs only as far as the text needs;
+        everything that needs the whole page (shown, markup, scripts, text) finishes it on first use."""
+        self.raw, self._out, self._hidden, self._used = raw, [], [], 0  # _used: hidden parts already in _shown
+        self._pos, self._title, self._depth, self._first, self._scripts = 0, None, 0, 0, 0  # _pos None: pass done
+        self._done, self._shown, self._markup = 0, "", None  # _done: pieces of _out already in _shown
+        if cap is None:
+            self._read(len(raw) + 1)
+            self._extend()
+            self._text, self.cut = _visible(self._shown), len(self._shown)
+        else:
+            self._read(_FIRST_READ)
+            self._extend()
+            more = self._more if self._pos is not None else None
+            self._text, self.cut = _visible_upto(self._shown, cap, more)
+        # partial: the text was read only up to cut (the first pass may have stopped too: cut is then inside _shown)
+        self.partial = self.cut < len(self._shown)
+        if self._title is None and self._pos is not None:
+            self._read_all()  # no <title> yet: the first one may come later in the page
+        self.title = _squash(unescape(self._title or ""))
+        self.text_floor = len(self._text)  # the exact length when not partial, else a lower bound above cap
+
+    def _read(self, until: int) -> None:
+        """Run the first pass from where it stopped until it has read past raw position `until` or the page ended:
+        the page as pieces in _out (markup), hidden parts in _hidden, the first title, the scripts counted."""
+        raw, out, hidden = self.raw, self._out, self._hidden
+        pos, n, title, depth, first, scripts = self._pos, len(raw), self._title, self._depth, self._first, self._scripts
         search, append = _OPEN.search, out.append  # local names: this loop runs hundreds of times a page
         while True:
+            if pos >= until:
+                break
             m = search(raw, pos)
             if not m:
+                out.append(raw[pos:])
+                if depth:
+                    hidden.append((first, len(out)))
+                pos = None
                 break
             start, end = m.span()
             append(raw[pos:start])
@@ -272,16 +372,17 @@ class _Page:
                         if not depth:
                             hidden.append((first, len(out)))
                 continue
-            if kind is None:  # a comment
-                e = _COMMENT_END.search(raw, pos)
-                pos = e.end() if e else n
+            if kind is None:  # a comment, matched to its end
                 continue
             tag = m.group("raw").lower()
-            e = _CLOSE[tag].search(raw, pos)
-            if e:
-                stop, pos = e.span()
+            if tag == "script" and raw.startswith("</script>", pos):  # an external script: its end comes right away
+                stop, pos = pos, pos + 9
             else:
-                stop = pos = n
+                e = _CLOSE[tag].search(raw, pos)
+                if e:
+                    stop, pos = e.span()
+                else:
+                    stop = pos = n
             if tag == "script":
                 scripts += 1
                 append(m.group(0) + "</script>")
@@ -291,30 +392,102 @@ class _Page:
             if tag == "title" and title is None:
                 title = body
                 append(" ")
+            elif tag in ("iframe", "noembed", "noframes"):
+                # A fallback a browser of today never shows: the frame shows its own page, embeds and frames work.
+                append(" ")
             elif tag != "style":
                 # Shown as written, tags included: escaped here so the tag passes below leave it alone.
                 if tag != "textarea" and tag != "title":  # raw text: its "&amp;" stays "&amp;"
                     body = body.replace("&", "&amp;")
                 append(body.replace("<", "&lt;"))
             append(f"</{tag}>")
-        self.scripts = scripts
-        out.append(raw[pos:])
-        if depth:
-            hidden.append((first, len(out)))
-        self.markup = "".join(out)  # the page without comments and without script/style content
-        shown = self.markup
-        if hidden:
-            parts, prev = [], 0
-            for a, b in hidden:
-                parts.append("".join(out[prev:a]))
-                # A hidden part still breaks the line if it holds a block tag.
-                parts.append(" " if _BLOCK_TAG.search("".join(out[a:b])) else "")
-                prev = b
-            parts.append("".join(out[prev:]))
-            shown = "".join(parts)
-        self.shown = shown  # the markup a browser lays out: no comments, no script/style content, no hidden parts
-        self.title = _squash(unescape(title or ""))
-        self.text = _visible(shown)
+        self._pos, self._title, self._depth, self._first, self._scripts = pos, title, depth, first, scripts
+
+    def _extend(self) -> None:
+        """Add to _shown the pieces of _out that are final: all of them, except a hidden part still open."""
+        out, hidden = self._out, self._hidden
+        limit = self._first if self._depth and self._pos is not None else len(out)
+        if self._done == 0 and self._pos is None and not hidden:
+            # The whole page in one go and no hidden part: markup and shown are the same string.
+            self._markup = self._shown = "".join(out)
+            self._done = limit
+            return
+        parts, prev = [], self._done
+        for a, b in hidden[self._used:]:
+            parts.extend(out[prev:a])  # joined once at the end: no copy per piece
+            # A hidden part still breaks the line if it holds a block tag.
+            parts.append(" " if _BLOCK_TAG.search("".join(out[a:b])) else "")
+            prev = b
+        self._used = len(hidden)
+        parts.extend(out[prev:limit])
+        self._done = limit
+        self._shown += "".join(parts)
+
+    def _more(self) -> tuple:
+        """Read on (a step of _FIRST_READ, a quarter more on long pages: _shown is copied at each step, so not too
+        many): (the longer _shown, this function again or None when the page ended)."""
+        self._read(self._pos + max(self._pos // 4, _FIRST_READ))
+        self._extend()
+        return self._shown, (self._more if self._pos is not None else None)
+
+    def _read_all(self) -> None:
+        """Run the first pass to the end of the page."""
+        if self._pos is not None:
+            self._read(len(self.raw) + 1)
+            self._extend()
+
+    @property
+    def shown(self) -> str:
+        """The markup a browser lays out: no comments, no script/style content, no hidden parts (the whole page)."""
+        if self._pos is not None:
+            self._read_all()
+        return self._shown
+
+    @property
+    def scripts(self) -> int:
+        """The <script> elements of the whole page."""
+        if self._pos is not None:
+            self._read_all()
+        return self._scripts
+
+    @property
+    def any_script(self) -> bool:
+        """At least one <script>: exact as soon as the part read holds one, without reading the rest."""
+        return bool(self._scripts or self.scripts)
+
+    @property
+    def text(self) -> str:
+        """The visible text; a page read only up to `cut` is read to its end here (same text as reading it at once)."""
+        if self.cut < len(self.shown):
+            self._text, self.cut = _joined(self._text, _visible(self._shown[self.cut:])), len(self._shown)
+        return self._text
+
+    @property
+    def markup(self) -> str:
+        """The page without comments and without script/style content (hidden parts kept)."""
+        if self._markup is None:
+            self._read_all()
+            self._markup = "".join(self._out)
+        return self._markup
+
+    def head(self) -> str:
+        """The markup before its first "<body" (or "<BODY" when there is no "<body"), all of it when neither; only
+        as much of the markup is joined (and read, on a page read only partly) as finding that takes."""
+        if self._markup is None:
+            out, upto, partial = self._out, 64, self._pos is not None
+            while upto < len(out) or partial:  # a page read partly: all of what was read is a start too
+                start = "".join(out[:upto])
+                at = start.find("<body")  # found in a start of the markup: the first one in all of it
+                if at >= 0:
+                    return start[:at]
+                if upto >= len(out):
+                    break
+                upto *= 4
+        markup = self.markup
+        at = markup.find("<body")
+        if at < 0:
+            at = markup.find("<BODY")
+        return markup[:at] if at >= 0 else markup
 
     @property
     def headings(self) -> List[str]:
@@ -334,7 +507,9 @@ class _Page:
                     opened = _HEADING_OPEN.match(piece)
                     start, end = (opened.end() - 1 if opened else -1), _HEADING_END.search(piece)
                     if 0 < start and end and start < end.start():
-                        text = _visible(piece[start + 1:end.start()])
+                        inner = piece[start + 1:end.start()]
+                        # No "<": the three tag passes change nothing, only entities and spaces are left.
+                        text = _visible(inner) if "<" in inner else _squash(unescape(inner))
                         if 0 < len(text) <= 120:
                             found.append(text)
                 at = shown.find(mark, at + 2)
@@ -345,6 +520,14 @@ class _Page:
         """(characters of visible text, links, typing fields) inside <main>, plus the characters of visible text
         outside <main> and outside the page's header, menus and footer; None when the page has no <main>.
         From the first <main> to the last </main> (or the end of the page): a second <main> counts too."""
+        found = self._main()
+        if not found:
+            return None
+        area, rest = found
+        return len(_visible(area)), _main_links(area), _main_fields(area), len(_visible(_unframed(rest)))
+
+    def _main(self) -> Optional[tuple]:
+        """(the markup inside <main>, the markup around it) as main_area reads them; None when there is no <main>."""
         start = _MAIN_OPEN.search(self.shown)
         if not start:
             return None
@@ -352,21 +535,45 @@ class _Page:
         for end in _MAIN_CLOSE.finditer(self.shown, start.end()):
             pass
         stop = end.start() if end else len(self.shown)
-        area = self.shown[start.end():stop]
-        # A menu inside <main> is still the site's frame: its links are not content.
-        links = sum("href" in tag.group(1).lower() for tag in _LINK_TAG.finditer(_unframed(area)))
-        fields = 0  # a disabled field waits for its scripts too: it does not count
-        for tag in _INPUT_TAG.finditer(area):
-            attrs = {m.group(1).lower(): (m.group(2) or "").strip("\"'") for m in _ATTR.finditer(tag.group(1))}
-            fields += attrs.get("type", "").lower() not in _NOT_FIELD and "disabled" not in attrs
         rest = self.shown[:start.start()] + " " + self.shown[end.end() if end else len(self.shown):]
-        return len(_visible(area)), links, fields, len(_visible(_unframed(rest)))
+        return self.shown[start.end():stop], rest
+
+    def main_empty(self, min_text: int, tlen: int) -> Optional[int]:
+        """main_area's test in check_page, cheapest part first and stopping at the first failed one: the characters
+        of text inside an empty-looking <main> when the test holds, else None. Same answer as testing main_area,
+        except a <main> that says the search found nothing: that page answered."""
+        found = self._main()
+        if not found:
+            return None
+        area, rest = found
+        # The text read only until it is too long to pass (_visible_upto: the exact length below the cap + 1).
+        inside = len(_visible_upto(area, min_text - 1 if type(min_text) is int else float("inf"))[0])
+        if not (inside < min_text and tlen - inside >= min_text) or _main_links(area) or _main_fields(area):
+            return None
+        if len(_visible_upto(_unframed(rest), SIDE_TEXT - 1)[0]) >= SIDE_TEXT or (inside and _NO_RESULTS.search(_visible(area))):
+            return None
+        return inside
+
+    def frame_only(self, tlen: int) -> Optional[int]:
+        """The characters of text outside the page's header, menus and footer when that is (almost) nothing and the
+        frame itself is mostly link and button labels (a menu, not a page told in its header), else None."""
+        if not _FRAME_OPEN.search(self.shown):
+            return None
+        unframed = _unframed(self.shown)
+        if "#" in unframed:  # "skip to content" links before the header are part of the frame too
+            unframed = _JUMP_LINK.sub(" ", unframed)
+        outside = len(_visible_upto(unframed, FRAME_ONLY_TEXT - 1)[0])  # exact below the threshold, read no further
+        if outside >= FRAME_ONLY_TEXT:
+            return None
+        return outside if 2 * len(_visible(_LABELS.sub(" ", self.shown))) < tlen else None
 
     @property
     def password_inputs(self) -> int:
         found = 0
         for tag in _INPUT_TAG.finditer(self.markup):
             if not tag.group(0).endswith(">"):  # cut off by the end of the page: a browser drops it
+                continue
+            if "password" not in tag.group(1).lower():  # no such type without the word: no attribute parsing
                 continue
             attrs = {m.group(1).lower(): (m.group(2) or "").strip("\"'") for m in _ATTR.finditer(tag.group(1))}
             found += attrs.get("type", "").lower() == "password"
@@ -390,8 +597,107 @@ class _Page:
         return len(_visible(_FORM.sub(_form_box, self.shown)))
 
 
+def _main_links(area: str) -> int:
+    """Links inside <main>; a menu inside <main> is still the site's frame: its links are not content."""
+    return sum("href" in tag.group(1).lower() for tag in _LINK_TAG.finditer(_unframed(area)))
+
+
+def _main_fields(area: str) -> int:
+    """Typing fields inside <main>; a disabled field waits for its scripts too: it does not count."""
+    fields = 0
+    for tag in _INPUT_TAG.finditer(area):
+        attrs = {m.group(1).lower(): (m.group(2) or "").strip("\"'") for m in _ATTR.finditer(tag.group(1))}
+        fields += attrs.get("type", "").lower() not in _NOT_FIELD and "disabled" not in attrs
+    return fields
+
+
 def _visible(markup: str) -> str:
     return _squash(unescape(_ANY_TAG.sub("", _BLOCK_TAG.sub(" ", _SVG.sub(_hide, markup)))))
+
+
+# Reading a long page's text in slices. A slice ends just before an opening <div> tag that nothing before it
+# reaches into (_open_at_end false at every pass): then each pass (svg, block tags, other tags, entities) finds the
+# same matches in the slices as in the whole, the tag becomes the space that starts the next slice's text (so no
+# entity or word runs across the cut, and _squash works word by word), and the whole text is the slices' texts joined
+# by one space (_joined). The <svg> pass also stops at a <div>, so an <svg> left open never runs across a cut.
+_SLICE = 16384  # characters of markup per slice
+# Characters of the raw page the first pass reads before the text is first looked at (and per step after that).
+# Exact for any value: a slice is read only once the markup holds its cut, so slices never depend on how far it got.
+_FIRST_READ = 65536
+
+
+def _next_cut(shown: str, at: int) -> int:
+    """Where the first "<div" tag (lowercase, as nearly every page writes it) starts from `at` on, or -1. A plain
+    string search: several times cheaper than a pattern stopping at every other "<"."""
+    at = shown.find("<div", at)
+    while at >= 0:
+        after = shown[at + 4:at + 5]
+        if after and after in "\t\n\r\f />":
+            return at
+        at = shown.find("<div", at + 4)
+    return -1
+
+
+def _open_at_end(s: str) -> bool:
+    """True when a tag might still be open at the end of s: a "<" after the last ">", or that ">" inside a quoted
+    attribute value (the last quote before it follows an "="). Errs on the side of True."""
+    end = s.rfind(">")
+    if s.find("<", end + 1) >= 0:
+        return True
+    for q in ('"', "'"):
+        i = s.rfind(q, 0, end) - 1 if end > 0 else -2
+        while i >= 0 and s[i] in "\t\n\r\f ":
+            i -= 1
+        if i >= 0 and s[i] == "=":
+            return True
+    return False
+
+
+def _joined(text: str, more: str) -> str:
+    """The text of two slices read one after the other (the second starts with a space, squashed away at its ends)."""
+    return f"{text} {more}" if text and more else text or more
+
+
+def _visible_upto(shown: str, cap: int, more=None) -> tuple:
+    """(text, cut): the visible text of shown[:cut], read slice by slice until it is longer than cap or the page ends
+    (cut == len(shown)); the same text _visible(shown) starts with, and all of it when the page ended.
+    A pass that may not end its input at a cut keeps it and goes on with the next slice: no work is done twice.
+    more: shown is only the start of the markup; more() returns (a longer start, the next more or None at the end).
+    A slice is read only once its cut lies inside what is there (a cut found in a start is the first in the whole)."""
+    n, at, prev, size = len(shown), 0, 0, -1
+    texts: List[str] = []  # the slices' texts that are not empty; size = their length joined by spaces
+    held0 = held1 = held2 = ""  # input waiting for the svg, block-tag and other-tag passes
+    while prev < n or more is not None:
+        end = _next_cut(shown, prev + _SLICE) if prev + _SLICE < n else -1
+        if end < 0 and more is not None:
+            shown, more = more()
+            n = len(shown)
+            continue
+        cut = end >= 0
+        if not cut:
+            end = n
+        s = held0 + shown[prev:end] if held0 or prev else shown[:end]
+        prev, held0 = end, ""
+        if cut and s.find("<", s.rfind(">") + 1) >= 0:  # the <svg> pass ignores quotes: only this half of _open_at_end
+            held0 = s
+            continue
+        s = held1 + _SVG.sub(_hide, s)
+        held1 = ""
+        if cut and _open_at_end(s):
+            held1 = s
+            continue
+        s = held2 + _BLOCK_TAG.sub(" ", s)
+        held2 = ""
+        if cut and _open_at_end(s):
+            held2 = s
+            continue
+        at, piece = end, _squash(unescape(_ANY_TAG.sub("", s)))
+        if piece:
+            texts.append(piece)
+            size += len(piece) + 1
+            if size > cap:
+                break
+    return " ".join(texts), at
 
 
 def _unframed(markup: str) -> str:
@@ -447,11 +753,18 @@ def _article_spans(markup: str) -> List[tuple]:
 def _unrendered(reader: "_Page", tlen: int) -> str:
     """What shows that the app's content never arrived on a page with enough text: a loading note on a short page
     under many scripts; "" if nothing. (Unfilled {{a.b}} templates were tried too: a real 2,988-character home page
-    kept four of them in a widget.)"""
-    if tlen < 600 and reader.scripts >= (4 if tlen < 300 else 10):
+    kept four of them in a widget; on a page under 500 characters two of them are most of what it shows.) Under a pile
+    of scripts (SHELL_SCRIPTS) the note counts on a page a little longer; a bundled app has one or two scripts, so its
+    mount point counts instead. Rows of dot placeholders count too."""
+    if ((tlen < 600 and reader.scripts >= (4 if tlen < 300 else 10)) or (tlen < 800 and reader.scripts >= SHELL_SCRIPTS)
+            or (tlen < 500 and reader.mount_point)):  # a bundled app: one or two scripts and its mount point  # a bundled app: one or two scripts and its mount point
         m = _LOADING.search(reader.text)
         if m:
             return f'loading note "{m.group(0)}"'
+    if tlen < 3000 and reader.scripts >= FRAME_SCRIPTS and "......" in reader.text and _DOT_ROWS.search(reader.text):
+        return "rows of dot placeholders"
+    if tlen < 500 and reader.scripts >= FRAME_SCRIPTS and "{{" in reader.text and len(_TEMPLATE.findall(reader.text)) >= 2:
+        return "unfilled {{template}} placeholders"
     return ""
 
 
@@ -462,8 +775,9 @@ def _form_box(m: "re.Match") -> str:
 
 
 def _hide(m: "re.Match") -> str:
-    # A hidden <svg> still breaks the line if it holds a block tag (a <title>, say).
-    return " " if _BLOCK_TAG.search(m.group(0)) else ""
+    # A hidden <svg> still breaks the line if it holds a block tag (a <title>, say). Searched in place (pos, endpos =
+    # the same as searching the matched text): no copy of each <svg>.
+    return " " if _BLOCK_TAG.search(m.string, m.start(), m.end()) else ""
 
 
 def _squash(text: str) -> str:
@@ -471,10 +785,17 @@ def _squash(text: str) -> str:
     if not text.isascii():
         # Quotes after the spaces: the text is some ten times shorter by now. A removed zero-width space can leave
         # two spaces side by side, so that (rare) case is squashed once more.
+        # = _PLAIN_RX.sub with _PLAIN, as a chain of str.replace: no output holds another key, so the order is free.
         gap = "\u200b" in text
-        text = _PLAIN_RX.sub(lambda m: _PLAIN[m.group(0)], text)
+        for old, new in _PLAIN_ITEMS:
+            if old in text:
+                text = text.replace(old, new)
         if gap:
             text = " ".join(text.split())
+        if "‌" in text or "‍" in text or "﻿" in text or "⁠" in text:
+            # A zero-width joiner alone between spaces (a skeleton loader's "&zwnj;") shows nothing; inside a word
+            # (Persian, Indic scripts) it stays.
+            text = " ".join(w for w in text.split() if w.strip("‌‍﻿⁠"))
     return text
 
 
@@ -487,6 +808,7 @@ _CHARSET_ALIAS = {
     "x-sjis": "cp932", "windows-31j": "cp932", "euc-kr": "cp949", "ks_c_5601-1987": "cp949", "x-euc-jp": "euc_jp",
 }
 _CHARSET_IN_TYPE = re.compile(r"""charset\s*=\s*["']?([\w.:-]+)""", re.I)
+_META_CHARSET = re.compile(rb"""<meta[^>]+charset=["']?([\w-]+)""", re.I)
 
 
 def decode_html(data: bytes, charset: Optional[str] = None) -> str:
@@ -495,10 +817,15 @@ def decode_html(data: bytes, charset: Optional[str] = None) -> str:
     charset: what the server said (the `charset=` of its Content-Type header, or the whole header value). It comes
     before the page's own <meta charset>, as in a browser. Bytes that are valid UTF-8 are read as UTF-8 whatever was
     declared: servers and templates often announce a legacy character set they no longer use."""
+    return _decode(data, charset)[0]
+
+
+def _decode(data: bytes, charset: Optional[str] = None) -> tuple:
+    """decode_html's work: (the text, the bytes when they are exactly its UTF-8 encoding, else None)."""
     if data[:2] == b"\x1f\x8b":
         try:
             data = gzip.decompress(data)
-        except (OSError, EOFError):
+        except (OSError, EOFError, zlib.error):  # a gzip header over broken data raises zlib.error, not OSError
             pass
     elif data[:1] == b"\x78" and len(data) > 2 and (data[0] * 256 + data[1]) % 31 == 0:  # zlib ("deflate") header
         try:
@@ -506,31 +833,32 @@ def decode_html(data: bytes, charset: Optional[str] = None) -> str:
         except zlib.error:
             pass
     if data[:3] == b"\xef\xbb\xbf":
-        return data[3:].decode("utf-8", errors="replace")
+        return data[3:].decode("utf-8", errors="replace"), None
     if data[:2] in (b"\xff\xfe", b"\xfe\xff"):
-        return data.decode("utf-16", errors="replace")
+        return data.decode("utf-16", errors="replace"), None
+    # Valid UTF-8 is read as UTF-8 whatever was declared (below), so the declaration is only looked for when it is not.
+    try:
+        return data.decode("utf-8"), data  # strict UTF-8 has one encoding per text: encoding it again gives data
+    except UnicodeDecodeError:
+        pass
     declared = None
     if charset and isinstance(charset, str):
         m = _CHARSET_IN_TYPE.search(charset)
         declared = m.group(1) if m else (charset.strip() if "/" not in charset and ";" not in charset else None)
     if not declared:
-        m = re.search(rb"""<meta[^>]+charset=["']?([\w-]+)""", data[:4096], re.I)
+        m = _META_CHARSET.search(data[:4096])
         declared = m.group(1).decode("ascii") if m else None
     if declared:
         declared = declared.strip().lower()
         declared = _CHARSET_ALIAS.get(declared, declared)
         if declared in ("utf-8", "utf8"):
-            return data.decode("utf-8", errors="replace")
-    try:
-        return data.decode("utf-8")
-    except UnicodeDecodeError:
-        pass
+            return data.decode("utf-8", errors="replace"), None
     if declared:
         try:
-            return data.decode(declared, errors="replace")
+            return data.decode(declared, errors="replace"), None
         except (LookupError, ValueError):
             pass
-    return data.decode("cp1252", errors="replace")
+    return data.decode("cp1252", errors="replace"), None
 
 
 def _looks_binary(text: str) -> bool:
@@ -619,6 +947,17 @@ def _needed_words(pattern: str) -> Optional[tuple]:
     return best(items, True)
 
 
+def _common_part(words) -> bytes:
+    """The longest piece (6+ bytes) every word holds, b"" if none: a page without it holds none of the words."""
+    first = words[0]
+    for size in range(len(first), 5, -1):
+        for at in range(len(first) - size + 1):
+            part = first[at:at + size]
+            if all(part in w for w in words):
+                return part
+    return b""
+
+
 def _find(low: bytes, word: bytes, seen: dict) -> int:
     if word not in seen:
         seen[word] = low.find(word)
@@ -626,7 +965,7 @@ def _find(low: bytes, word: bytes, seen: dict) -> int:
 
 
 # re.I also matches these against k, s and i: a page holding one gets no shortcut.
-_ODD_FOLDS = ("\u212a".encode(), "\u017f".encode(), "\u0130".encode(), "\u0131".encode())
+_ODD_CHARS = ("\u212a", "\u017f", "\u0130", "\u0131")
 
 def _read_rules(path) -> list:
     """Read a signatures JSON file (a list, or an object with a 'signatures' list); the bundled one when path is empty."""
@@ -661,6 +1000,7 @@ def _check_rule(s, n: int, default_id: str) -> None:
         s["_rx"] = re.compile(s["pattern"] if s.get("regex") else re.escape(s["pattern"]), re.I)
         s["_needs"] = _needed_words(s["_rx"].pattern)
         s["_words"] = tuple(w.decode("ascii") for w in s["_needs"][0]) if s["_needs"] else ()
+        s["_gate"] = _common_part(s["_needs"][0]) if s["_needs"] and len(s["_needs"][0]) > 1 else b""
     except re.error as e:
         raise ValueError(f"{where}: bad regex ({e})") from None
     s.setdefault("id", default_id)
@@ -712,6 +1052,7 @@ def _allowed(allow_categories) -> set:
 
 
 _DEFAULT: Optional[List[dict]] = None
+_DEFAULT_CAP: Optional[int] = None  # _text_cap(_DEFAULT, 0), found once
 
 
 def _status(status) -> Optional[int]:
@@ -807,6 +1148,8 @@ def _canonical_url(markup: str, page: str) -> Optional[str]:
     """The canonical address a page names in its first <link rel="canonical"> (read against the page's own address),
     or None. Not used by any signal: reported as PageResult.canonical_url."""
     for tag in _LINK_REL.finditer(markup):
+        if "canonical" not in tag.group(1).lower():  # stylesheets, icons...: no attribute parsing
+            continue
         attrs = {m.group(1).lower(): (m.group(2) or "").strip("\"'") for m in _ATTR.finditer(tag.group(1))}
         if "canonical" not in attrs.get("rel", "").lower().split() or not attrs.get("href", "").strip():
             continue
@@ -821,6 +1164,8 @@ def _meta_refresh(markup: str, page: str) -> Optional[str]:
     """The address the first <meta http-equiv="refresh"> sends to (read against the page's own address), or None when
     there is no such tag or it only reloads the page. Not used by any signal."""
     for tag in _META_TAG.finditer(markup):
+        if "refresh" not in tag.group(1).lower():  # no refresh without the word: no attribute parsing
+            continue
         attrs = {}
         for m in _ATTR.finditer(tag.group(1)):
             value = m.group(2) or ""
@@ -926,11 +1271,28 @@ def _finish(result: PageResult, status: Optional[int], sent: dict, packed: bool,
     result.action = _VERDICT_ACTION[verdict]
     if verdict == "ok":
         # No block rule looks at a page this long. (A whole document is set to high by check_page.)
-        result.confidence = "high" if result.text_length > DEFAULT_MAX_TEXT else "medium"
+        result.confidence = "high" if result._length_at_least() > DEFAULT_MAX_TEXT else "medium"
         return result
     levels = [_signal_confidence(x) for x in result.signals if x.category == verdict]
     result.confidence = max(levels, key=_CONFIDENCE_RANK.__getitem__)
     return result
+
+
+def _text_cap(signatures: List[dict], min_text) -> Optional[int]:
+    """The most visible text any length test in check_page needs to see (title rules aside: they are settled on a
+    match); None, to read all of it, when a limit is not a plain number."""
+    if type(min_text) is not int:
+        return None
+    cap = max(DEFAULT_MAX_TEXT, MAIN_PAGE_TEXT, min_text)
+    for s in signatures:
+        where, limit = s.get("in", "text"), s.get("max_text", DEFAULT_MAX_TEXT)
+        if where == "header":
+            continue
+        if type(limit) is not int:
+            return None
+        if where != "title":  # a heading rule is cheaper to settle by reading on than by finding every heading
+            cap = max(cap, limit)
+    return cap
 
 
 def check_page(
@@ -960,7 +1322,7 @@ def check_page(
         ignored. An unknown name raises ValueError. Ignored signals are dropped before the verdict is chosen, so the
         verdict, reason, action and confidence come from the signals left (a 4xx status with none left: http_error).
     """
-    global _DEFAULT
+    global _DEFAULT, _DEFAULT_CAP
     allowed = _allowed(allow_categories) if allow_categories is not None else None
     if signatures is None:
         if _DEFAULT is None:
@@ -970,6 +1332,7 @@ def check_page(
     sent = _headers(headers)
     # Compressed as received: by the header, or by the raw bytes before they are unpacked and decoded.
     packed = bool(_PACKED_HEADER.search(sent.get("content-encoding", "")))
+    utf8 = None  # the page's bytes, when they are exactly the UTF-8 encoding of its text
     if isinstance(html, (bytes, bytearray)):
         html = bytes(html)
         packed = packed or html.startswith(_PACKED_START)
@@ -978,7 +1341,7 @@ def check_page(
                 html = zlib.decompress(html, -15)
             except zlib.error:
                 pass
-        html = decode_html(html, sent.get("content-type"))
+        html, utf8 = _decode(html, sent.get("content-type"))
     raw = html or ""
 
     if (status is None or status < 400) and _is_document(raw):
@@ -990,10 +1353,17 @@ def check_page(
         return _finish(PageResult("not_html", "binary or compressed data, not an HTML page"), status, sent, packed,
                        "compressed" if packed else "binary")
 
-    reader = _Page(raw)
-    title, text = reader.title, reader.text
-    tlen = len(text)
-    both = f"{title} {text}"
+    if signatures is _DEFAULT and type(min_text) is int:
+        if _DEFAULT_CAP is None:
+            _DEFAULT_CAP = _text_cap(_DEFAULT, 0)
+        cap = max(_DEFAULT_CAP, min_text)
+    else:
+        cap = _text_cap(signatures, min_text)
+    reader = _Page(raw, cap)
+    title, tlen = reader.title, reader.text_floor
+    # cut: the text was read only partly (more than any text threshold below looks at); tlen is then a lower bound
+    cut = reader.partial
+    both = None if cut else f"{title} {reader._text}"
 
     signals: List[Signal] = []
     low: Optional[bytes] = None
@@ -1008,13 +1378,20 @@ def check_page(
             if value is not None and s["_rx"].search(value):
                 signals.append(Signal(s["id"], s["category"], f'header: "{s["header"]}: {value[:80]}"', s.get("vendor")))
             continue
+        if cut and tlen <= s.get("max_text", DEFAULT_MAX_TEXT):
+            # A title rule for pages longer than the text read so far (_text_cap leaves these out; any other kind
+            # is read on too): only a match needs the whole text, to settle the length test and word shortcut below.
+            if where == "title" and not s["_rx"].search(title):
+                continue
+            cut, both = False, f"{title} {reader.text}"
+            tlen = len(reader.text)
         if tlen > s.get("max_text", DEFAULT_MAX_TEXT):
             continue
         if where != "html" and s.get("_words"):
             # The same shortcut for title and text rules: no needed word on the page, no need to run the pattern.
             if lowered is None:
                 lowered = both.lower()
-                if "\u017f" in lowered or "\u0131" in lowered:  # re.I also matches these against s and i
+                if "\u017f" in lowered or "\u0131" in lowered or "\u0307" in lowered:  # re.I matches ſ and ı against s and i; "İ".lower() is "i" + U+0307, so "İNTERRUPTİON" would miss "interruption"
                     lowered = ""
             if lowered and not any(w in lowered for w in s["_words"]):
                 continue
@@ -1031,10 +1408,18 @@ def check_page(
         needs, start = s.get("_needs"), 0
         if where == "html" and needs:
             if low is None:
-                low = raw.encode("utf-8", "surrogatepass").lower()
-                if not raw.isascii() and any(odd in low for odd in _ODD_FOLDS):  # isascii() costs nothing on a str
+                # Looked up in the text, not in its bytes: the same answer (lower() leaves non-ASCII bytes alone), a
+                # fraction of the work, and no encoding at all for a page that holds one.
+                if not raw.isascii() and any(odd in raw for odd in _ODD_CHARS):  # isascii() costs nothing on a str
                     low = b""
+                else:
+                    # Bytes received as valid UTF-8 are already the encoding: only lowered, not encoded again.
+                    low = (utf8 if utf8 is not None else raw.encode("utf-8", "surrogatepass")).lower()
             if low:
+                gate = s.get("_gate")
+                # Words with a long part in common (_cf_chl / cf_chl_opt): that part missing, all are. One search.
+                if gate and _find(low, gate, seen) < 0:
+                    continue
                 hits = [at for at in (_find(low, w, seen) for w in needs[0]) if at >= 0]
                 if not hits:
                     continue
@@ -1050,20 +1435,24 @@ def check_page(
     if status == 429:
         signals.append(Signal("http-429", "rate_limited", "status 429"))
     passwords = reader.password_inputs if tlen < 1500 or any(x.category == "captcha" for x in signals) else 0
-    if passwords >= 2:
+    if passwords >= 2 or (passwords and tlen >= LOGIN_SIDE_TEXT and any(x.category == "captcha" for x in signals)
+                          and reader.text_outside_forms >= LOGIN_SIDE_TEXT):
         # A password and its confirmation: a sign-up form, the page the visitor asked for. Its captcha box (and the
-        # "verify you're a human" label beside it) guards the form, it does not block the page.
+        # "verify you're a human" label beside it) guards the form, it does not block the page. The same for a login
+        # box beside the page's own content (LOGIN_SIDE_TEXT): its captcha guards the box.
         signals = [x for x in signals if x.category != "captcha"]
     elif tlen < 1500 and passwords and (tlen < LOGIN_SIDE_TEXT or reader.text_outside_forms < LOGIN_SIDE_TEXT):
         signals.append(Signal("password-form", "login_wall", f"password field, only {tlen} chars of text"))
     # An app that never rendered: a menu or a footer at most, under a pile of scripts, and a sign the content is missing.
     app_shell = (min_text <= tlen < SHELL_TEXT and reader.scripts >= SHELL_SCRIPTS and reader.not_rendered)
-    kind = "html" if raw.strip() else "empty"
-    if ((tlen < min_text or app_shell) and (status is None or status < 400) and raw.strip()
+    # = bool(raw.strip()) (strip() removes exactly the isspace() characters), without copying a page of megabytes
+    filled = bool(raw) and not raw.isspace()
+    kind = "html" if filled else "empty"
+    if ((tlen < min_text or app_shell) and (status is None or status < 400) and filled
             and _is_data(raw, sent.get("content-type", ""))):
         kind = "data"  # a short JSON, XML or plain-text answer is data, not an empty HTML page
     elif tlen < min_text or app_shell:
-        if not raw.strip():
+        if not filled:
             detail = "the response is empty"
         elif reader.mount_point or reader.scripts:
             detail = f"{tlen} chars of text, {reader.scripts} scripts: an app that never rendered"
@@ -1073,12 +1462,18 @@ def check_page(
     elif tlen < MAIN_PAGE_TEXT and reader.scripts:
         # Menu and footer arrived, the content did not: <main> is there, with (almost) no text, no link and no field
         # to type into (a search box is content), and nothing but header, menus and footer around it.
-        area = reader.main_area
-        if (area and area[0] < min_text and not area[1] and not area[2] and area[3] < SIDE_TEXT
-                and tlen - area[0] >= min_text):
-            detail = f"only {area[0]} chars of text inside <main> ({tlen} on the page, {reader.scripts} scripts): the content never rendered"
+        inside = reader.main_empty(min_text, tlen)
+        if inside is not None:
+            detail = f"only {inside} chars of text inside <main> ({tlen} on the page, {reader.scripts} scripts): the content never rendered"
             signals.append(Signal("main-empty", "empty_shell", detail))
-    if tlen >= min_text and reader.scripts and not any(x.category == "empty_shell" for x in signals):
+        elif reader.scripts >= FRAME_SCRIPTS:
+            # No <main> to read (or one the test above could not judge): the frame alone, with nothing inside it.
+            outside = reader.frame_only(tlen)
+            if outside is not None:
+                detail = (f"only {outside} chars of text outside header, menus and footer ({tlen} on the page, "
+                          f"{reader.scripts} scripts): the content never rendered")
+                signals.append(Signal("frame-only", "empty_shell", detail))
+    if tlen >= min_text and reader.any_script and not any(x.category == "empty_shell" for x in signals):
         # The app said so itself: its "Loading..." note is still on the screen.
         note = _unrendered(reader, tlen)
         if note:
@@ -1089,6 +1484,11 @@ def check_page(
         off = _names(disable_ids) if disable_ids is not None else ()
         signals = [x for x in signals if x.id not in off and (not allowed or x.category not in allowed)]
     result = PageResult("ok", "no block signal found", signals, None, title, tlen)
+    if cut:
+        # The rest of the text is measured when text_length is read, from where reading stopped; until then the
+        # result holds the reader (the page, and its markup as far as it was read; the first pass ends on that read).
+        at, read = reader.cut, tlen
+        result._count_text = lambda: read + len(_joined("x", _visible(reader.shown[at:]))) - 1  # = len(_joined(text, rest))
     if signals:
         cats = {x.category for x in signals}
         top = next(c for c in PRIORITY if c in cats)
@@ -1102,11 +1502,7 @@ def check_page(
     # Page facts, read from the head only (a page's body can be megabytes; scanning it all cost over 3% of the check),
     # and only when the word is there in some usual case.
     canonical = refresh = None
-    markup = reader.markup
-    cut = markup.find("<body")
-    if cut < 0:
-        cut = markup.find("<BODY")
-    head = markup[:cut] if cut >= 0 else markup
+    head = reader.head()
     has_canonical = "anonical" in head or "ANONICAL" in head
     has_refresh = "efresh" in head or "EFRESH" in head
     if has_canonical or has_refresh:
@@ -1118,4 +1514,8 @@ def check_page(
             canonical = _canonical_url(head, page)
         if has_refresh:
             refresh = _meta_refresh(head, page)
-    return _finish(result, status, sent, packed, kind, (canonical, refresh, reader.scripts))
+    if reader._pos is None:
+        return _finish(result, status, sent, packed, kind, (canonical, refresh, reader.scripts))
+    result = _finish(result, status, sent, packed, kind, (canonical, refresh, 0))
+    result._count_scripts = lambda: reader.scripts  # the first pass stopped early: counted when script_count is read
+    return result

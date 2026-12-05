@@ -1,7 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.3.0 (2026-12-05)
 
+- Many pages on every CPU core: `falseok.check_pages(items, jobs=None)` and `falseok page ... --jobs N` (0 = all cores); results and order are the same as one by one.
 - Addresses as input (`url=` and `final_url=` in Python, `--url` and `--final-url` on the command line): a redirect
   to a sign-in, consent, error, home, captcha or challenge page, or a search that lost its words, is now a signal.
   Six new signal ids, all in the existing verdicts. Without the addresses every result is the same as before.
@@ -16,6 +17,36 @@
   allow_categories=...)` ignores signal ids, built-in ones too, or whole categories you expect (such as `login_wall`)
   before the verdict is chosen. On the command line: `--extra-signatures FILE`, `--disable`, `--allow`. Without them
   every result is the same as before.
+- New built-in check `frame-only`: a short page with scripts whose header, menus and footer arrived with next to
+  nothing between them, and no `<main>` to say so, is `empty_shell`.
+- New rules, each worded as on saved pages: the Anubis and CrowdSec bot checks (any language), edge error pages that
+  print a request id, default web-server welcome pages, parked domains, age gates, a cookie-question wall, and more
+  wording for outdated-browser, maintenance, region-block, robot-refusal and "page not found" pages.
+- Fewer false alarms: a sign-in link in a real page's menu (`sign-in-to-continue` now only on short pages), and a
+  script named like `tooltips.js` taken for an anti-bot one.
+- Fewer false alarms: a search page whose `<main>` says it found nothing is no longer `main-empty`, and the Imperva
+  script on a short real page is no longer a challenge (`imperva` now only on near-empty pages; the check page itself
+  has its own rule, `imperva-challenge-resource`).
+- More empty pages caught: skeleton-loader placeholders (a lone zero-width joiner) are no longer counted as text,
+  "skip to content" links count as part of the frame in `frame-only`, and `not-rendered` also fires on a loading
+  note of a bundled app (one or two scripts and a mount point) and on rows of dot placeholders.
+- New wording: cookie notices in Portuguese, Spanish, French, German, Dutch and Italian (short pages only), a Persian
+  "page not found" sentence (`not-found-text-fa`), and the JBoss welcome page.
+- The fallback text inside `<iframe>`, `<noembed>` and `<noframes>` no longer counts as visible text (browsers do
+  not show it); a frameset page is now `empty_shell`, its content lives in other addresses.
+- "Loading..." in Portuguese and Arabic, and on slightly longer pages under many scripts, counts as a page that
+  never rendered.
+- New rule `under-maintenance`: a whole site down for maintenance that answers with status 200 (English and
+  Japanese wording). More wording for region blocks (English, Greek), outdated-browser pages (German) and parked
+  domains (Persian); a redirect to a Turkish member-login path (`/uyegirisi`) is `redirect-login`; a French search
+  page that found nothing is no longer `main-empty`.
+- New rules `link11-captcha`, `bunkerweb-challenge` and `php-fatal-error` (a crashed server printing its error with
+  status 200). More wording, each from saved pages: the newer nginx welcome page and a hosting panel's default page,
+  an "under construction" host page and a disabled site, a Persian security-check title, Czech and Spanish
+  bot-refusal notices, Russian "something went wrong", German "Anmelden" sign-in titles, and "page not found" in
+  Serbian, Croatian and Bulgarian. A redirect to `/page_error.*` or `/error_page` is `redirect-error`.
+- Fewer false alarms: a captcha inside a login box beside the page's own content no longer makes the page `captcha`.
+- `not-rendered` also fires on a short page that still shows two unfilled `{{template}}` placeholders.
 
 ## 0.2.0 (2026-12-04)
 

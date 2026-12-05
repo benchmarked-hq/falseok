@@ -14,7 +14,7 @@ names and identifiers are removed.
 | `consent_wall` | a consent page in place of content | "Before you continue", a consent form | the content sits behind the consent step |
 | `soft_block` | a refusal or error page dressed as fine | "Access Denied ... Reference #", "Click the button below to continue shopping", "Not available in your region", "Sorry! Something went wrong!" | treat as a failed request |
 | `soft_404` | the page says it does not exist | a "Page not found" title with status 200 | drop the URL, or check the ID |
-| `empty_shell` | nothing usable came back | empty body, a saved "301 Moved", a JavaScript app with no rendered text | render with a browser, or use the site's data endpoint |
+| `empty_shell` | nothing usable came back | empty body, a saved "301 Moved", a JavaScript app with no rendered text, a site's menus and footer with nothing between them | render with a browser, or use the site's data endpoint |
 | `http_error` | you passed a 4xx/5xx status and nothing else fired | a plain error | retry or drop |
 
 ## What to do next: `action`
@@ -83,10 +83,13 @@ soft_block: continue-shopping (text: "Click the button below to continue shoppin
 soft_block: access-denied (text: "Access Denied ... Reference #18....")
 soft_block: geo-block (text: "Not available in your region")
 soft_block: trouble-accessing (text: "probleme la accesarea")                 # the same page in Romanian
+soft_block: under-maintenance (text: "is currently under maintenance")      # the whole portal down, status 200
 soft_404: not-found-title (title: "nicht gefunden")         
 empty_shell: redirect-body (title: "301 Moved")
 empty_shell: too-little-text (0 chars of text, 18 scripts: an app that never rendered)
 empty_shell: main-empty (only 47 chars of text inside <main> (697 on the page, 56 scripts): the content never rendered)
+empty_shell: frame-only (only 0 chars of text outside header, menus and footer (595 on the page, 22 scripts): the content never rendered)
+challenge [Anubis]: anubis-challenge (html: "id="anubis_challenge"")       # the same check page in German, Polish, Dutch...
 ```
 
 ## Signals from the address
@@ -98,7 +101,7 @@ signals need both addresses and a different final address.
 |---|---|---|
 | `redirect-login` | `login_wall` | the request landed on a sign-in path or host it did not ask for |
 | `redirect-consent` | `consent_wall` | the request landed on a consent or cookie page or host |
-| `redirect-error` | `soft_404` | the request landed on an error page (`/404`, `/error.html`, `aspxerrorpath=` ...) |
+| `redirect-error` | `soft_404` | the request landed on an error page (`/404`, `/error.html`, `/page_error.asp`, `aspxerrorpath=` ...) |
 | `redirect-home` | `soft_404` | a deep address ended on a home page (`/`, `/index.*`, a language root like `/en/`) |
 | `redirect-block` | `captcha` or `challenge` | the request landed on Google's `/sorry/` page, or on a Cloudflare challenge address |
 | `search-lost` | `empty_shell` | a search ended on a results path without the words it searched for |

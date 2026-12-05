@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="599" viewBox="0 0 880 599" role="img" aria-label="Three versions on the same 40,432 fresh pages: v0.3 is 9x faster than v0.1 (15.4 to 1.68 ms per page) and catches 75% of fake 404s (was 64%).">
+<title>Three versions on the same 40,432 fresh pages: v0.3 is 9x faster than v0.1 (15.4 to 1.68 ms per page) and catches 75% of fake 404s (was 64%).</title>
+<rect x="0.5" y="0.5" width="879" height="598" rx="14" fill="#FAFAF7" stroke="#E3E1D9"/>
+<text x="40" y="72" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="28" font-weight="700" fill="#15181C" text-anchor="start">Three versions, the same 40,432 fresh pages</text>
+<text x="40" y="100" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="400" fill="#4A4F57" text-anchor="start">From 30,066 sites that no version was tuned on.</text>
+<rect x="40" y="118" width="800" height="3" fill="#E8590C"/>
+<text x="40" y="160" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="22" font-weight="700" fill="#15181C"><tspan fill="#B8440A">9x faster</tspan> than v0.1, <tspan fill="#B8440A">75%</tspan> of fake 404s caught (was 64%)</text>
+<text x="288.0" y="204" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="17" font-weight="700" fill="#15181C" text-anchor="start">v0.1</text>
+<text x="476.0" y="204" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="17" font-weight="700" fill="#15181C" text-anchor="start">v0.2</text>
+<text x="664.0" y="204" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="17" font-weight="700" fill="#B8440A" text-anchor="start">v0.3</text>
+<rect x="40" y="216" width="800" height="1" fill="#E3E1D9"/>
+<text x="40" y="245.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="600" fill="#15181C" text-anchor="start">Speed per page</text>
+<text x="40" y="264.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#4A4F57" text-anchor="start">one core, less is better</text>
+<rect x="288.0" y="237.0" width="98.0" height="8" rx="2" fill="#E4E2DA"/>
+<rect x="288.0" y="237.0" width="98.0" height="8" rx="2" fill="#15181C"/>
+<text x="464.0" y="246.0" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="15" font-weight="400" fill="#15181C" text-anchor="end">15.4 ms</text>
+<text x="288.0" y="264.0" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#4A4F57" text-anchor="start">65 pages / s</text>
+<rect x="476.0" y="237.0" width="98.0" height="8" rx="2" fill="#E4E2DA"/>
+<rect x="476.0" y="237.0" width="13.7" height="8" rx="2" fill="#15181C"/>
+<text x="652.0" y="246.0" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="15" font-weight="400" fill="#15181C" text-anchor="end">2.15 ms</text>
+<text x="476.0" y="264.0" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#4A4F57" text-anchor="start">465 pages / s</text>
+<rect x="664.0" y="237.0" width="98.0" height="8" rx="2" fill="#E4E2DA"/>
+<rect x="664.0" y="237.0" width="10.7" height="8" rx="2" fill="#E8590C"/>
+<text x="840.0" y="246.0" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="15" font-weight="700" fill="#B8440A" text-anchor="end">1.68 ms</text>
+<text x="664.0" y="264.0" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#4A4F57" text-anchor="start">596 pages / s</text>
+<rect x="40" y="278" width="800" height="1" fill="#E3E1D9"/>
+<text x="40" y="307.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="600" fill="#15181C" text-anchor="start">Fake 404s caught</text>
+<text x="40" y="326.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#4A4F57" text-anchor="start">made-up addresses that answer 200 OK</text>
+<rect x="288.0" y="299.0" width="98.0" height="8" rx="2" fill="#E4E2DA"/>
+<rect x="288.0" y="299.0" width="62.9" height="8" rx="2" fill="#15181C"/>
+<text x="464.0" y="308.0" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="15" font-weight="400" fill="#15181C" text-anchor="end">64.2%</text>
+<text x="288.0" y="326.0" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#4A4F57" text-anchor="start">149 of 232</text>
+<rect x="476.0" y="299.0" width="98.0" height="8" rx="2" fill="#E4E2DA"/>
+<rect x="476.0" y="299.0" width="68.4" height="8" rx="2" fill="#15181C"/>
+<text x="652.0" y="308.0" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="15" font-weight="400" fill="#15181C" text-anchor="end">69.8%</text>
+<text x="476.0" y="326.0" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#4A4F57" text-anchor="start">162 of 232</text>
+<rect x="664.0" y="299.0" width="98.0" height="8" rx="2" fill="#E4E2DA"/>
+<rect x="664.0" y="299.0" width="73.1" height="8" rx="2" fill="#E8590C"/>
+<text x="840.0" y="308.0" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="15" font-weight="700" fill="#B8440A" text-anchor="end">74.6%</text>
+<text x="664.0" y="326.0" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#4A4F57" text-anchor="start">173 of 232</text>
+<rect x="40" y="340" width="800" height="1" fill="#E3E1D9"/>
+<text x="40" y="369.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="600" fill="#15181C" text-anchor="start">All made-up addresses caught</text>
+<text x="40" y="388.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#4A4F57" text-anchor="start">of 5,315</text>
+<text x="288.0" y="374.0" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="20" font-weight="400" fill="#15181C" text-anchor="start">91.5%</text>
+<text x="476.0" y="374.0" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="20" font-weight="400" fill="#15181C" text-anchor="start">92.1%</text>
+<text x="664.0" y="374.0" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="20" font-weight="700" fill="#B8440A" text-anchor="start">92.4%</text>
+<text x="664.0" y="393.0" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="600" fill="#B8440A" text-anchor="start">97.0% with final_url</text>
+<rect x="40" y="402" width="800" height="1" fill="#E3E1D9"/>
+<text x="40" y="431.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="600" fill="#15181C" text-anchor="start">Everyday pages right</text>
+<text x="40" y="450.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#4A4F57" text-anchor="start">974 random fresh pages</text>
+<text x="288.0" y="436.0" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="20" font-weight="400" fill="#15181C" text-anchor="start">97.4%</text>
+<text x="476.0" y="436.0" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="20" font-weight="400" fill="#15181C" text-anchor="start">97.6%</text>
+<text x="664.0" y="436.0" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="20" font-weight="700" fill="#B8440A" text-anchor="start">97.7%</text>
+<rect x="40" y="464" width="800" height="1" fill="#E3E1D9"/>
+<text x="40" y="493.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="600" fill="#15181C" text-anchor="start">Many pages at once</text>
+<text x="40" y="512.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#4A4F57" text-anchor="start">2,000 files, new --jobs</text>
+<text x="288.0" y="498.0" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="18" font-weight="400" fill="#4A4F57" text-anchor="start">–</text>
+<text x="476.0" y="498.0" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="18" font-weight="400" fill="#4A4F57" text-anchor="start">–</text>
+<text x="664.0" y="498.0" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="18" font-weight="700" fill="#B8440A" text-anchor="start">6.4 s → 1.8 s</text>
+<text x="664.0" y="517.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#4A4F57" text-anchor="start">3.6x more on all cores</text>
+<rect x="40" y="526" width="800" height="1" fill="#E3E1D9"/>
+<text x="40" y="554" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#4A4F57" text-anchor="start">Everyday pages: all three get ~97.5% right; the differences there are small. Labels by three independent</text>
+<text x="40" y="573" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#4A4F57" text-anchor="start">reviewers, 2 of 3 agreeing. Speed: verdict only, one core, 5,071 saved pages. Measured 5 Dec 2026.</text>
+</svg>

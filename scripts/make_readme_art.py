@@ -188,6 +188,33 @@ MORE = [  # (title, figure, unit, sentence)
 ]
 # bench:end
 
+# Version comparison, copied by hand from bench-date/rezultate/versiuni/comparatie.json (measured 5 Dec 2026 on test8);
+# raw counts only, every percentage is computed below.
+# versions:start
+VERS_SET = {'pages': 40432, 'sites': 30066, 'date': '5 Dec 2026', 'speed_pages': 5071}
+VERS = [  # (name, ms per page, fake 404s caught, all made-up caught, everyday pages wrong)
+    ('v0.1', 15.401, 149, 4865, 25),
+    ('v0.2', 2.151, 162, 4897, 23),
+    ('v0.3', 1.677, 173, 4910, 22),
+]
+VERS_TOTALS = {'fake_404': 232, 'made_up': 5315, 'everyday': 974, 'made_up_with_url': 5158}
+VERS_JOBS = {'files': 2000, 'one_core_s': 6.4, 'all_cores_s': 1.8}
+# versions:end
+NEW03 = [  # (title, one line, code hint lines)
+    ('Where the request ended up', 'A redirect to a sign-in, consent, error or home page, a captcha address, '
+     'a search that lost its words.', ['check_page(html,', 'url=asked, final_url=landed)']),
+    ('What to do next', 'Every verdict says what to do and how sure it is; retry_after comes from the header.',
+     ['action: keep  render_js  retry  backoff', 'drop  decompress  stop', 'confidence: high  medium  low']),
+    ('Page facts', 'What kind of content came back, where the page says it lives, where it sends you, '
+     'how much script it carries.', ['content_kind   canonical_url', 'meta_refresh   script_count']),
+    ('Your rules', 'Add your own rules, switch some off, accept a category, e.g. login_wall when you scrape '
+     'with an account.', ['extra_signatures=  disable_ids=', 'allow_categories={"login_wall"}']),
+    ('Many pages at once', 'Check a whole folder on every core; the results are the same as one by one.',
+     ['check_pages(...)', '$ falseok page *.html --jobs 0']),
+]
+NEW03_RULES = ('And 20 new checks, plus new wording in 15 rules, all from real pages: Anubis, CrowdSec, BunkerWeb, Link11, edge error IDs, '
+               'parked domains, maintenance pages.')
+
 
 def wrap(s, n=35):
     # Split a text into lines of at most n characters, at spaces.
@@ -287,6 +314,99 @@ def more(t):
     return svg(880, y + th + 32, label, b, d, rx=14)
 
 
+def versions(t):
+    # The three released versions side by side on the same fresh set: speed, fake 404s, made-up addresses, everyday pages.
+    d = design(t)
+    x0, x1, label_w, gap = 40, 840, 236, 12
+    cw = (x1 - x0 - label_w - gap * len(VERS)) / len(VERS)
+    cols = [round(x0 + label_w + gap + i * (cw + gap), 1) for i in range(len(VERS))]
+    tot, (first, last) = VERS_TOTALS, (VERS[0], VERS[-1])
+    pct = lambda n, of: 100 * n / of  # noqa: E731
+    fast, was, now = round(first[1] / last[1]), round(pct(first[2], tot['fake_404'])), round(pct(last[2], tot['fake_404']))
+    b = text(x0, 72, f"Three versions, the same {VERS_SET['pages']:,} fresh pages", 28, d["fg"], 700)
+    b += text(x0, 100, f"From {VERS_SET['sites']:,} sites that no version was tuned on.", 15, d["mut"])
+    b += f'<rect x="{x0}" y="118" width="{x1 - x0}" height="3" fill="{CORNER}"/>\n'
+    b += (f'<text x="{x0}" y="160" font-family="{SANS}" font-size="22" font-weight="700" fill="{d["fg"]}">'
+          f'<tspan fill="{d["ok"]}">{fast}x faster</tspan> than {first[0]}, <tspan fill="{d["ok"]}">{now}%</tspan> '
+          f'of fake 404s caught (was {was}%)</text>\n')
+    for i, (cx, v) in enumerate(zip(cols, VERS)):
+        ours = i == len(VERS) - 1
+        b += text(cx, 204, v[0], 17, d["ok"] if ours else d["fg"], 700, MONO)
+    y = 216
+    rows = [("Speed per page", "one core, less is better"), ("Fake 404s caught", f"made-up addresses that answer 200 OK"),
+            ("All made-up addresses caught", f"of {tot['made_up']:,}"),
+            ("Everyday pages right", f"{tot['everyday']} random fresh pages"),
+            ("Many pages at once", f"{VERS_JOBS['files']:,} files, new --jobs")]
+    for r, (title, sub) in enumerate(rows):
+        rh = 62
+        b += f'<rect x="{x0}" y="{y}" width="{x1 - x0}" height="1" fill="{d["rule"]}"/>\n'
+        cy = y + rh / 2
+        b += text(x0, cy - 2, title, 15, d["fg"], 600) + text(x0, cy + 17, sub, 13, d["mut"])
+        for i, (cx, v) in enumerate(zip(cols, VERS)):
+            ours = i == len(VERS) - 1
+            ink, weight = (d["ok"], 700) if ours else (d["fg"], 400)
+            if r in (0, 1):  # bars: speed scaled to the slowest, fake 404s to 100%
+                val = v[1] if r == 0 else pct(v[2], tot['fake_404'])
+                tw = cw - 78
+                full = first[1] if r == 0 else 100
+                b += f'<rect x="{cx}" y="{cy - 10}" width="{round(tw, 1)}" height="8" rx="2" fill="{d["track"]}"/>\n'
+                b += (f'<rect x="{cx}" y="{cy - 10}" width="{max(2, round(tw * val / full, 1))}" height="8" rx="2" '
+                      f'fill="{CORNER if ours else d["bar"]}"/>\n')
+                b += text(round(cx + cw, 1), cy - 1, f"{ms_text(val)} ms" if r == 0 else pct_text(val), 15, ink, weight,
+                          MONO, "end")
+                note = f"{1000 / v[1]:,.0f} pages / s" if r == 0 else f"{v[2]} of {tot['fake_404']}"
+                b += text(cx, cy + 17, note, 13, d["mut"], 400, MONO)
+            elif r in (2, 3):
+                val = pct(v[3], tot['made_up']) if r == 2 else 100 - pct(v[4], tot['everyday'])
+                b += text(cx, cy + 3, pct_text(val), 20, ink, weight, MONO)
+                if r == 2 and ours:
+                    b += text(cx, cy + 22, f"{pct_text(pct(tot['made_up_with_url'], tot['made_up']))} with final_url",
+                              13, d["ok"], 600, MONO)
+            elif ours:
+                j = VERS_JOBS
+                b += text(cx, cy + 3, f"{j['one_core_s']:g} s → {j['all_cores_s']:g} s", 18, ink, weight, MONO)
+                b += text(cx, cy + 22, f"{j['one_core_s'] / j['all_cores_s']:.1f}x more on all cores", 13, d["mut"])
+            else:
+                b += text(cx, cy + 3, "–", 18, d["mut"], 400, MONO)
+        y += rh
+    b += f'<rect x="{x0}" y="{y}" width="{x1 - x0}" height="1" fill="{d["rule"]}"/>\n'
+    for k, s in enumerate((
+            f"Everyday pages: all three get ~97.5% right; the differences there are small. Labels by three independent",
+            f"reviewers, 2 of 3 agreeing. Speed: verdict only, one core, {VERS_SET['speed_pages']:,} saved pages. "
+            f"Measured {VERS_SET['date']}.")):
+        b += text(x0, y + 28 + k * 19, s, 13, d["mut"])
+    label = (f"Three versions on the same {VERS_SET['pages']:,} fresh pages: {last[0]} is {fast}x faster than {first[0]} "
+             f"({ms_text(first[1])} to {ms_text(last[1])} ms per page) and catches {now}% of fake 404s (was {was}%).")
+    return svg(880, y + 28 + 19 + 26, label, b, d, rx=14)
+
+
+def new03(t):
+    # What 0.3 adds, one row each: title and one line on the left, a short code hint in a terminal box on the right.
+    d = design(t)
+    x0, x1, cx, gap = 40, 840, 470, 10
+    b = text(x0, 72, "New in 0.3", 28, d["fg"], 700)
+    b += f'<rect x="{x0}" y="92" width="{x1 - x0}" height="3" fill="{CORNER}"/>\n'
+    y = 116
+    for title, line, code in NEW03:
+        desc = wrap(line, 54)
+        rh = max(52 + 17 * (len(desc) - 1) + 18, 20 * len(code) + 18 + 24)
+        b += f'<rect x="{x0}" y="{y}" width="{x1 - x0}" height="{rh}" rx="10" fill="{d["band"]}"/>\n'
+        b += text(x0 + 18, y + 30, title, 16, d["fg"], 700)
+        for j, s in enumerate(desc):
+            b += text(x0 + 18, y + 52 + j * 17, s, 13.5, d["mut"])
+        bh = 20 * len(code) + 18
+        b += (f'<rect x="{cx}" y="{y + (rh - bh) / 2}" width="{x1 - 12 - cx}" height="{bh}" rx="8" '
+              f'fill="{d["term"]}" stroke="{d["term_edge"]}"/>\n')
+        for k, s in enumerate(code):
+            ink = d["term_mut"] if s.startswith("$") else d["term_fg"]
+            b += text(cx + 16, y + (rh - bh) / 2 + 23 + k * 20, s, 13.5, ink, 400, MONO)
+        y += rh + gap
+    for k, s in enumerate(wrap(NEW03_RULES, 96)):
+        b += text(x0, y + 22 + k * 21, s, 15, d["fg"], 500)
+    label = "New in 0.3: " + "; ".join(f"{a}: {s}" for a, s, _ in NEW03) + " " + NEW03_RULES
+    return svg(880, y + 22 + 21 * len(wrap(NEW03_RULES, 96)) + 14, label, b, d, rx=14)
+
+
 def social(d):
     # The 1280x640 card GitHub shows when the repo link is shared; always dark.
     b = f'<rect width="1280" height="640" fill="{d["bg"]}"/>\n'
@@ -302,7 +422,8 @@ def social(d):
             f'aria-label="falseok: catch the 200 OK that isn’t">\n{b}</svg>\n')
 
 
-PIECES = {"bench": bench, "more": more, "hero": hero, "verdicts": verdicts, "terminal": terminal}
+PIECES = {"bench": bench, "more": more, "hero": hero, "verdicts": verdicts, "terminal": terminal,
+          "versions": versions, "new03": new03}
 
 if __name__ == "__main__":
     OUT.mkdir(exist_ok=True)

@@ -4,7 +4,7 @@ import sys
 import unittest
 from pathlib import Path
 
-from falseok import check_page, compare, load_rows
+from falseok import check_page, check_pages, compare, load_rows
 
 HERE = Path(__file__).parent
 PAGES = HERE / "pages"
@@ -516,6 +516,344 @@ class AdblockWallTests(unittest.TestCase):
         self.assertEqual(check_page(page).verdict, "soft_block")
 
 
+class FrameOnlyTests(unittest.TestCase):
+    # Header, menus and footer of a shop with nothing between them, and no <main>: the products never rendered.
+    head = ("<header><a href='/'>Estro</a> <button>Menu</button> " + " ".join(
+        f"<a href='/c{n}'>Collection {n}</a>" for n in range(12)) + "</header>")
+    foot = "<footer>" + " ".join(f"<a href='/i{n}'>Delivery and payment {n}</a>" for n in range(8)) + "</footer>"
+    js = "<script src='/app.js'></script>" * 6
+
+    def page(self, middle="<div id='content'></div>", head=None, js=None):
+        return f"<html><body>{self.js if js is None else js}{head or self.head}{middle}{self.foot}</body></html>"
+
+    def test_frame_with_nothing_between(self):
+        r = check_page(self.page())
+        self.assertEqual((r.verdict, r.signals[0].id), ("empty_shell", "frame-only"), r.reason)
+
+    def test_content_between_is_ok(self):
+        self.assertTrue(check_page(self.page("<div><p>" + "A real paragraph about our new boots. " * 3 + "</p></div>")).ok)
+
+    def test_few_scripts_is_ok(self):
+        self.assertTrue(check_page(self.page(js="<script src='/a.js'></script>")).ok)
+
+    def test_page_told_in_its_header_is_ok(self):
+        # A small company site that keeps its whole pitch inside <header> (prose, not menu labels).
+        head = ("<header><a href='/'>News</a> <a href='/ads'>Ad products</a><h1>Innovate with us!</h1><p>Product and ads "
+                "solutions around the clock. The company's portfolio comprises versatile content and opportunity for users "
+                "to be mobile in every single moment of their everyday lives, on every screen they own.</p></header>")
+        self.assertTrue(check_page(self.page(head=head)).ok)
+
+
+class NewWordingTests(unittest.TestCase):
+    # Each positive is the wording of a saved page; each negative a real-looking page that must stay ok.
+    def test_block_pages(self):
+        cases = {
+            "challenge": ["<html><body><div id='anubis_challenge'></div><p>Dein Browser wird geprüft!</p>"
+                          "<script id=\"anubis_challenge\" type=\"application/json\">{}</script></body></html>",
+                          "<p>Security Check Your browser is being verified Consulting the crowd... Powered by CrowdSec</p>",
+                          "<p>We are sorry an error has occurred, please try again later. "
+                          "[Error 1007 ID: 18.4d173317.1796416051.8cbabeda]</p>",
+                          "<p>ページを表示できません。 "
+                          "【サポートID】 12776281395191157435</p>"],
+            "soft_404": ["<p>Welcome to nginx! If you see this page, the nginx web server is successfully installed and "
+                         "working. Further configuration is required.</p>",
+                         "<p>Actuellement, ce nom de domaine ne redirige pas vers un site internet.</p>",
+                         "<p>The page you're looking for has been removed. Go to the homepage.</p>",
+                         "<title>很抱歉，找不到此頁面 - Bank</title><p>x</p>"],
+            "soft_block": ["<p>Ваш браузер устарел "
+                           "Из-за этого сайт может "
+                           "работать медленно.</p>",
+                           "<p>Your IP address indicates that you're attempting to access our services from a restricted "
+                           "jurisdiction.</p>",
+                           "<p>目前因網站系統維護，作業時間較預期長</p>",
+                           "<p>Il semble que votre requête ait été identifiée comme provenant d'un robot.</p>"],
+            "consent_wall": ["<p>Access by anyone under the age of 18 is strictly prohibited.</p>",
+                             "<p>¿Sabes para qué utilizamos las cookies? Recopilamos datos sobre tu navegación.</p>"],
+        }
+        for verdict, pages in cases.items():
+            for html in pages:
+                with self.subTest(html[:50]):
+                    self.assertEqual(check_page(html).verdict, verdict, check_page(html).reason)
+
+    def test_real_pages_stay_ok(self):
+        prose = "<p>" + "A long article about servers, bots and the people who run them. " * 60 + "</p>"
+        pages = {
+            "anubis named in an article": "<p>Anubis is a proof of work check that many sites now run.</p>" + prose,
+            "error id in a long page": prose + "<p>Error code: #18.843bd417.1796416629.2fcb93c2</p>",
+            "nginx guide": prose + "<p>the nginx web server is successfully installed and working</p>",
+            "age notice on a shop": prose + "<p>Access by anyone under the age of 18 is strictly prohibited.</p>",
+            "tooltips script": "<script src='/js/chunk.tooltips.js?ver=3'></script><p>" + "Game studio news. " * 30 + "</p>",
+            "sign-in drawer in a long menu": "<p>Log in to continue</p><p>" + "Services and information. " * 70 + "</p>",
+        }
+        for name, html in pages.items():
+            with self.subTest(name):
+                r = check_page(html)
+                self.assertTrue(r.ok, f"{r.verdict}: {r.reason}")
+
+    def test_kasada_script_still_found(self):
+        self.assertEqual(check_page("<script src='/149e/2d20/ips.js?x=1'></script>").verdict, "challenge")
+
+    def test_sign_in_to_continue_on_short_page(self):
+        self.assertEqual(check_page("<p>Please log in to continue.</p>").verdict, "login_wall")
+
+
+class FallbackTextTests(unittest.TestCase):
+    # Browsers never show the fallback inside <iframe>, <noembed> or <noframes>: a frameset page holds no content.
+    def test_frameset_fallback_is_not_text(self):
+        page = ("<html><head><title>Files</title></head><frameset><frame src='/main/index.php'><noframes><p>" +
+                "This site uses frames, please use a browser that shows them. " * 5 + "</p></noframes></frameset></html>")
+        self.assertEqual(check_page(page).verdict, "empty_shell")
+
+    def test_iframe_beside_real_text_is_ok(self):
+        page = "<p>" + "Real words on the page itself. " * 10 + "</p><iframe src='/map'>Your browser has no frames.</iframe>"
+        r = check_page(page)
+        self.assertTrue(r.ok, r.reason)
+        self.assertEqual(r.text_length, check_page(page.replace("Your browser has no frames.", "")).text_length)
+
+
+class MoreLoadingNoteTests(unittest.TestCase):
+    # The loading note in Portuguese, and on a slightly longer page under a pile of scripts.
+    def test_portuguese_loading_note(self):
+        page = ("<html><body>%s<p>%s</p><div>Carregando...</div></body></html>"
+                % ("<script>var a=1</script>" * 24, "Navegação Buscar no site Acessibilidade. " * 15))
+        self.assertEqual(check_page(page).verdict, "empty_shell")
+
+    def test_longer_page_with_few_scripts_is_ok(self):
+        page = ("<html><body>%s<p>%s</p><div>Loading...</div></body></html>"
+                % ("<script>var a=1</script>" * 12, "Menu item one two three. " * 28))
+        self.assertTrue(check_page(page).ok)
+
+
+class RoundTwoTests(unittest.TestCase):
+    # Round 2 of the accuracy work: each positive is the shape or wording of a saved page, each negative a real one.
+    js = "<script src='/a.js'></script>" * 12
+    head = "<header>" + " ".join(f"<a href='/s{n}'>Section number {n}</a>" for n in range(14)) + "</header>"
+    foot = "<footer>" + " ".join(f"<a href='/f{n}'>Footer link {n}</a>" for n in range(10)) + "</footer>"
+
+    def test_search_with_no_results_is_ok(self):
+        for said in ("Sorry, but nothing matched your search terms.", 'Kein Suchergebnis für "laptop"'):
+            with self.subTest(said):
+                r = check_page(f"<html><body>{self.js}{self.head}<main><p>{said}</p></main>{self.foot}</body></html>")
+                self.assertTrue(r.ok, r.reason)
+
+    def test_empty_main_still_caught(self):
+        r = check_page(f"<html><body>{self.js}{self.head}<main><p>Results</p></main>{self.foot}</body></html>")
+        self.assertEqual(r.verdict, "empty_shell", r.reason)
+
+    def test_skeleton_joiners_are_not_text(self):
+        page = "<html><body>%s<p>TW Home Shop</p>%s</body></html>" % (self.js, "<span>&zwnj;</span> " * 80)
+        self.assertEqual(check_page(page).text_length, len("TW Home Shop"))
+
+    def test_joiner_inside_a_word_stays(self):
+        r = check_page("<p>" + "صفحه‌ای " * 40 + "</p>")
+        self.assertEqual(r.text_length, len(" ".join(["صفحه‌ای"] * 40)))
+
+    def test_skip_link_is_part_of_the_frame(self):
+        page = (f"<html><body>{self.js}<a href='#main'>Ir para o conteúdo principal da página</a>{self.head}"
+                f"<div id='main'></div>{self.foot}</body></html>")
+        r = check_page(page)
+        self.assertEqual(r.signals[0].id if r.signals else None, "frame-only", r.reason)
+
+    def test_jump_link_beside_content_is_ok(self):
+        page = (f"<html><body>{self.js}<a href='#top'>Back to top</a>{self.head}<div><p>"
+                + "Opening hours and prices of the pool. " * 5 + f"</p></div>{self.foot}</body></html>")
+        self.assertTrue(check_page(page).ok)
+
+    def test_bundled_app_loading_note(self):
+        page = ("<html><body><script type='module' src='/assets/index.js'></script><div id='root'><p>VQuiz quizzes that "
+                "qualify visitors and bring leads.</p><p>Carregando a experiência...</p></div><footer>" +
+                "Company address, phone and privacy policy. " * 6 + "</footer></body></html>")
+        self.assertEqual(check_page(page).verdict, "empty_shell", check_page(page).reason)
+
+    def test_loading_note_without_mount_point_is_ok(self):
+        page = ("<html><body><script src='/a.js'></script><p>Carregando a experiência...</p><p>" +
+                "Company address, phone and privacy policy. " * 6 + "</p></body></html>")
+        self.assertTrue(check_page(page).ok)
+
+    def test_dot_placeholder_rows(self):
+        page = "<html><body>%s<p>%s</p>%s</body></html>" % (
+            "<script src='/a.js'></script>" * 6, "City guide menu and footer. " * 20, ("<div>" + "." * 77 + "</div>") * 9)
+        r = check_page(page)
+        self.assertEqual((r.verdict, r.signals[0].id), ("empty_shell", "not-rendered"), r.reason)
+
+    def test_dot_leaders_in_a_table_of_contents_are_ok(self):
+        page = "<html><body>%s<p>%s</p>%s</body></html>" % (
+            "<script src='/a.js'></script>" * 6, "Annual report contents. " * 20,
+            "".join(f"<div>Chapter {n} {'.' * 40} {n * 7}</div>" for n in range(9)))
+        self.assertTrue(check_page(page).ok)
+
+    def test_imperva_script_on_a_short_real_page_is_ok(self):
+        page = ("<html><body><script src='/_Incapsula_Resource?SWJIYLWA=719d34d31c8e3a6e6fffd425f7e032f3'></script>"
+                "<p>Search results: \"laptop\" found 0 items. Showing results for the keyword you typed in. All "
+                "Products Sale Campaigns Store services. Copyright (C) "
+                "Example Japan Co., Ltd. All rights reserved.</p></body></html>")
+        self.assertTrue(check_page(page).ok, check_page(page).reason)
+
+    def test_imperva_check_page(self):
+        page = ("<html><head><meta name='robots' content='noindex'></head><body><iframe src='/_Incapsula_Resource?"
+                "SWUDNSAI=31&xinfo=1-2-3&incident_id=0-1&edet=12'>Request unsuccessful.</iframe></body></html>")
+        r = check_page(page)
+        self.assertIn("imperva-challenge-resource", [s.id for s in r.signals])
+
+    def test_cookie_notice_alone_in_portuguese(self):
+        page = ("<p>Este serviço usa cookies para melhorar a sua experiência de utilização. Ao prosseguir, concorda "
+                "com a nossa Política de cookies. Saiba mais Compreendi</p>")
+        self.assertEqual(check_page(page).verdict, "consent_wall")
+
+    def test_cookie_notice_on_a_long_page_is_ok(self):
+        page = "<p>Wir verwenden Cookies.</p><p>" + "Ein langer Artikel über Fahrräder und Wege. " * 20 + "</p>"
+        self.assertTrue(check_page(page).ok)
+
+    def test_persian_not_found(self):
+        page = ("<p>نتايج جستجو laptop صفحه مورد نظر یافت نشد 404 متاسفانه صفحه ای که بدنبال آن بودید پیدا نشد ، "
+                "شاید پیوند آن تغییر کرده باشد</p>")
+        self.assertEqual(check_page(page).verdict, "soft_404")
+
+    def test_persian_no_results_is_ok(self):
+        page = "<p>" + "نتیجه‌ای برای جستجوی شما یافت نشد. لطفا دوباره امتحان کنید. " * 4 + "</p>"
+        self.assertTrue(check_page(page).ok)
+
+    def test_jboss_welcome_page(self):
+        page = ("<p>Welcome to JBoss EAP 7 Your Red Hat JBoss Enterprise Application Platform is running. "
+                "Administration Console | Documentation</p>")
+        self.assertEqual(check_page(page).verdict, "soft_404")
+
+
+class RoundThreeTests(unittest.TestCase):
+    # Round 3 of the accuracy work: wording of saved pages, each with a real page the rule must leave alone.
+    js = RoundTwoTests.js
+    head = RoundTwoTests.head
+    foot = RoundTwoTests.foot
+    long = "<p>" + "Opening hours, prices and the history of the old town museum. " * 60 + "</p>"
+
+    def test_country_block(self):
+        for said in ("ACCESS DENIED Sorry, this service is not intended for use in your country.",
+                     "Συγγνώμη, η υπηρεσία δεν είναι διαθέσιμη στη χώρα σας."):
+            with self.subTest(said):
+                self.assertEqual(check_page(f"<p>{said}</p>").verdict, "soft_block")
+        self.assertTrue(check_page("<p>Free delivery is available in your country.</p>" + self.long).ok)
+
+    def test_maintenance_notice(self):
+        page = ("<h1>Important Notice</h1><p>Due to an emergency situation, the portal is currently under maintenance. "
+                "Our teams are working to restore the services at the earliest.</p>")
+        self.assertEqual(check_page(page).signals[0].id, "under-maintenance")
+        page = "<p>10月22日以降、当社各サイトの安全を守る予防的な措置として緊急メンテナンスを行うため、関連サイトを順次停止しております。</p>"
+        self.assertEqual(check_page(page).verdict, "soft_block")
+        page = "<p>News: the old bridge is currently under maintenance until spring.</p>" + self.long
+        self.assertTrue(check_page(page).ok)
+
+    def test_old_browser_in_german(self):
+        page = ("<p>Dein Browser wird nicht mehr unterstützt. Nutze einen aktuellen Browser, um alle Inhalte in vollem "
+                "Umfang nutzen zu können. Zurück zur Startseite</p>")
+        self.assertEqual(check_page(page).verdict, "soft_block")
+        self.assertTrue(check_page("<p>Welcher Browser wird unterstützt? Alle aktuellen.</p>" + self.long).ok)
+
+    def test_domain_for_sale_in_persian(self):
+        page = "<p>MyDomain این دامنه ممکن است برای فروش باشد mydomain.ir پیشنهاد خود را ثبت کنید</p>"
+        self.assertEqual(check_page(page).verdict, "soft_404")
+        self.assertTrue(check_page("<p>" + "راهنمای خرید دامنه و میزبانی وب برای فروشگاه شما. " * 20 + "</p>").ok)
+
+    def test_turkish_member_login_redirect(self):
+        page = (PAGES / "ok_product.html").read_text(encoding="utf-8")
+        r = check_page(page, url="https://x.tr/urun/123", final_url="/uyegirisi")
+        self.assertEqual(r.verdict, "login_wall")
+        self.assertTrue(check_page(page, url="https://x.tr/urun/1", final_url="/uyegirisi-kampanya").ok)
+
+    def test_french_search_with_no_results_is_ok(self):
+        page = (f"<html><body>{self.js}{self.head}<main><h1>Résultats de recherche pour : laptop</h1>"
+                f"<p>Affichage de 0 résultats pour votre recherche</p></main>{self.foot}</body></html>")
+        self.assertTrue(check_page(page).ok, check_page(page).reason)
+
+
+class RoundFourTests(unittest.TestCase):
+    # Round 4 of the accuracy work: wording of saved pages, each with a real page the rule must leave alone.
+    js = "<script src='/app.js'></script>"
+    long = RoundThreeTests.long
+
+    def verdict(self, text, title=""):
+        return check_page(f"<html><head><title>{title}</title></head><body><p>{text}</p></body></html>").verdict
+
+    def test_bot_checks(self):
+        self.assertEqual(self.verdict("You are about to enter the page www.example.de. For security reasons please "
+                                      "complete the captcha to access the page. secured & protected by Link11",
+                                      "Link11 - CAPTCHA"), "captcha")
+        self.assertEqual(self.verdict("BUNKERWEB · SECURITY CHECK PROOF-OF-WORK COMPUTING PROOF OF WORK Your browser is "
+                                      "solving a small puzzle. This website is protected with BunkerWeb"), "challenge")
+        self.assertEqual(self.verdict("در حال بررسی خودکار درخواست شما هستیم، لطفاً چند لحظه صبر کنید...",
+                                      "بررسی امنیتی"), "challenge")
+        self.assertEqual(self.verdict("Pro zobrazení požadované stránky prosím klikněte zde. Toto opatření nám pomáhá "
+                                      "chránit web před nadměrným automatizovaným přístupem."), "soft_block")
+        self.assertEqual(self.verdict("No ha sido posible acceder a esta página ! La solicitud ha sido bloqueada por "
+                                      "los sistemas de seguridad que protegen este servicio."), "soft_block")
+        # A security company's own page, and a 404 page that only names the firewall in its footer.
+        self.assertTrue(check_page("<p>Contar con los sistemas de seguridad para el resguardo del inmueble.</p>"
+                                   + self.long).ok)
+        r = check_page("<title>404 | Not Found</title><p>The server cannot find the requested page. "
+                       "This website is protected with BunkerWeb</p>", status=404)
+        self.assertEqual(r.verdict, "soft_404")
+
+    def test_default_and_placeholder_pages(self):
+        for said in ("Welcome to nginx! If you see this page, nginx is successfully installed and working.",
+                     "Congratulations, the site is created successfully! This is the default index.html, this page "
+                     "is automatically generated by the system",
+                     "This website is under construction Come back soon to see what it's like. Build your website.",
+                     "O site foi desactivado. The site has been disabled. O Memorial do Arquivo.pt preservou o seu "
+                     "conteúdo."):
+            with self.subTest(said):
+                self.assertEqual(self.verdict(said), "soft_404")
+        self.assertTrue(check_page("<p>How to check that nginx is successfully installed and working on "
+                                   "Ubuntu.</p>" + self.long).ok)
+
+    def test_server_errors(self):
+        self.assertEqual(self.verdict("Fatal error: Uncaught exception 'Zend_Controller_Dispatcher_Exception' with "
+                                      "message 'Invalid controller specified' in /usr/share/php/Zend/Standard.php:248"),
+                         "soft_block")
+        self.assertEqual(self.verdict("HIBA Token\\Token::validateToken(): Argument #2 ($formToken) must be of type "
+                                      "string, null given, called in /var/www/Search.php on line 56"), "soft_block")
+        self.assertEqual(self.verdict("¯\\_(ツ)_/¯ Что-то пошло не так Вы попали на техническую страницу."),
+                         "soft_block")
+        # A PHP warning on top of a real page, and a long Russian page with a hidden "something went wrong" toast.
+        self.assertTrue(check_page("<p>Warning: session_start(): Cannot start session in /home/x/Client.php on line "
+                                   "793</p>" + self.long).ok)
+        self.assertTrue(check_page("<p>Упс! Что-то пошло не так! Нам не удалось получить данные.</p>" + self.long).ok)
+
+    def test_not_found_in_serbian_croatian_bulgarian(self):
+        self.assertEqual(check_page("<title>404 - Strana nije pronadjena doktor.rs</title>" + self.long).verdict,
+                         "soft_404")
+        self.assertEqual(self.verdict("Ooops! Stranica koju tražite nije pronađena. Error code: 404 Casino Kontakt"),
+                         "soft_404")
+        self.assertEqual(self.verdict("404 Страницата не е намерена Ще бъдете пренасочени към стария сайт"), "soft_404")
+        self.assertTrue(check_page("<title>Strana 2 - Vesti</title><p>Nova strana je pronađena u arhivi.</p>"
+                                   + self.long).ok)
+
+    def test_german_sign_in_title(self):
+        page = "<title>Anmelden - Matomo</title><p>Anmelden Benutzername oder E-Mail Passwort Angemeldet bleiben</p>"
+        self.assertEqual(check_page(page).verdict, "login_wall")
+        self.assertTrue(check_page("<title>Jetzt zum Newsletter anmelden</title>" + self.long).ok)
+
+    def test_captcha_in_a_login_box_beside_content(self):
+        box = ("<form><input type='text' name='id'><input type='password' name='pw'>"
+               "<div class='g-recaptcha' data-sitekey='x'></div></form>")
+        side = "<p>" + "Car sharing stations, prices and how to book a car near you. " * 15 + "</p>"
+        self.assertTrue(check_page(side + box).ok, check_page(side + box).reason)
+        self.assertEqual(check_page("<p>Please log in.</p>" + box).verdict, "captcha")
+
+    def test_error_page_redirect_with_underscore(self):
+        r = check_page("<p>Ошибка в параметрах страницы, или недостаточно прав для открытия страницы.</p>",
+                       url="https://x.ru/", final_url="/page_error.asp")
+        self.assertIn("redirect-error", [s.id for s in r.signals])
+        page = (PAGES / "ok_product.html").read_text(encoding="utf-8")
+        self.assertTrue(check_page(page, url="https://x.ru/a", final_url="/page_errors_guide").ok)
+
+    def test_unfilled_templates_on_a_short_page(self):
+        page = (f"<html><body>{self.js * 5}<p>{{{{'small_devices_pc_msg' | translate}}}} 1200x800 "
+                f"{{{{'browsers_not_supported_1' | translate}}}} WINDOWS: Chrome, Firefox, Edge MAC: Safari "
+                f"and a few more words to pass the floor of text</p></body></html>")
+        self.assertEqual(check_page(page).signals[-1].id, "not-rendered")
+        page = (f"<html><body>{self.js * 5}<p>Price {{{{ price }}}} and {{{{ unit }}}}</p>{self.long}</body></html>")
+        self.assertTrue(check_page(page).ok)
+
+
 class AddressTests(unittest.TestCase):
     # The address asked for and the one a redirect landed on. A real page, so only the address can raise a signal.
     page = (PAGES / "ok_product.html").read_text(encoding="utf-8")
@@ -764,6 +1102,59 @@ class PageFactTests(unittest.TestCase):
                                  {k: v for k, v in bare.to_dict().items() if k not in keys})
 
 
+class PartialReadTests(unittest.TestCase):
+    # A long page is read only as far as its verdict needs; whatever is read later must equal reading it all at once.
+    para = "<div><p>Paragraph {} of a long article, written out <!-- x --> in full for the reader.</p></div>"
+
+    def pages(self):
+        body = "".join(self.para.format(i) for i in range(5000))
+        hidden = "".join(self.para.format(i) for i in range(2000))
+        late = "<script>var x = '<div>';</script><!-- <script> --><script src=a.js></script>"
+        canon = '<link rel="canonical" href="https://x.ro/a">'
+        return {
+            "scripts after the text": f"<html><head><title>Long</title>{canon}</head><body>{body}{late}</body></html>",
+            "title only at the end": f"<html><body>{body}<svg><title>Icon</title></svg>{late}</body></html>",
+            "long noscript first": f"<title>N</title><body><noscript>{hidden}</noscript>{body}{late}</body></html>",
+            "noscript never closed": f"<html><body>{body[:300000]}<template><p>x</p>{body}{late}",
+            "no script at all": f"<title>S</title><body>{body}<noscript><p>enable it</p></noscript></body></html>",
+        }
+
+    def test_same_result_as_reading_all(self):
+        import pickle
+        for name, page in self.pages().items():
+            with self.subTest(name):
+                whole = check_page(page, min_text=150.0)  # a limit that is not an int: the page is read all at once
+                self.assertEqual(check_page(page).to_dict(), whole.to_dict())
+                self.assertEqual(pickle.loads(pickle.dumps(check_page(page))), whole)
+
+    def test_reader_stops_early(self):
+        from falseok.page import _Page
+        page = self.pages()["scripts after the text"]
+        reader, whole = _Page(page, 8000), _Page(page)
+        self.assertIsNotNone(reader._pos)  # the first pass stopped before the end of the page
+        self.assertEqual((reader.title, reader.any_script, reader.scripts), (whole.title, True, 2))
+        self.assertEqual((reader.shown, reader.markup, reader.text), (whole.shown, whole.markup, whole.text))
+
+
+class SpeedRoundSixTests(unittest.TestCase):
+    # Comments matched whole in the first pass, the self-closed <svg> pattern, and the shared part of a rule's words.
+    def test_comment_ends(self):
+        from falseok.page import _Page
+        page = "<p>a<!-- x --->b<!-->c-->d<!--- -- !-->e<!--a--!>f<!--never closed <p>g"
+        self.assertEqual(_Page(page).text, "abdef")
+
+    def test_svg_closed_by_itself(self):
+        from falseok.page import _Page
+        # Only a "/" right before the first ">" closes it: "<svg / >" runs on to the next </svg>.
+        self.assertEqual(_Page("<svg/>a<svg x='/'>b</svg>c<svg / >d<svg x=1/ >e</svg>f").text, "acf")
+
+    def test_shared_part_of_words(self):
+        from falseok.page import _common_part
+        self.assertEqual(_common_part([b"_cf_chl", b"cf_chl_opt"]), b"cf_chl")
+        self.assertEqual(_common_part([b"awswaf", b"aws-waf-token"]), b"")  # "aws" is too short to be worth a search
+        self.assertEqual(check_page('<script>window._cf_chl_opt={}</script><p>x</p>').signals[0].id, "cf-chl-opt")
+
+
 class AdjustRulesTests(unittest.TestCase):
     # Extra rules, turned-off ids and accepted categories, without replacing the bundled signatures.json.
     coffee = {"id": "my-coffee", "pattern": "Coffee Maker", "category": "soft_block", "in": "title", "max_text": 100000}
@@ -864,6 +1255,54 @@ class AdjustRulesTests(unittest.TestCase):
         bad = run(self, "page", page, "--allow", "login_wall,nope")
         self.assertEqual(bad.returncode, 2)
         self.assertIn("falseok: unknown category 'nope'", bad.stderr)
+
+
+class DottedCapitalITests(unittest.TestCase):
+    def test_turkish_dotted_capital_i_does_not_hide_a_rule(self):
+        # "İ".lower() is "i" + U+0307: the quick word check missed "interruption" and the block page passed as empty.
+        page = "<html><head><title>x</title></head><body><h1>PARDON OUR İNTERRUPTİON</h1></body></html>"
+        self.assertEqual(check_page(page, status=200).verdict, "challenge")
+
+
+class BrokenCompressionTests(unittest.TestCase):
+    def test_broken_gzip_is_a_verdict_not_a_crash(self):
+        # A gzip header over damaged bytes used to raise zlib.error out of check_page.
+        import gzip
+        good = gzip.compress(("<html><body>" + "real text " * 300 + "</body></html>").encode())
+        broken = good[:20] + bytes(b ^ 0x5A for b in good[20:60]) + good[60:]
+        with self.assertRaises(Exception):
+            gzip.decompress(broken)  # the sample really is damaged
+        for headers in (None, {"Content-Encoding": "gzip"}):
+            r = check_page(broken, status=200, headers=headers)
+            self.assertEqual((r.verdict, r.action, r.content_kind), ("not_html", "decompress", "compressed"))
+
+
+class BatchTests(unittest.TestCase):
+    def test_jobs_give_identical_results_in_order(self):
+        files = sorted(PAGES.glob("*.html"))
+        items = [{"html": f.read_bytes(), "status": 200} for f in files]
+        one = [r.to_dict() for r in check_pages(items, jobs=1)]
+        self.assertEqual(one, [check_page(**i).to_dict() for i in items])
+        self.assertEqual(one, [r.to_dict() for r in check_pages(items, jobs=4)])
+        self.assertEqual(one, [r.to_dict() for r in check_pages([i["html"] for i in items], jobs=2, status=200)])
+
+    def test_custom_signatures_and_bad_jobs(self):
+        from falseok import load_signatures
+        sigs = load_signatures()
+        pages = [f.read_bytes() for f in sorted(PAGES.glob("*.html"))[:20]]
+        a = [r.to_dict() for r in check_pages(pages, jobs=1, signatures=sigs)]
+        self.assertEqual(a, [r.to_dict() for r in check_pages(pages, jobs=3, signatures=sigs)])
+        self.assertEqual(check_pages([], jobs=4), [])
+        with self.assertRaises(ValueError):
+            check_pages(pages, jobs=0)
+
+    def test_cli_jobs_output_identical(self):
+        files = [str(f) for f in sorted(PAGES.glob("*.html"))[:30]] + ["/nonexistent/x.html"]
+        run = lambda *a: subprocess.run([sys.executable, "-m", "falseok", "page", *files, *a], capture_output=True,
+                                        text=True, encoding="utf-8")
+        for extra in ((), ("--json",)):
+            base, par = run(*extra), run("--jobs", "3", *extra)
+            self.assertEqual((base.returncode, base.stdout, base.stderr), (par.returncode, par.stdout, par.stderr))
 
 
 if __name__ == "__main__":

@@ -223,6 +223,19 @@ def _row_key(r: dict) -> str:
         return "\x00" + _dump(r)
 
 
+def _repeat_candidates(rows: List[dict], prof) -> List[dict]:
+    """The rows that could be exact repeats. Rows equal as JSON are equal as sets of (key, value) pairs, so a row whose
+    pairs appear once cannot repeat and skips the slow JSON encoding. Odd data (NaN, non-text keys, lists) keeps all rows."""
+    if prof.nan or prof.slow or not all(type(k) is str for k in prof.fields):
+        return rows
+    try:
+        sets = [frozenset(r.items()) for r in rows]
+    except TypeError:
+        return rows
+    seen = Counter(sets)
+    return [r for r, f in zip(rows, sets) if seen[f] > 1]
+
+
 _PLAIN_TYPES = (str, int, float, bool, type(None))
 
 
@@ -233,6 +246,8 @@ class _Profile:
         self.empty = Counter()
         self.kinds = {}
         self.values = {}
+        self.slow = False
+        self.nan = False  # a NaN anywhere: equal rows may then not compare equal as Python values
         # Column by column. Real columns repeat their values ("Diesel" 2,000 times): equal values are counted in one
         # C-level pass, then each distinct value is judged once (and once for both runs: pass the same judged dict).
         # Keyed by (type, value), since 1, 1.0 and True are equal in Python but not the same value here.
@@ -252,6 +267,8 @@ class _Profile:
                 j = judged.get(key)
                 if j is None:
                     e = _empty(key[1])
+                    if key[0] is float and key[1] != key[1]:
+                        self.nan = True
                     j = judged[key] = [e, None if e else _kind(key[1]), None]
                 if j[0]:
                     self.empty[k] += n
@@ -267,6 +284,7 @@ class _Profile:
 
     def _slow(self, k, col) -> None:
         """Value by value, for a column holding lists or dicts (or a 0.0 next to a -0.0)."""
+        self.slow = True
         for v in col:
             if _empty(v):
                 self.empty[k] += 1
@@ -334,7 +352,7 @@ def compare(
         return report
 
     # Duplicates: whole rows that repeat.
-    keys = Counter(_row_key(r) for r in rows)
+    keys = Counter(_row_key(r) for r in _repeat_candidates(rows, now))
     dupes = sum(c - 1 for c in keys.values() if c > 1)
     if dupes / now.n > max_duplicates:
         add(Issue("duplicates", None, f"{dupes} of {now.n} rows are exact repeats ({_pct(dupes / now.n)})"))
