@@ -2,6 +2,22 @@
 
 falseok is a set of rules, so it is predictable and it can be wrong in predictable ways. These are the ones we know.
 
+**A dead address served as a normal page.** Many sites answer an address that no longer exists with their home page
+or another normal page, status 200, no redirect. From the page alone this cannot be known: the page is real, just not
+the one you asked for. Pass `url` and `final_url`: falseok then checks whether the page carries the words of the
+address, and stops calling such a page sure. It still misses some: on 1,068 real deep addresses each answered with its
+own site's home page, 0.4.0 called 12% of them (about 1 in 8) `ok` with high confidence (0.3.0: 23%). Without the
+address, measured on 4,198 labelled pages, a sure verdict was wrong 6.6 times in 1,000; with it, 1.5.
+
+**Pages that need JavaScript.** falseok reads the HTML you give it; it runs no scripts. A page whose content is built
+by its scripts arrives as a menu and a footer: falseok calls it `empty_shell` with `action: render_js` when it can tell;
+a heavy page of menus with no paragraph is at most a `medium` `ok`; other cases can pass as `ok`. If your scraper already drives a browser, give falseok the
+rendered HTML.
+
+**Very short real pages.** A splash page with a logo and one link, or a real page of a few lines, looks like an empty
+shell. falseok may flag it; when such a page still carries a link or an image, the verdict is `low` confidence, not
+`high`, so you can send it for a second look instead of dropping it.
+
 **Content that lives in hidden data.** Some sites send almost no visible text and keep the content in a JavaScript
 data blob. falseok counts visible text, so a page with under 150 characters is `empty_shell` even if your parser
 reads the blob. Pages slightly above 150 characters pass as `ok`: a large video site's home page came back with

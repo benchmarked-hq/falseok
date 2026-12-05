@@ -1,9 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="880" height="932" viewBox="0 0 880 932" role="img" aria-label="Same 982 fresh pages, 12 tools. falseok: wrong verdicts 3.2% (next best 9.9%), anti-bot blocks caught 97.4%, unusable 200 OK pages caught 73.1%, real pages flagged 0.5%, 1.59 ms per page.">
-<title>Same 982 fresh pages, 12 tools. falseok: wrong verdicts 3.2% (next best 9.9%), anti-bot blocks caught 97.4%, unusable 200 OK pages caught 73.1%, real pages flagged 0.5%, 1.59 ms per page.</title>
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="932" viewBox="0 0 880 932" role="img" aria-label="Same 4,200 fresh pages, 12 tools. falseok: wrong verdicts 2.5% (next best 7.5%), anti-bot blocks caught 99.6%, unusable 200 OK pages caught 74.4%, real pages flagged 0.8%, 1.59 ms per page.">
+<title>Same 4,200 fresh pages, 12 tools. falseok: wrong verdicts 2.5% (next best 7.5%), anti-bot blocks caught 99.6%, unusable 200 OK pages caught 74.4%, real pages flagged 0.8%, 1.59 ms per page.</title>
 <rect x="0.5" y="0.5" width="879" height="931" rx="14" fill="#FAFAF7" stroke="#E3E1D9"/>
 <text x="40" y="72" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="28" font-weight="700" fill="#15181C" text-anchor="start">Same pages. Twelve tools.</text>
-<text x="40" y="102" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="400" fill="#4A4F57" text-anchor="start">982 random pages from 30,066 fresh sites in 38 languages, labelled by three independent reviewers,</text>
-<text x="40" y="122" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="400" fill="#4A4F57" text-anchor="start">the hardest 144 re-checked by hand and on screenshots. Every tool read the same bytes.</text>
+<text x="40" y="102" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="400" fill="#4A4F57" text-anchor="start">4,200 random pages from 4,094 fresh sites in 38 languages, labelled by independent automatic reviewers,</text>
+<text x="40" y="122" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="400" fill="#4A4F57" text-anchor="start">the doubtful ones re-checked blind. Every tool read the same bytes.</text>
 <rect x="40" y="142" width="800" height="3" fill="#E8590C"/>
 <text x="288" y="170" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="600" fill="#15181C" text-anchor="start">Wrong</text>
 <text x="288" y="186" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="600" fill="#15181C" text-anchor="start">verdicts</text>
@@ -23,142 +23,143 @@
 <g transform="translate(40 224.0) scale(0.3125)"><path fill="#15181C" d="M14 15 Q14 8 21 8 H40 L50 18 V50 A4.5 4.5 0 0 1 41 50 A4.5 4.5 0 0 1 32 50 A4.5 4.5 0 0 1 23 50 A4.5 4.5 0 0 1 14 50 Z"/><ellipse cx="25.5" cy="30" rx="3" ry="4.5" fill="#F1EEE4"/><ellipse cx="38.5" cy="30" rx="3" ry="4.5" fill="#F1EEE4"/><path fill="#E8590C" d="M40 8 V18 H50 Z"/></g>
 <text x="66" y="240.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="17" font-weight="700" fill="#15181C">false<tspan fill="#B8440A">ok</tspan></text>
 <rect x="288" y="230.0" width="58" height="8" rx="2" fill="#E4E2DA"/>
-<rect x="288" y="230.0" width="2.9" height="8" rx="2" fill="#E8590C"/>
-<text x="400" y="238.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="700" fill="#15181C" text-anchor="end">3.2%</text>
+<rect x="288" y="230.0" width="2.3" height="8" rx="2" fill="#E8590C"/>
+<text x="400" y="238.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="700" fill="#15181C" text-anchor="end">2.5%</text>
 <rect x="412" y="230.0" width="58" height="8" rx="2" fill="#E4E2DA"/>
 <rect x="412" y="230.0" width="58.0" height="8" rx="2" fill="#E8590C"/>
-<text x="524" y="238.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="700" fill="#15181C" text-anchor="end">97.4%</text>
+<text x="524" y="238.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="700" fill="#15181C" text-anchor="end">99.6%</text>
 <rect x="536" y="230.0" width="58" height="8" rx="2" fill="#E4E2DA"/>
 <rect x="536" y="230.0" width="58.0" height="8" rx="2" fill="#E8590C"/>
-<text x="648" y="238.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="700" fill="#15181C" text-anchor="end">73.1%</text>
+<text x="648" y="238.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="700" fill="#15181C" text-anchor="end">74.4%</text>
 <rect x="660" y="230.0" width="58" height="8" rx="2" fill="#E4E2DA"/>
 <rect x="660" y="230.0" width="2" height="8" rx="2" fill="#E8590C"/>
-<text x="772" y="238.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#15181C" text-anchor="end">0.5%</text>
+<text x="772" y="238.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#15181C" text-anchor="end">0.8%</text>
 <text x="840" y="238.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#15181C" text-anchor="end">1.59</text>
 <rect x="40" y="268" width="800" height="1" fill="#E3E1D9"/>
 <text x="40" y="286" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="11" font-weight="600" fill="#4A4F57" text-anchor="start">BUILT FOR THE SAME JOB</text>
 <text x="40" y="319.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="400" fill="#15181C" text-anchor="start">A Rust scraper's anti-bot</text>
 <text x="40" y="335.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="400" fill="#15181C" text-anchor="start">classifier</text>
 <rect x="288" y="318.0" width="58" height="8" rx="2" fill="#E4E2DA"/>
-<rect x="288" y="318.0" width="15.3" height="8" rx="2" fill="#15181C"/>
-<text x="400" y="326.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#15181C" text-anchor="end">16.8%</text>
+<rect x="288" y="318.0" width="13.7" height="8" rx="2" fill="#15181C"/>
+<text x="400" y="326.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#15181C" text-anchor="end">15.0%</text>
 <rect x="412" y="318.0" width="58" height="8" rx="2" fill="#E4E2DA"/>
-<rect x="412" y="318.0" width="56.5" height="8" rx="2" fill="#15181C"/>
-<text x="524" y="326.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#15181C" text-anchor="end">94.9%</text>
+<rect x="412" y="318.0" width="54.7" height="8" rx="2" fill="#15181C"/>
+<text x="524" y="326.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#15181C" text-anchor="end">93.9%</text>
 <rect x="536" y="318.0" width="58" height="8" rx="2" fill="#E4E2DA"/>
-<rect x="536" y="318.0" width="26.7" height="8" rx="2" fill="#15181C"/>
-<text x="648" y="326.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#15181C" text-anchor="end">33.7%</text>
+<rect x="536" y="318.0" width="30.6" height="8" rx="2" fill="#15181C"/>
+<text x="648" y="326.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#15181C" text-anchor="end">39.3%</text>
 <rect x="660" y="318.0" width="58" height="8" rx="2" fill="#E4E2DA"/>
 <rect x="660" y="318.0" width="2" height="8" rx="2" fill="#15181C"/>
-<text x="772" y="326.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#15181C" text-anchor="end">0.2%</text>
-<text x="840" y="326.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#15181C" text-anchor="end">1.68</text>
+<text x="772" y="326.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#15181C" text-anchor="end">0.1%</text>
+<text x="840" y="326.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#15181C" text-anchor="end">1.95</text>
 <text x="40" y="373.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="400" fill="#15181C" text-anchor="start">Blocked-page detector of a</text>
 <text x="40" y="389.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="400" fill="#15181C" text-anchor="start">popular Python crawler</text>
 <rect x="288" y="372.0" width="58" height="8" rx="2" fill="#E4E2DA"/>
-<rect x="288" y="372.0" width="15.3" height="8" rx="2" fill="#15181C"/>
-<text x="400" y="380.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#15181C" text-anchor="end">16.8%</text>
+<rect x="288" y="372.0" width="13.8" height="8" rx="2" fill="#15181C"/>
+<text x="400" y="380.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#15181C" text-anchor="end">15.1%</text>
 <rect x="412" y="372.0" width="58" height="8" rx="2" fill="#E4E2DA"/>
-<rect x="412" y="372.0" width="56.5" height="8" rx="2" fill="#15181C"/>
-<text x="524" y="380.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#15181C" text-anchor="end">94.9%</text>
+<rect x="412" y="372.0" width="54.7" height="8" rx="2" fill="#15181C"/>
+<text x="524" y="380.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#15181C" text-anchor="end">93.9%</text>
 <rect x="536" y="372.0" width="58" height="8" rx="2" fill="#E4E2DA"/>
-<rect x="536" y="372.0" width="26.7" height="8" rx="2" fill="#15181C"/>
-<text x="648" y="380.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#15181C" text-anchor="end">33.7%</text>
+<rect x="536" y="372.0" width="30.6" height="8" rx="2" fill="#15181C"/>
+<text x="648" y="380.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#15181C" text-anchor="end">39.3%</text>
 <rect x="660" y="372.0" width="58" height="8" rx="2" fill="#E4E2DA"/>
 <rect x="660" y="372.0" width="2" height="8" rx="2" fill="#15181C"/>
-<text x="772" y="380.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#15181C" text-anchor="end">0.2%</text>
-<text x="840" y="380.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#15181C" text-anchor="end">3.15</text>
+<text x="772" y="380.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#15181C" text-anchor="end">0.1%</text>
+<text x="840" y="380.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#15181C" text-anchor="end">3.13</text>
 <text x="40" y="427.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="400" fill="#15181C" text-anchor="start">A new Python response classifier</text>
 <rect x="288" y="418.0" width="58" height="8" rx="2" fill="#E4E2DA"/>
-<rect x="288" y="418.0" width="21.4" height="8" rx="2" fill="#15181C"/>
-<text x="400" y="426.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#15181C" text-anchor="end">23.5%</text>
+<rect x="288" y="418.0" width="19.7" height="8" rx="2" fill="#15181C"/>
+<text x="400" y="426.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#15181C" text-anchor="end">21.6%</text>
 <rect x="412" y="418.0" width="58" height="8" rx="2" fill="#E4E2DA"/>
-<rect x="412" y="418.0" width="38.7" height="8" rx="2" fill="#15181C"/>
-<text x="524" y="426.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#15181C" text-anchor="end">65.0%</text>
+<rect x="412" y="418.0" width="37.6" height="8" rx="2" fill="#15181C"/>
+<text x="524" y="426.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#15181C" text-anchor="end">64.5%</text>
 <rect x="536" y="418.0" width="58" height="8" rx="2" fill="#E4E2DA"/>
-<rect x="536" y="418.0" width="16.0" height="8" rx="2" fill="#15181C"/>
-<text x="648" y="426.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#15181C" text-anchor="end">20.2%</text>
+<rect x="536" y="418.0" width="15.9" height="8" rx="2" fill="#15181C"/>
+<text x="648" y="426.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#15181C" text-anchor="end">20.4%</text>
 <rect x="660" y="418.0" width="58" height="8" rx="2" fill="#E4E2DA"/>
 <rect x="660" y="418.0" width="2" height="8" rx="2" fill="#15181C"/>
 <text x="772" y="426.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#15181C" text-anchor="end">0.3%</text>
-<text x="840" y="426.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#15181C" text-anchor="end">49.5</text>
+<text x="840" y="426.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#15181C" text-anchor="end">53.5</text>
 <text x="40" y="465.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="400" fill="#15181C" text-anchor="start">The most used anti-bot detector,</text>
 <text x="40" y="481.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="400" fill="#15181C" text-anchor="start">JavaScript</text>
 <rect x="288" y="464.0" width="58" height="8" rx="2" fill="#E4E2DA"/>
-<rect x="288" y="464.0" width="23.1" height="8" rx="2" fill="#15181C"/>
-<text x="400" y="472.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#15181C" text-anchor="end">25.3%</text>
+<rect x="288" y="464.0" width="20.8" height="8" rx="2" fill="#15181C"/>
+<text x="400" y="472.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#15181C" text-anchor="end">22.8%</text>
 <rect x="412" y="464.0" width="58" height="8" rx="2" fill="#E4E2DA"/>
-<rect x="412" y="464.0" width="37.6" height="8" rx="2" fill="#15181C"/>
-<text x="524" y="472.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#15181C" text-anchor="end">63.2%</text>
+<rect x="412" y="464.0" width="37.0" height="8" rx="2" fill="#15181C"/>
+<text x="524" y="472.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#15181C" text-anchor="end">63.5%</text>
 <rect x="536" y="464.0" width="58" height="8" rx="2" fill="#E4E2DA"/>
-<rect x="536" y="464.0" width="3.0" height="8" rx="2" fill="#15181C"/>
-<text x="648" y="472.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#15181C" text-anchor="end">3.8%</text>
+<rect x="536" y="464.0" width="2" height="8" rx="2" fill="#15181C"/>
+<text x="648" y="472.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#15181C" text-anchor="end">2.4%</text>
 <rect x="660" y="464.0" width="58" height="8" rx="2" fill="#E4E2DA"/>
 <text x="772" y="472.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="700" fill="#15181C" text-anchor="end">0.0%</text>
-<text x="840" y="472.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#15181C" text-anchor="end">2.21</text>
+<text x="840" y="472.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#15181C" text-anchor="end">2.37</text>
 <text x="40" y="519.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="400" fill="#15181C" text-anchor="start">A Rust challenge detector</text>
 <rect x="288" y="510.0" width="58" height="8" rx="2" fill="#E4E2DA"/>
-<rect x="288" y="510.0" width="36.1" height="8" rx="2" fill="#15181C"/>
-<text x="400" y="518.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#15181C" text-anchor="end">39.6%</text>
+<rect x="288" y="510.0" width="32.6" height="8" rx="2" fill="#15181C"/>
+<text x="400" y="518.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#15181C" text-anchor="end">35.7%</text>
 <rect x="412" y="510.0" width="58" height="8" rx="2" fill="#E4E2DA"/>
-<rect x="412" y="510.0" width="38.2" height="8" rx="2" fill="#15181C"/>
-<text x="524" y="518.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#15181C" text-anchor="end">64.1%</text>
+<rect x="412" y="510.0" width="37.2" height="8" rx="2" fill="#15181C"/>
+<text x="524" y="518.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#15181C" text-anchor="end">63.9%</text>
 <rect x="536" y="510.0" width="58" height="8" rx="2" fill="#E4E2DA"/>
-<rect x="536" y="510.0" width="11.4" height="8" rx="2" fill="#15181C"/>
-<text x="648" y="518.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#15181C" text-anchor="end">14.4%</text>
+<rect x="536" y="510.0" width="7.9" height="8" rx="2" fill="#15181C"/>
+<text x="648" y="518.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#15181C" text-anchor="end">10.1%</text>
 <rect x="660" y="510.0" width="58" height="8" rx="2" fill="#E4E2DA"/>
-<rect x="660" y="510.0" width="19.4" height="8" rx="2" fill="#15181C"/>
-<text x="772" y="518.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#15181C" text-anchor="end">25.9%</text>
-<text x="840" y="518.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#15181C" text-anchor="end">0.17</text>
+<rect x="660" y="510.0" width="16.6" height="8" rx="2" fill="#15181C"/>
+<text x="772" y="518.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#15181C" text-anchor="end">22.3%</text>
+<text x="840" y="518.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#15181C" text-anchor="end">0.18</text>
 <rect x="40" y="548" width="800" height="1" fill="#E3E1D9"/>
 <text x="40" y="566" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="11" font-weight="600" fill="#4A4F57" text-anchor="start">RULES INSIDE SCRAPING FRAMEWORKS</text>
 <text x="40" y="599.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="400" fill="#15181C" text-anchor="start">Ban rule of the most used</text>
 <text x="40" y="615.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="400" fill="#15181C" text-anchor="start">proxy-rotation add-on</text>
 <rect x="288" y="598.0" width="58" height="8" rx="2" fill="#E4E2DA"/>
-<rect x="288" y="598.0" width="9.0" height="8" rx="2" fill="#15181C"/>
-<text x="400" y="606.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#15181C" text-anchor="end">9.9%</text>
+<rect x="288" y="598.0" width="6.8" height="8" rx="2" fill="#15181C"/>
+<text x="400" y="606.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#15181C" text-anchor="end">7.5%</text>
 <rect x="412" y="598.0" width="58" height="8" rx="2" fill="#E4E2DA"/>
-<rect x="412" y="598.0" width="57.5" height="8" rx="2" fill="#15181C"/>
-<text x="524" y="606.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#15181C" text-anchor="end">96.6%</text>
+<rect x="412" y="598.0" width="56.1" height="8" rx="2" fill="#15181C"/>
+<text x="524" y="606.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#15181C" text-anchor="end">96.4%</text>
 <rect x="536" y="598.0" width="58" height="8" rx="2" fill="#E4E2DA"/>
-<rect x="536" y="598.0" width="5.3" height="8" rx="2" fill="#15181C"/>
-<text x="648" y="606.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#15181C" text-anchor="end">6.7%</text>
+<rect x="536" y="598.0" width="3.1" height="8" rx="2" fill="#15181C"/>
+<text x="648" y="606.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#15181C" text-anchor="end">4.0%</text>
 <rect x="660" y="598.0" width="58" height="8" rx="2" fill="#E4E2DA"/>
 <text x="772" y="606.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="700" fill="#15181C" text-anchor="end">0.0%</text>
-<text x="840" y="606.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#15181C" text-anchor="end">0.12</text>
+<text x="840" y="606.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#15181C" text-anchor="end">0.13</text>
 <text x="40" y="653.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="400" fill="#15181C" text-anchor="start">Blocked-request rule of a major</text>
 <text x="40" y="669.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="400" fill="#15181C" text-anchor="start">crawling framework</text>
 <rect x="288" y="652.0" width="58" height="8" rx="2" fill="#E4E2DA"/>
-<rect x="288" y="652.0" width="20.0" height="8" rx="2" fill="#15181C"/>
-<text x="400" y="660.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#15181C" text-anchor="end">21.9%</text>
+<rect x="288" y="652.0" width="17.7" height="8" rx="2" fill="#15181C"/>
+<text x="400" y="660.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#15181C" text-anchor="end">19.4%</text>
 <rect x="412" y="652.0" width="58" height="8" rx="2" fill="#E4E2DA"/>
-<rect x="412" y="652.0" width="56.0" height="8" rx="2" fill="#15181C"/>
-<text x="524" y="660.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#15181C" text-anchor="end">94.0%</text>
+<rect x="412" y="652.0" width="53.4" height="8" rx="2" fill="#15181C"/>
+<text x="524" y="660.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#15181C" text-anchor="end">91.7%</text>
 <rect x="536" y="652.0" width="58" height="8" rx="2" fill="#E4E2DA"/>
-<text x="648" y="660.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#15181C" text-anchor="end">0.0%</text>
+<rect x="536" y="652.0" width="2" height="8" rx="2" fill="#15181C"/>
+<text x="648" y="660.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#15181C" text-anchor="end">0.3%</text>
 <rect x="660" y="652.0" width="58" height="8" rx="2" fill="#E4E2DA"/>
 <text x="772" y="660.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="700" fill="#15181C" text-anchor="end">0.0%</text>
-<text x="840" y="660.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#15181C" text-anchor="end">22.7</text>
+<text x="840" y="660.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#15181C" text-anchor="end">24.4</text>
 <text x="40" y="707.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="400" fill="#15181C" text-anchor="start">Challenge checks of the most used</text>
 <text x="40" y="723.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="400" fill="#15181C" text-anchor="start">Cloudflare library</text>
 <rect x="288" y="706.0" width="58" height="8" rx="2" fill="#E4E2DA"/>
-<rect x="288" y="706.0" width="30.3" height="8" rx="2" fill="#15181C"/>
-<text x="400" y="714.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#15181C" text-anchor="end">33.2%</text>
+<rect x="288" y="706.0" width="28.0" height="8" rx="2" fill="#15181C"/>
+<text x="400" y="714.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#15181C" text-anchor="end">30.7%</text>
 <rect x="412" y="706.0" width="58" height="8" rx="2" fill="#E4E2DA"/>
 <text x="524" y="714.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#15181C" text-anchor="end">0.0%</text>
 <rect x="536" y="706.0" width="58" height="8" rx="2" fill="#E4E2DA"/>
 <text x="648" y="714.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#15181C" text-anchor="end">0.0%</text>
 <rect x="660" y="706.0" width="58" height="8" rx="2" fill="#E4E2DA"/>
 <text x="772" y="714.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="700" fill="#15181C" text-anchor="end">0.0%</text>
-<text x="840" y="714.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#15181C" text-anchor="end">0.02</text>
+<text x="840" y="714.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#15181C" text-anchor="end">0.01</text>
 <rect x="40" y="752" width="800" height="1" fill="#E3E1D9"/>
 <text x="40" y="770" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="11" font-weight="600" fill="#4A4F57" text-anchor="start">ONE-LINE CHECKS</text>
 <text x="40" y="803.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="400" fill="#15181C" text-anchor="start">Status-code check (4xx/5xx = bad)</text>
 <rect x="288" y="794.0" width="58" height="8" rx="2" fill="#E4E2DA"/>
-<rect x="288" y="794.0" width="9.7" height="8" rx="2" fill="#15181C"/>
-<text x="400" y="802.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#15181C" text-anchor="end">10.6%</text>
+<rect x="288" y="794.0" width="7.1" height="8" rx="2" fill="#15181C"/>
+<text x="400" y="802.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#15181C" text-anchor="end">7.8%</text>
 <rect x="412" y="794.0" width="58" height="8" rx="2" fill="#E4E2DA"/>
-<rect x="412" y="794.0" width="57.0" height="8" rx="2" fill="#15181C"/>
-<text x="524" y="802.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#15181C" text-anchor="end">95.7%</text>
+<rect x="412" y="794.0" width="56.0" height="8" rx="2" fill="#15181C"/>
+<text x="524" y="802.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#15181C" text-anchor="end">96.1%</text>
 <rect x="536" y="794.0" width="58" height="8" rx="2" fill="#E4E2DA"/>
 <text x="648" y="802.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#15181C" text-anchor="end">0.0%</text>
 <rect x="660" y="794.0" width="58" height="8" rx="2" fill="#E4E2DA"/>
@@ -166,17 +167,17 @@
 <text x="840" y="802.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#15181C" text-anchor="end">&lt;0.01</text>
 <text x="40" y="841.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="400" fill="#15181C" text-anchor="start">Page-size check (&lt; 10 KB = bad)</text>
 <rect x="288" y="832.0" width="58" height="8" rx="2" fill="#E4E2DA"/>
-<rect x="288" y="832.0" width="13.3" height="8" rx="2" fill="#15181C"/>
-<text x="400" y="840.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#15181C" text-anchor="end">14.6%</text>
+<rect x="288" y="832.0" width="11.4" height="8" rx="2" fill="#15181C"/>
+<text x="400" y="840.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#15181C" text-anchor="end">12.5%</text>
 <rect x="412" y="832.0" width="58" height="8" rx="2" fill="#E4E2DA"/>
-<rect x="412" y="832.0" width="55.0" height="8" rx="2" fill="#15181C"/>
-<text x="524" y="840.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#15181C" text-anchor="end">92.3%</text>
+<rect x="412" y="832.0" width="53.3" height="8" rx="2" fill="#15181C"/>
+<text x="524" y="840.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#15181C" text-anchor="end">91.5%</text>
 <rect x="536" y="832.0" width="58" height="8" rx="2" fill="#E4E2DA"/>
-<rect x="536" y="832.0" width="33.6" height="8" rx="2" fill="#15181C"/>
-<text x="648" y="840.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#15181C" text-anchor="end">42.3%</text>
+<rect x="536" y="832.0" width="44.2" height="8" rx="2" fill="#15181C"/>
+<text x="648" y="840.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#15181C" text-anchor="end">56.7%</text>
 <rect x="660" y="832.0" width="58" height="8" rx="2" fill="#E4E2DA"/>
 <rect x="660" y="832.0" width="2" height="8" rx="2" fill="#15181C"/>
-<text x="772" y="840.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#15181C" text-anchor="end">1.5%</text>
+<text x="772" y="840.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#15181C" text-anchor="end">1.7%</text>
 <text x="840" y="840.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#15181C" text-anchor="end">&lt;0.01</text>
 <text x="40" y="879.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="400" fill="#15181C" text-anchor="start">Keyword search (captcha, blocked,</text>
 <text x="40" y="895.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="400" fill="#15181C" text-anchor="start">denied…)</text>
@@ -184,13 +185,13 @@
 <rect x="288" y="878.0" width="58.0" height="8" rx="2" fill="#15181C"/>
 <text x="400" y="886.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#15181C" text-anchor="end">63.6%</text>
 <rect x="412" y="878.0" width="58" height="8" rx="2" fill="#E4E2DA"/>
-<rect x="412" y="878.0" width="49.9" height="8" rx="2" fill="#15181C"/>
+<rect x="412" y="878.0" width="48.8" height="8" rx="2" fill="#15181C"/>
 <text x="524" y="886.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#15181C" text-anchor="end">83.8%</text>
 <rect x="536" y="878.0" width="58" height="8" rx="2" fill="#E4E2DA"/>
-<rect x="536" y="878.0" width="40.5" height="8" rx="2" fill="#15181C"/>
-<text x="648" y="886.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#15181C" text-anchor="end">51.0%</text>
+<rect x="536" y="878.0" width="36.1" height="8" rx="2" fill="#15181C"/>
+<text x="648" y="886.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#15181C" text-anchor="end">46.3%</text>
 <rect x="660" y="878.0" width="58" height="8" rx="2" fill="#E4E2DA"/>
 <rect x="660" y="878.0" width="58.0" height="8" rx="2" fill="#15181C"/>
-<text x="772" y="886.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#15181C" text-anchor="end">77.3%</text>
-<text x="840" y="886.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#15181C" text-anchor="end">2.89</text>
+<text x="772" y="886.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#15181C" text-anchor="end">77.8%</text>
+<text x="840" y="886.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400" fill="#15181C" text-anchor="end">2.76</text>
 </svg>

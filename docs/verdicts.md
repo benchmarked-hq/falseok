@@ -58,15 +58,38 @@ engines do for the canonical link; tags inside HTML comments are not read.
 
 ## How sure: `confidence`
 
-Taken from the strongest signal of the winning verdict:
+`high` means you can act on the verdict without a second look; `medium` and `low` mean a second look (a browser, a
+retry, a person) is worth it before you drop or keep the page. Measured with 0.4.0 on 4,198 fresh labelled pages, with
+`url` and `final_url` passed ([benchmark](benchmark.md#how-far-a-sure-verdict-goes)):
+
+| | pages | wrong |
+|---|---:|---:|
+| `high`, any verdict | 3,347 of 4,198 (79.7%) | 5 (1.5 in 1,000) |
+| `high`, says not ok | 1,086 | 1 |
+| `high`, says `ok` | 2,261 | 4 |
+| `high`, without the URL | 3,492 | 23 (6.6 in 1,000) |
+
+Without the address, a dead address answered with a normal page looks like a real page, so pass `url` and
+`final_url` when you have them ([limits](limits.md)).
+
+A verdict that is not `ok` takes its level from the strongest signal of the winning verdict:
 
 - `high`: a vendor named, a response header, status 429, a redirect to a captcha or challenge address, an empty
-  response body; also every `http_error`, `not_html` and whole document.
-- `medium`: a wording rule without a vendor (title, text, heading or HTML), a password form, a redirect to a sign-in,
-  consent, error or home page.
-- `low`: a guess from the page's shape: too little text (but not an empty body), an empty `<main>`, a "Loading..."
-  note, a search that lost its words.
-- `ok` is `high` above 3,000 characters of text (no block rule looks at pages that long), else `medium`.
+  response body or one under 40 characters of text, a page's own "not found" words, "access denied"; also every
+  `http_error` (except a 5xx over a whole page of text: `medium`), `not_html` and whole document.
+- `medium`: another wording rule without a vendor (title, text, heading or HTML), a vendor's marker found only in the
+  markup of a page that shows text, a password form, a redirect to a sign-in, consent or error page.
+- `low`: a guess from the page's shape: too little text, an empty `<main>`, a "Loading..." note, a search that lost
+  its words, a redirect of a deep address to the home page; also an `empty_shell` under 40 characters of text that
+  still carries a link or an image.
+- Two different signals that agree make a `medium` verdict `high`.
+
+An `ok` is `high` above 3,000 characters of text with a title (no block rule looks at pages that long), or from 1,000
+characters when it carries three real paragraphs; otherwise `medium`. A sure `ok` drops to `medium` when, with the
+address given, the page may not be the one asked for: the words of a deep address missing from the title and from the
+page's own text, a redirect or canonical link to another path without those words, a canonical link to the home page, a sign-in form, or a
+search whose results do not show; also on a heavy page of menus and scripts with no paragraph, and on a search that
+found nothing.
 
 ## Real examples
 

@@ -3,7 +3,116 @@
 How often is falseok right, and how does it compare with the checks people already use? Two questions, measured
 separately: pages, and datasets.
 
-## Pages (0.3.0)
+## Pages (0.4.0)
+
+### The short version
+
+**4,200 fresh pages** on 4,094 sites in 38 languages, drawn at random from 10,714 fresh pages that no earlier table,
+test or rule had used. 12 tools, the same bytes for each, with the status code and the response headers. Labels:
+**2,910** real, **507** anti-bot blocks, **556** other refusals (not found, gone, server errors, login only, refused
+without a vendor), **225** empty; 2 pages got no label and are left out. Of the 1,288 unusable pages, **328** came back
+without an error status. Brackets are 95% confidence intervals.
+
+**Wrong verdicts** (an unusable page let through, or a real page flagged, out of all 4,198): falseok **2.5%**, the next
+best tool 7.5%, the best tool built for the same job 15.0%.
+
+| tool | built to catch (its own claim) | wrong verdicts | blocks caught /507 | real pages flagged /2,910 | unusable "200 OK" /328 | all unusable /1,288 | correct | ms per page |
+|---|---|---|---|---|---|---|---|---|
+| **falseok** | any unusable page: blocks, refusals, not found, empty | **2.5%** | **505** (99.6% [98.6, 99.9]) | 22 (0.8% [0.5, 1.1]) | **244** | **1,204** | **97.5%** | 1.59 |
+| the ban rule of the most used proxy-rotation add-on | bans: any status but 200/301/302, or an empty 200 | 7.5% | 489 | **0** ([0.0, 0.1]) | 13 | 973 | 92.5% | 0.13 |
+| status-code check (4xx/5xx = bad) | the server's own error status | 7.8% | 487 | **0** ([0.0, 0.1]) | 0 | 960 | 92.2% | < 0.01 |
+| page-size check (< 10 KB = bad) | pages too small to be real | 12.5% | 464 | 49 ([1.3, 2.2]) | 186 | 811 | 87.5% | < 0.01 |
+| a Rust scraper's anti-bot classifier | anti-bot blocks and silent blocks, from status + HTML | 15.0% | 476 | 3 ([0.0, 0.3]) | 129 | 660 | 85.0% | 1.95 |
+| the blocked-page detector of a popular Python crawler | anti-bot blocks, silent blocks and empty shells, from status + HTML | 15.1% | 476 | 3 ([0.0, 0.3]) | 129 | 658 | 84.9% | 3.13 |
+| the blocked-request rule of a major crawling framework (rebuilt from its source) | status 401/403/429 or a known challenge element | 19.4% | 465 | **0** ([0.0, 0.1]) | 1 | 472 | 80.6% | 24.4 |
+| a new Python response classifier | blocks, challenges, soft 404, login walls, empty shells | 21.6% | 327 | 10 ([0.2, 0.6]) | 67 | 393 | 78.4% | 53.5 |
+| the most used anti-bot detector (JavaScript) | anti-bot vendors' blocks | 22.8% | 322 (63.5% [59.2, 67.6]) | **0** ([0.0, 0.1]) | 8 | 329 | 77.2% | 2.37 |
+| the challenge checks of the most used Cloudflare library (newest code) | Cloudflare challenges and firewall blocks only | 30.7% | 0 | **0** ([0.0, 0.1]) | 0 | 0 | 69.3% | 0.01 |
+| a Rust challenge detector | anti-bot challenges (to decide when to call a solver) | 35.7% | 324 | 649 (22.3% [20.8, 23.9]) | 33 | 440 | 64.3% | 0.18 |
+| keyword search in the HTML (captcha, blocked, access denied...) | block wording anywhere in the HTML | 63.6% | 425 | 2,265 (77.8% [76.3, 79.3]) | 152 | 885 | 36.4% | 2.76 |
+
+"Correct" counts every labelled page: a real page left alone, or an unusable page flagged; "wrong verdicts" is the
+rest. Tools built for a narrower job are not wrong to skip what they never claimed. The new Python classifier also
+declined to judge 1,124 of the 2,910 real pages; those count as not flagged. falseok scored the same in every column
+with 0.3.0 and 0.4.0: 0.4 changed how sure it says it is, not what it says (the one verdict change, a search that
+found nothing, made no difference to these counts).
+
+**Where falseok loses: real pages flagged.** 22 of 2,910 (0.8%); five tools flagged none. Those tools judge only the
+status code or a few known signatures, or decline to judge many pages, and they catch 0 to 13 of the 328 unusable
+pages that came back without an error status, where falseok caught 244. **What it missed:** 2 of the 507 blocks.
+
+**Speed**, on all 4,200 pages held in memory, best of 5 warm passes, 3 rounds taking turns: falseok 1.59, 1.59 and
+1.69 ms a page; the most used JavaScript detector 2.37 in each round. On the medians, falseok is **about 1.5 times
+faster**.
+
+### How far a sure verdict goes
+
+Every verdict carries a confidence: `high`, `medium` or `low`. Measured on the same 4,198 labelled pages, this time
+with `url` and `final_url` passed, where a made-up address on a real site that answered with a normal page counts as
+unusable (the table above was measured without them).
+
+| | 0.3.0 | 0.4.0 |
+|---|---:|---:|
+| pages it is sure about (`high`) | 2,810 of 4,198 (66.9%) | 3,347 of 4,198 (79.7%) |
+| wrong when sure | 14 of 2,810 (5.0 in 1,000 [3, 8]) | 5 of 3,347 (1.5 in 1,000 [1, 3]) |
+| &nbsp;&nbsp;says not ok, sure: wrong | 1 of 508 | 1 of 1,086 |
+| &nbsp;&nbsp;says ok, sure: wrong | 13 of 2,302 | 4 of 2,261 |
+| wrong when sure, without the URL | 19 of 2,847 (6.7 in 1,000) | 23 of 3,492 (6.6 in 1,000) |
+| unusable "200 OK" pages called ok with `high` confidence | 13 of 363 (3.6%) | 4 of 363 (1.1%) |
+| real pages flagged with `medium` or `high` confidence | 15 of 2,875 (0.5%) | 11 of 2,875 (0.4%) |
+| real pages flagged with `high` confidence | 1 of 2,875 | 1 of 2,875 |
+| unusable "200 OK" caught, without the URL | 244 of 328 (74.4%) | 244 of 328 (74.4%) |
+| unusable "200 OK" caught, with `url` and `final_url` | 278 of 363 (76.6%) | 278 of 363 (76.6%) |
+
+Without the URL, 0.4 is sure on more pages but no less wrong when sure: a dead address answered with a normal
+page gives nothing away in the page itself. **Pass `url` and `final_url`.**
+
+### Dead addresses answered with a normal page
+
+A paired check, no labels needed: 1,068 real deep addresses, each answered with its own site's home page (status 200,
+no redirect), the way a site answers an address that no longer exists. 0.3.0 still called **23%** of them `ok` with
+`high` confidence; 0.4.0 calls **12%** (it now checks whether the page carries the words of the address). The cost, on
+2,301 real deep pages: the share that loses `high` went from 3.5% to 4.9%.
+
+### How it was measured
+
+1. **Pages.** Fetched once each, from a home connection, with an honest user agent, no retries, no browser, no
+   proxies: what a simple scraper sees. Home pages, deeper pages, searches and made-up addresses; status, response
+   headers and body were saved.
+2. **Freeze.** The code was frozen on 5 December at 14:48, before any tool scored any of these pages.
+3. **Sample.** 4,200 pages drawn at random (fixed seed) from the 10,714 not used by any earlier table, test or rule,
+   after the freeze.
+4. **Label.** From each page's status, title and visible text, never any tool's verdict. Two independent automatic
+   reviewers from two vendors labelled every page and a third settled their disagreements: **R** real content,
+   **A** anti-bot block, **O** other refusal, **E** nothing usable. A label counts when at least two gave it. The 426
+   pages that came back `404` or `410` count as refusals without review. The first two agreed on 3,650 pages, the
+   third settled 94, and 31 were left without a label.
+5. **Re-check.** Pages with no majority, and pages where the label disagreed with a verdict falseok was sure about
+   (52 in all), were judged again, blind, by two or three stronger automatic reviewers per page, from three vendors.
+   Three answered on most pages, two on some; with two they had to agree, otherwise the page is left out. This settled
+   30 of the 31 pages without a label and changed 12 of the 21 disputed labels; 2 pages are left out.
+6. **Score.** falseok counts a page as unusable when its verdict is anything but `ok`. Every other tool is run as its
+   own code decides (or, for the crawling framework, its rule rebuilt from its source), on the same bytes, with the
+   status and headers when it can use them.
+
+Two earlier fresh samples were used up while 0.4 was being tuned and are not shown: their numbers describe pages the
+rules were tuned on.
+
+### What it cannot do
+
+- Tell a dead address answered with a normal page from the real page, when it only has the page: give it the URL.
+  Even with the URL, about 1 in 8 such pages still gets a sure `ok` (see above).
+- See content that a browser builds with JavaScript. If your scraper already drives a browser, give falseok the
+  rendered HTML.
+- Be sure about very short real pages: a splash page with a logo and one link looks like an empty shell, so such a
+  verdict is `low`, not `high`.
+- Correct the labels it is measured against. Only pages whose label disagreed with a sure verdict were re-checked, so a
+  wrong label that happens to agree with falseok stays in the count.
+
+## Pages: 0.3.0 on an earlier fresh set (history)
+
+This was the published proof for 0.3.0. 0.4 was then tuned partly on these pages, so they now count as a working set;
+the numbers stay here as history and are not quoted for 0.4.
 
 ### The short version
 

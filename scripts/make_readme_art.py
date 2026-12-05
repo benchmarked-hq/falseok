@@ -158,32 +158,32 @@ def terminal(t):
 # Benchmark data, written between the two markers from the scored run (code frozen before it); not edited by hand.
 # Percentages of the labelled pages in each group; groups and their order as the README table shows them.
 # bench:start
-BENCH_SET = {'pages': 982, 'langs': 38, 'tools': 12, 'next_best': 9.9, 'sites': 30066, 'pool': 40432}
-BENCH_OURS = ('falseok', 3.2, 97.4, 73.1, 0.5, 1.59)
+BENCH_SET = {'pages': 4200, 'langs': 38, 'tools': 12, 'next_best': 7.5, 'sites': 4094, 'pool': 10714}
+BENCH_OURS = ('falseok', 2.5, 99.6, 74.4, 0.8, 1.59)
 BENCH = [  # (group, [(label, wrong verdicts %, blocks caught %, unusable 200 OK caught %, real pages flagged %, ms per page)])
     ('Built for the same job', [
-        ("A Rust scraper's anti-bot classifier", 16.8, 94.9, 33.7, 0.2, 1.68),
-        ('Blocked-page detector of a popular Python crawler', 16.8, 94.9, 33.7, 0.2, 3.15),
-        ('A new Python response classifier', 23.5, 65.0, 20.2, 0.3, 49.54),
-        ('The most used anti-bot detector, JavaScript', 25.3, 63.2, 3.8, 0.0, 2.21),
-        ('A Rust challenge detector', 39.6, 64.1, 14.4, 25.9, 0.17),
+        ("A Rust scraper's anti-bot classifier", 15.0, 93.9, 39.3, 0.1, 1.95),
+        ('Blocked-page detector of a popular Python crawler', 15.1, 93.9, 39.3, 0.1, 3.13),
+        ('A new Python response classifier', 21.6, 64.5, 20.4, 0.3, 53.54),
+        ('The most used anti-bot detector, JavaScript', 22.8, 63.5, 2.4, 0.0, 2.37),
+        ('A Rust challenge detector', 35.7, 63.9, 10.1, 22.3, 0.18),
     ]),
     ('Rules inside scraping frameworks', [
-        ('Ban rule of the most used proxy-rotation add-on', 9.9, 96.6, 6.7, 0.0, 0.12),
-        ('Blocked-request rule of a major crawling framework', 21.9, 94.0, 0.0, 0.0, 22.73),
-        ('Challenge checks of the most used Cloudflare library', 33.2, 0.0, 0.0, 0.0, 0.02),
+        ('Ban rule of the most used proxy-rotation add-on', 7.5, 96.4, 4.0, 0.0, 0.13),
+        ('Blocked-request rule of a major crawling framework', 19.4, 91.7, 0.3, 0.0, 24.45),
+        ('Challenge checks of the most used Cloudflare library', 30.7, 0.0, 0.0, 0.0, 0.01),
     ]),
     ('One-line checks', [
-        ('Status-code check (4xx/5xx = bad)', 10.6, 95.7, 0.0, 0.0, 0.0001),
-        ('Page-size check (< 10 KB = bad)', 14.6, 92.3, 42.3, 1.5, 0.0001),
-        ('Keyword search (captcha, blocked, denied…)', 63.6, 83.8, 51.0, 77.3, 2.8861),
+        ('Status-code check (4xx/5xx = bad)', 7.8, 96.1, 0.0, 0.0, 0.0001),
+        ('Page-size check (< 10 KB = bad)', 12.5, 91.5, 56.7, 1.7, 0.0001),
+        ('Keyword search (captcha, blocked, denied…)', 63.6, 83.8, 46.3, 77.8, 2.7601),
     ]),
 ]
 # Not from this page set: header services are counted in signatures.json; languages and dataset days come from
-# docs/testing.md (still true for 0.3: no wording removed, dataset reports unchanged when re-run on 0.3).
+# docs/testing.md (still true for 0.4: no wording removed, dataset checks unchanged since they were measured).
 MORE = [  # (title, figure, unit, sentence)
-    ('Page not found', '92.4%', 'of 5,315 made-up URLs', '74.6% of those that answer 200 OK.'),
-    ('Empty shells', '83.8%', 'of 68 empty pages', 'A menu and a footer, and nothing else.'),
+    ('Page not found', '90.1%', 'of 557 made-up URLs', '66.7% of those that answer 200 OK.'),
+    ('Empty shells', '82.2%', 'of 225 empty pages', 'A menu and a footer, and nothing else.'),
     ('Response headers', '4', 'anti-bot services', 'Reads their own block marker and names the vendor.'),
     ('Languages', '44', 'languages of wording', 'Each phrase taken from a page that really came back.'),
     ('Datasets', '1,020', 'of 1,020 broken days', 'Quiet on 200 of 200 healthy days.'),
@@ -252,10 +252,10 @@ def bench(t):
     cols = [x0 + label_w + gap + i * (cw + gap) for i in range(len(heads))]
     n = BENCH_SET["tools"]
     b = text(x0, 72, f"Same pages. {NUMBER_WORDS[n] if n < len(NUMBER_WORDS) else n} tools.", 28, d["fg"], 700)
-    if "sites" in BENCH_SET:  # a fresh set drawn from a bigger pool, labelled by three reviewers
+    if "sites" in BENCH_SET:  # a fresh set drawn from a bigger pool, labelled by independent automatic reviewers
         b += text(x0, 102, f"{BENCH_SET['pages']:,} random pages from {BENCH_SET['sites']:,} fresh sites in "
-                           f"{BENCH_SET['langs']} languages, labelled by three independent reviewers,", 14, d["mut"])
-        b += text(x0, 122, "the hardest 144 re-checked by hand and on screenshots. Every tool read the same bytes.", 14, d["mut"])
+                           f"{BENCH_SET['langs']} languages, labelled by independent automatic reviewers,", 14, d["mut"])
+        b += text(x0, 122, "the doubtful ones re-checked blind. Every tool read the same bytes.", 14, d["mut"])
     else:
         b += text(x0, 102, f"{BENCH_SET['pages']:,} saved pages in {BENCH_SET['langs']} languages, from sites sampled off a "
                            f"public top-sites list.", 14, d["mut"])

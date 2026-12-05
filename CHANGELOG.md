@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.4.0 (2026-12-05)
+
+Verdicts are the same as in 0.3.0, except one case (a search that found nothing, below). What changed is how sure
+falseok says it is.
+
+- Confidence recalibrated on labelled pages: `high` now covers more pages and is wrong less often. On 4,198 fresh
+  labelled pages, with `url` and `final_url`: sure on 79.7% of pages (0.3.0: 66.9%), wrong 5 times in 3,347 when
+  sure, 1.5 in 1,000 (0.3.0: 14 in 2,810, 5.0 in 1,000). A page's own "not found" words and "access denied" are now
+  `high`; a vendor's marker found only in the markup of a page with text is `medium` unless a second signal agrees;
+  `redirect-home` is `low`; an `ok` page under 3,000 characters is `high` when its paragraphs show real content.
+- Address-aware doubts (only with `url` / `final_url`): a sure `ok` drops to `medium` when the page does not look like
+  the one asked for: the words of a deep address missing from the title and from the page's own text (outside links
+  and buttons), a redirect or canonical link to another path with none of those words, a canonical link to the home
+  page, or a sign-in form.
+- A search address needs visible results: the term shown more than once, a count beside it, or a "nothing found"
+  line. A search that only echoes its term (the results are drawn later by scripts) is `ok` with `medium`, not `high`.
+- A search that found nothing is `ok`, not `soft_404`, when the address shows it was a search for a term the page
+  names (without the address: a search box filled with a term the title names); `medium` at most. An error status, a redirect away or a block signature still wins.
+- A nearly empty page (under 40 characters of text) that still carries a link or an image is `empty_shell` with `low`
+  confidence, not `high`: a short real page looks the same.
+- An explicit character range in one regular expression.
+- The test workflow runs with read-only permissions.
+
 ## 0.3.0 (2026-12-05)
 
 - Many pages on every CPU core: `falseok.check_pages(items, jobs=None)` and `falseok page ... --jobs N` (0 = all cores); results and order are the same as one by one.

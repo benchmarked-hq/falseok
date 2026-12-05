@@ -71,7 +71,7 @@ All 107 are fixed. A few tests had pinned the old behaviour (for example "a cp12
 updated to the new one. After every fix the 530 real pages from rounds 1 and 2 were checked again: no block page was
 lost along the way.
 
-**The second run: all pass.** (1,476 tests then; 1,875 now, after the rules added in rounds 4 to 6.) A long random hunt followed: 20,000 generated inputs for each of the 7
+**The second run: all pass.** (1,476 tests then; 1,875 after the rules added in rounds 4 to 6; 2,469 now.) A long random hunt followed: 20,000 generated inputs for each of the 7
 properties (140,000 in all, about 5 minutes). None broke.
 
 Two choices made along the way:
@@ -133,10 +133,27 @@ Compared with eleven other tools on the same bytes, falseok gave a wrong verdict
 the 444 unusable pages that came back without an error status. It flagged 24 of 3,494 real pages (0.7%); three tools
 flagged none. Full method, all twelve tools and the 24 false alarms: [benchmark](benchmark.md).
 
+## Round 7: confidence you can act on (0.4)
+
+0.3 added a confidence level to every verdict; 0.4 measured how far it goes and recalibrated it. The rules were tuned
+on the earlier sets, including the 0.3.0 benchmark set, and on two more fresh samples that were used up that way. Then
+the code was frozen and a new sample drawn: **4,200 pages** on 4,094 sites in 38 languages, from 10,714 fresh pages no
+earlier table, test or rule had used. Two automatic reviewers from two vendors labelled every page, a third settled
+disagreements, and the doubtful pages were re-checked blind by stronger automatic reviewers from three vendors.
+
+Verdicts did not change (falseok gave a wrong verdict on 2.5% of the 4,198 labelled pages with both 0.3.0 and 0.4.0).
+With `url` and `final_url`, 0.4.0 is sure on 79.7% of pages instead of 66.9%, and wrong 1.5 times in 1,000 when sure
+instead of 5.0. Without the address it is no better when sure (6.6 in 1,000; 0.3.0: 6.7). Details:
+[benchmark](benchmark.md).
+
+The suite now holds **2,469 tests**, each new rule with its own cases, including a deep address answered with its
+site's home page and a search that found nothing.
+
 ## Speed (measured)
 
 | case | time |
 |---|---|
+| the 4,200 pages of the 0.4 benchmark, held in memory, with status and headers | 1.59 to 1.69 ms a page |
 | the 5,071 benchmark pages, held in memory, with status and headers | 1.91 to 1.93 ms a page (one round at 2.61, likely other load on the machine) |
 | a 5 MB page of tag soup | 1.4 s |
 | a 20 MB page | 3.5 s |
