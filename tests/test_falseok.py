@@ -1213,6 +1213,17 @@ class PageFactTests(unittest.TestCase):
         self.assertEqual(check_page(b"%PDF-1.7\n" + b"\x00\x01" * 100).script_count, 0)
         self.assertEqual(check_page(self.junk).script_count, 0)
 
+    def test_script_count_long_page(self):
+        # A page read only in part: its scripts after the cut still count, also when _ok_doubt read the rest (0.4.0: 0).
+        body = "".join(f"<div><p>Paragraph {i} of a long article about garden chairs.</p></div>" for i in range(5000))
+        late = "<script>x()</script>" * 40
+        page = f"<html><head><title>Garden chairs</title><script>a()</script></head><body>{body}{late}</body></html>"
+        for url in (None, "https://x.ro/item/garden-chairs", "https://x.ro/search?q=zzqx",
+                    "https://x.ro/item/blue-velvet-sofa", "https://x.ro/search?q=garden"):
+            with self.subTest(url=url):
+                self.assertEqual(check_page(page, url=url).script_count, 41)
+                self.assertEqual(check_page(page, url=url).to_dict()["script_count"], 41)
+
     def test_to_dict_and_verdict_unchanged(self):
         import dataclasses
         keys = ["content_kind", "canonical_url", "meta_refresh", "script_count"]

@@ -11,6 +11,7 @@ import zlib
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
+from functools import lru_cache
 from html import unescape
 from importlib import resources
 from typing import List, Optional, Union
@@ -233,6 +234,8 @@ _PATH_EXT = re.compile(r"\.[a-z0-9]{1,5}$")
 _ANY_LETTER = re.compile(r"[^\W\d_]")
 # U+00C0-U+024F (Latin-1 Supplement to Latin Extended-B) on purpose, written as escapes; it also takes × and ÷, as before.
 _LATIN_LETTER = re.compile(r"[A-Za-zÀ-ɏ]")
+# Every byte but a-z and A-Z (the ASCII letters _ANY_LETTER matches), for bytes.translate to drop.
+_NOT_ASCII_LETTER = bytes(b for b in range(128) if not chr(b).isalpha())
 # A search results path, by segment.
 _SEARCH_PATH = re.compile(r"(?:^|/)(?:search|s|find|results?|suche|recherche|buscar?|cerca|ricerca|zoeken|szukaj|"
                           r"cautare)(?:\.[a-z0-9]+)?(?:/|$)")
@@ -1174,6 +1177,7 @@ def _headers(headers) -> dict:
     return out
 
 
+@lru_cache(maxsize=64)  # one page reads the same addresses in _address_signals and again in _ok_doubt (never changed)
 def _parts(address: str) -> Optional[tuple]:
     """An address as (host without a leading "www.", lowercase path, query pairs, raw query, path as written);
     None if it cannot be read."""
@@ -1355,13 +1359,26 @@ def _words_missing(words: tuple, result: PageResult, reader: "_Page") -> bool:
     title = _fold(result.title)
     if 3 * sum(w in title for w in words) > PATH_TITLE_THIRDS * len(words):
         return False
-    text = reader.text
+    # The text read so far is the start of reader.text (followed by a space): enough for the sample, and words found
+    # in it are in the whole text too, so the rest of the page is read only when they are not.
+    part = reader._text
+    text = part if len(part) >= 3000 else reader.text
     sample = result.title + text[:3000]
-    letters = len(_ANY_LETTER.findall(sample))
-    if not letters or len(_LATIN_LETTER.findall(sample)) < LATIN_SHARE * letters:
-        return False
-    if 3 * sum(w in _fold(text) for w in words) <= PATH_TEXT_THIRDS * len(words):
-        return True  # (cheap first: the whole text holds no more than the text outside links)
+    # Cheap first: a-z letters (Latin) are LATIN_SHARE of them plus every non-ASCII character (an upper bound on the
+    # other letters): Latin enough without counting letters one by one.
+    plain = sample.encode("ascii", "ignore")
+    latin = len(plain.translate(None, _NOT_ASCII_LETTER))
+    if not latin or latin < LATIN_SHARE * (latin + len(sample) - len(plain)):
+        letters = len(_ANY_LETTER.findall(sample))
+        if not letters or len(_LATIN_LETTER.findall(sample)) < LATIN_SHARE * letters:
+            return False
+    low = _fold(text)
+    if 3 * sum(w in low for w in words) <= PATH_TEXT_THIRDS * len(words):
+        full = reader.text
+        if full is not text:
+            low = _fold(full)
+        if 3 * sum(w in low for w in words) <= PATH_TEXT_THIRDS * len(words):
+            return True  # (cheap first: the whole text holds no more than the text outside links)
     outside = _fold(_visible(_LABELS.sub(" ", reader.shown)))
     return 3 * sum(w in outside for w in words) <= PATH_TEXT_THIRDS * len(words)
 
@@ -1411,18 +1428,31 @@ def _search_answered(signals: List[Signal], raw: str, title: str, reader: "_Page
     return False
 
 
-def _ok_doubt(result: PageResult, reader: "_Page", raw: str, url, final_url) -> bool:
+def _ok_doubt(result: PageResult, reader: "_Page", raw: str, url, final_url, content: bool = False) -> bool:
     """True when a sure-looking "ok" page may not be the page asked for: a search whose term the page never shows, a
     deeper address answered by the front page (canonical to the root), by a login form or by a page that never shows
     the address's own words (PATH_WORD), or a heavy page with menus
-    and no paragraph (HEAVY_RATIO, or SHELL_MARKUP on a page under SHELL_TEXT characters)."""
-    was, at, asked = _addresses(url, final_url)
+    and no paragraph (HEAVY_RATIO, or SHELL_MARKUP on a page under SHELL_TEXT characters).
+    content: _shows_content(raw) is already known true (so is any smaller need): no paragraph test is run again."""
+    if not (url or final_url):
+        was = at = asked = None
+    else:
+        was, at, asked = _addresses(url, final_url)
     if asked is not None:
         terms = _search_terms(was, at, asked)
         if terms:
-            text = reader.text.lower()
-            if terms[0] not in text or not _shows_results(terms[0], result.title.lower(), text):
-                return True
+            term = terms[0]
+            # The text read so far starts the whole text (lower() too: a space follows it): the term twice in it
+            # already answers both tests below without reading the rest of the page.
+            part = reader._text
+            low = part.lower()
+            first = low.find(term)
+            if first < 0 or low.find(term, first + len(term)) < 0:
+                text = reader.text
+                if text is not part:
+                    low = text.lower()
+                if term not in low or not _shows_results(term, result.title.lower(), low):
+                    return True
         if not _HOME_PATH.match(asked[1]):
             canonical = _parts(result.canonical_url) if result.canonical_url else None
             if canonical is not None and _HOME_PATH.match(canonical[1]) and canonical[0] == asked[0]:
@@ -1441,6 +1471,8 @@ def _ok_doubt(result: PageResult, reader: "_Page", raw: str, url, final_url) -> 
                     return True
     # Cheapest test first: the text read so far is a lower bound (exact below the reading cap, which is above HEAVY_TEXT).
     least = result._length_at_least()
+    if content:
+        return False  # both tests below end on "no paragraph", and the page has some
     if least < SHELL_TEXT and len(raw) >= SHELL_MARKUP and reader.scripts >= FRAME_SCRIPTS and not _shows_content(raw, 1):
         return True  # SHELL_MARKUP: a short page under heavy markup (never "high" today: kept for any later promotion)
     if least >= HEAVY_TEXT or len(raw) <= HEAVY_RATIO * least or reader.scripts < HEAVY_SCRIPTS:
@@ -1734,20 +1766,22 @@ def check_page(
             canonical = _canonical_url(head, page)
         if has_refresh:
             refresh = _meta_refresh(head, page)
-    if reader._pos is None:
+    counted = reader._pos is None  # the pass may still end below (_ok_doubt): the count is then taken when read
+    if counted:
         result = _finish(result, status, sent, packed, kind, (canonical, refresh, reader.scripts))
     else:
         result = _finish(result, status, sent, packed, kind, (canonical, refresh, 0))
+    content = False  # _shows_content(raw) known true
     if result.confidence == "medium" and result.verdict == "ok" and tlen >= SURE_TEXT and title and _shows_content(raw):
-        result.confidence = "high"  # shorter than DEFAULT_MAX_TEXT, but its paragraphs are real content
+        result.confidence, content = "high", True  # shorter than DEFAULT_MAX_TEXT, but its paragraphs are real content
     if result.confidence == "high" and result.verdict == "ok" and (result.signals or _ok_doubt(result, reader, raw, url,
-                                                                                               final_url)):
+                                                                                               final_url, content)):
         result.confidence = "medium"  # (an "ok" with signals left is a search that found nothing: medium at most)
     elif (result.verdict == "empty_shell" and result.confidence == "high" and 0 < tlen < SURE_EMPTY_TEXT
           and (status is None or status < 400) and all(x.id == "too-little-text" for x in result.signals)
           and _WAY_ON.search(raw)):
         result.confidence = "low"  # too little text alone, on a page that still shows an image or a link (_WAY_ON)
-    if reader._pos is None:
+    if counted:
         return result
     result._count_scripts = lambda: reader.scripts  # the first pass stopped early: counted when script_count is read
     return result
