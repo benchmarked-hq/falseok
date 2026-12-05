@@ -1057,6 +1057,25 @@ class NextStepTests(unittest.TestCase):
         self.assertEqual(sure(echo.replace("</h2>", "</h2><p>No results.</p>"), "https://shop.ro/?q=kettle"), "high")
         self.assertEqual(check_page(echo, url="https://shop.ro/?q=kettle").verdict, "ok")
 
+    def test_search_found_nothing(self):
+        # A search answered with "not found" wording is the answer, not a missing page: ok, never sure.
+        body = ("<p>Search results for kettle</p><p>Sorry, the page cannot be found. Try other words.</p>"
+                + "".join(f'<a href="/c/{i}">Category number {i}</a> ' for i in range(12)))
+        page = f'<html><title>kettle - Shop</title><body><form><input name="s" value="">{body}</form></body></html>'
+        r = check_page(page, status=200, url="https://shop.ro/?s=kettle")
+        self.assertEqual((r.verdict, r.confidence), ("ok", "medium"))
+        self.assertEqual(r.signals[0].id, "not-found-short")  # still listed
+        self.assertEqual(check_page(page, status=200, url="https://shop.ro/kettle").verdict, "soft_404")  # no search
+        self.assertEqual(check_page(page, status=200, url="https://shop.ro/?s=teapot").verdict, "soft_404")  # term absent
+        self.assertEqual(check_page(page, status=404, url="https://shop.ro/?s=kettle").verdict, "soft_404")  # status says so
+        self.assertEqual(check_page(page.replace("<form>", "<form><h1>Error 404</h1>"), status=200,
+                                    url="https://shop.ro/?s=kettle").verdict, "soft_404")  # a 404 heading
+        # Without an address: only a search box filled with a term the title shows.
+        self.assertEqual(check_page(page, status=200).verdict, "soft_404")
+        filled = page.replace('value=""', 'value="kettle"')
+        self.assertEqual((check_page(filled, status=200).verdict, check_page(filled).confidence), ("ok", "medium"))
+        self.assertEqual(check_page(filled.replace("<title>kettle", "<title>Oops"), status=200).verdict, "soft_404")
+
     def test_short_shell_with_link(self):
         # Too little text alone on a 200 page that still shows an image or a link: empty_shell, but not sure.
         short = '<html><body><img src="/logo.png"><a href="/home">Enter</a></body></html>'

@@ -90,6 +90,13 @@ LATIN_SHARE = 0.5
 RESULT_COUNT_GAP = 40
 # A query value made of words (the term on a search path whose key is not in _SEARCH_KEYS: /search?phrase=laptop).
 _QUERY_WORDS = re.compile(r"[^\W\d_][\w -]*")
+# "Not found" phrase rules that a search with no results also says ("no pages were found"): on a search address that
+# the page answers (its term shown), they are the answer, not a missing page (_search_answered). A "404" is not.
+_NOT_FOUND_WORDS = {"not-found-short", "not-found-text", "not-found-heading", "not-found-title", "not-found-title-long"}
+# An <input> tag, and its name and quoted value: a search box filled with the term, for a page checked without its address.
+_INPUT_TAG = re.compile(r"<input\b[^>]{0,500}>", re.I)
+_INPUT_NAME = re.compile(r"""\bname[\t\n\r\f ]*=[\t\n\r\f ]*["']?([\w-]+)""", re.I)
+_INPUT_VALUE = re.compile(r"""\bvalue[\t\n\r\f ]*=[\t\n\r\f ]*(["'])(.*?)\1""", re.I | re.S)
 # An empty-shell verdict on a status-200 page with some text (under SURE_EMPTY_TEXT) that still shows an image or a
 # link is not sure on that alone: a short real page (a splash, a logo and "enter") looks the same.
 _WAY_ON = re.compile(r"<(?:img|a[\t\n\r\f ][^>]*href)\b", re.I)
@@ -1358,18 +1365,48 @@ def _shows_results(term: str, title: str, text: str) -> bool:
     return re.search(near, title) is not None or re.search(near, text) is not None
 
 
+def _addresses(url, final_url) -> tuple:
+    """The asked and the final address (from _parts, None when absent or unreadable) and the one to judge by: asked first."""
+    was = _parts(str(url)) if url else None
+    at = _parts(urljoin(str(url or ""), str(final_url))) if final_url and final_url != url else was
+    return was, at, was or at
+
+
+def _search_terms(was, at, asked) -> List[str]:
+    """What a search address searched for (lowercase): the _SEARCH_KEYS values, or on a _SEARCH_PATH the word values."""
+    terms = [v.strip().lower() for p in (was, at) if p for k, v in p[2] if k.lower() in _SEARCH_KEYS and v.strip()]
+    if not terms and _SEARCH_PATH.search(asked[1]):
+        terms = [v.strip().lower() for k, v in asked[2] if _QUERY_WORDS.fullmatch(v.strip())]  # /search?phrase=...
+    return terms
+
+
+def _search_answered(signals: List[Signal], raw: str, title: str, reader: "_Page", url, final_url) -> bool:
+    """True when a "not found" page is a search that found nothing: every signal is _NOT_FOUND_WORDS wording (no "404"),
+    and the asked address is a search whose term the title or text shows; without an address, a search box filled
+    with a term that the title shows."""
+    if not all(x.id in _NOT_FOUND_WORDS and "404" not in x.detail for x in signals):
+        return False
+    title = title.lower()
+    if url or final_url:
+        was, at, asked = _addresses(url, final_url)
+        terms = _search_terms(was, at, asked) if asked is not None else []
+        return bool(terms) and (terms[0] in title or terms[0] in reader.text.lower())
+    for tag in _INPUT_TAG.finditer(raw):
+        name, value = _INPUT_NAME.search(tag.group(0)), _INPUT_VALUE.search(tag.group(0))
+        term = unescape(value.group(2)).strip().lower() if value else ""
+        if term and name and name.group(1).lower() in _SEARCH_KEYS and term in title:
+            return True
+    return False
+
+
 def _ok_doubt(result: PageResult, reader: "_Page", raw: str, url, final_url) -> bool:
     """True when a sure-looking "ok" page may not be the page asked for: a search whose term the page never shows, a
     deeper address answered by the front page (canonical to the root), by a login form or by a page that never shows
     the address's own words (PATH_WORD), or a heavy page with menus
     and no paragraph (HEAVY_RATIO, or SHELL_MARKUP on a page under SHELL_TEXT characters)."""
-    was = _parts(str(url)) if url else None
-    at = _parts(urljoin(str(url or ""), str(final_url))) if final_url and final_url != url else was
-    asked = was or at
+    was, at, asked = _addresses(url, final_url)
     if asked is not None:
-        terms = [v.strip().lower() for p in (was, at) if p for k, v in p[2] if k.lower() in _SEARCH_KEYS and v.strip()]
-        if not terms and _SEARCH_PATH.search(asked[1]):
-            terms = [v.strip().lower() for k, v in asked[2] if _QUERY_WORDS.fullmatch(v.strip())]  # /search?phrase=...
+        terms = _search_terms(was, at, asked)
         if terms:
             text = reader.text.lower()
             if terms[0] not in text or not _shows_results(terms[0], result.title.lower(), text):
@@ -1662,6 +1699,11 @@ def check_page(
         result.verdict = top
         result.reason = f"{in_top[0].id} ({in_top[0].detail})"
         result.vendor = next((x.vendor for x in in_top if x.vendor), None)
+        if top == "soft_404" and (status is None or status < 400) and _search_answered(signals, raw, title, reader,
+                                                                                       url, final_url):
+            # The request was answered: "nothing found" for this search. The signals stay listed, for the record.
+            result.verdict, result.vendor = "ok", None
+            result.reason = f"a search that found nothing ({in_top[0].id} ({in_top[0].detail}))"
     elif status is not None and status >= 400:
         result.verdict = "http_error"
         result.reason = f"HTTP status {status}"
@@ -1686,8 +1728,9 @@ def check_page(
         result = _finish(result, status, sent, packed, kind, (canonical, refresh, 0))
     if result.confidence == "medium" and result.verdict == "ok" and tlen >= SURE_TEXT and title and _shows_content(raw):
         result.confidence = "high"  # shorter than DEFAULT_MAX_TEXT, but its paragraphs are real content
-    if result.confidence == "high" and result.verdict == "ok" and _ok_doubt(result, reader, raw, url, final_url):
-        result.confidence = "medium"
+    if result.confidence == "high" and result.verdict == "ok" and (result.signals or _ok_doubt(result, reader, raw, url,
+                                                                                               final_url)):
+        result.confidence = "medium"  # (an "ok" with signals left is a search that found nothing: medium at most)
     elif (result.verdict == "empty_shell" and result.confidence == "high" and 0 < tlen < SURE_EMPTY_TEXT
           and (status is None or status < 400) and all(x.id == "too-little-text" for x in result.signals)
           and _WAY_ON.search(raw)):
