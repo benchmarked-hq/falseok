@@ -41,8 +41,8 @@ SHELL_SCRIPTS = 20
 # scripts) were complete. Above min_text the page also has to show that its content is missing (_Page.not_rendered):
 # the shells measured kept at most 89 characters outside header, menus and footer, the three real pages 176+.
 SHELL_FRAME_TEXT = 120
-# A short page under heavy markup (bench v4 round 3): under SHELL_TEXT characters of text, SHELL_MARKUP+ characters of
-# markup, FRAME_SCRIPTS+ scripts and not one paragraph of SURE_PARAGRAPH_TEXT characters. Work half: 8 unusable pages,
+# A short page under heavy markup: under SHELL_TEXT characters of text, SHELL_MARKUP+ characters of
+# markup, FRAME_SCRIPTS+ scripts and not one paragraph of SURE_PARAGRAPH_TEXT characters. Tuning set: 8 unusable pages,
 # no real one; on the untouched half it flagged 2 real pages for 1 catch, so it is only a doubt (_ok_doubt), no verdict.
 SHELL_MARKUP = 60000
 # A login box beside the page's own content is not a login wall: on 438 real pages a home page carried 1,405
@@ -60,7 +60,7 @@ SIDE_TEXT = 600
 # labelled sets the skeletons kept 0 to 23 characters outside that frame and the frame was mostly menu labels; a real
 # page with an empty middle carried its own prose in the header (more than half of its text outside links and buttons).
 FRAME_ONLY_TEXT = 25
-# Confidence (bench v4, work half of 3,637 labelled pages). An empty-shell verdict under this much text was never
+# Confidence (measured on 3,637 labelled pages). An empty-shell verdict under this much text was never
 # wrong on 171 pages (the real pages it missed carried 60 to 98 characters).
 SURE_EMPTY_TEXT = 40
 # An "ok" page below DEFAULT_MAX_TEXT is still sure when its content shows: at least SURE_TEXT characters and
@@ -85,8 +85,15 @@ FRAME_SCRIPTS = 4
 PATH_WORD = 4
 PATH_WORD_PREFIX = 5
 LATIN_SHARE = 0.5
+# "Nowhere on the page" became "in the title at most PATH_TITLE_THIRDS thirds of the words and in the text
+# outside links and buttons at most PATH_TEXT_THIRDS thirds": a front page served at a dead address names its own
+# articles in links, and one common slug word in its text no longer clears it. Measured on saved pages (two halves of sites,
+# design and confirmation): 1,068 deep addresses answered by their site's home page still "ok high" 23% -> 12%, 2,301 real
+# deep pages losing "high" 3.5% -> 4.9%.
+PATH_TITLE_THIRDS = 1
+PATH_TEXT_THIRDS = 2
 # Another: a search address whose term the page echoes only once, with no number within RESULT_COUNT_GAP characters
-# of it and no "nothing found" line: the results were left to scripts (work half: 13 real pages lost, 0 wrong).
+# of it and no "nothing found" line: the results were left to scripts (tuning set: 13 real pages lost, 0 wrong).
 RESULT_COUNT_GAP = 40
 # A query value made of words (the term on a search path whose key is not in _SEARCH_KEYS: /search?phrase=laptop).
 _QUERY_WORDS = re.compile(r"[^\W\d_][\w -]*")
@@ -262,7 +269,7 @@ _PACKED_HEADER = re.compile(r"(?:^|[\s,])(?:x-)?(?:gzip|br|zstd|deflate|compress
 # (a vendor named, a response header, status 429, a redirect to a block address, an empty body). Medium: a phrase rule
 # or a redirect to a wall or error page. Low: a guess from the page's shape, or a redirect to the home page. Ids not
 # listed here are signature rules: high with a vendor or when read from a header, else medium. Two different signals
-# agreeing make a medium verdict high (see _finish). Levels measured on the labelled pages (bench v4, work half).
+# agreeing make a medium verdict high (see _finish). Levels measured on the labelled pages (tuning set).
 _SIGNAL_CONFIDENCE = {
     "http-429": "high",
     "redirect-block": "high",
@@ -1342,16 +1349,21 @@ def _path_words(path: str) -> tuple:
 
 
 def _words_missing(words: tuple, result: PageResult, reader: "_Page") -> bool:
-    """True when none of an address's words shows in the title or the visible text of a page written in Latin letters
-    (the text read so far is searched first: the whole text is read only when no word is there yet)."""
-    if any(w in _fold(result.title + " " + reader._text) for w in words):
+    """True when a page written in Latin letters shows at most PATH_TITLE_THIRDS thirds of an address's (distinct)
+    words in its title and at most PATH_TEXT_THIRDS thirds in its visible text outside links and buttons (_LABELS)."""
+    words = tuple(dict.fromkeys(words))
+    title = _fold(result.title)
+    if 3 * sum(w in title for w in words) > PATH_TITLE_THIRDS * len(words):
         return False
     text = reader.text
     sample = result.title + text[:3000]
     letters = len(_ANY_LETTER.findall(sample))
     if not letters or len(_LATIN_LETTER.findall(sample)) < LATIN_SHARE * letters:
         return False
-    return not any(w in _fold(text) for w in words)
+    if 3 * sum(w in _fold(text) for w in words) <= PATH_TEXT_THIRDS * len(words):
+        return True  # (cheap first: the whole text holds no more than the text outside links)
+    outside = _fold(_visible(_LABELS.sub(" ", reader.shown)))
+    return 3 * sum(w in outside for w in words) <= PATH_TEXT_THIRDS * len(words)
 
 
 def _shows_results(term: str, title: str, text: str) -> bool:

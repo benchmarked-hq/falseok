@@ -1043,6 +1043,14 @@ class NextStepTests(unittest.TestCase):
                          "medium")
         self.assertEqual(sure(hose, "https://shop.ro/products/old-garden-hose-123", "https://shop.ro/p/garden-hose"),
                          "high")
+        # One common word of the address in the text, the rest only in a link (a front page linking to the article):
+        # still not sure; the same words in the title are the page itself.
+        reel = "https://shop.ro/products/steel-garden-hose-reel"
+        front = self.page.replace("</main>", f'<a href="/products/steel-garden-hose-reel">Steel garden hose reel</a></main>')
+        self.assertEqual(sure(self.page, reel), "medium")
+        self.assertEqual(sure(front, reel), "medium")
+        self.assertEqual(sure(front.replace("Drip Coffee Maker CM-100 |", "Steel Garden Hose Reel |"), reel), "high")
+        self.assertEqual(sure(hose, "https://shop.ro/products/steel-garden-hose"), "high")  # 3 of 3 in the text
         self.assertEqual(check_page(self.page, url="https://shop.ro/products/old-garden-hose-123").verdict, "ok")
 
     def test_search_shows_results(self):
