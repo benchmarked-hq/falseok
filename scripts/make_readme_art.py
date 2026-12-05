@@ -158,46 +158,48 @@ def terminal(t):
 # Benchmark data, written between the two markers from the scored run (code frozen before it); not edited by hand.
 # Percentages of the labelled pages in each group; groups and their order as the README table shows them.
 # bench:start
-BENCH_SET = {'pages': 5071, 'langs': 38, 'tools': 12, 'next_best': 8.2}
-BENCH_OURS = ('falseok', 2.5, 98.5, 76.6, 0.7, 1.91)
+BENCH_SET = {'pages': 982, 'langs': 38, 'tools': 12, 'next_best': 9.9, 'sites': 30066, 'pool': 40432}
+BENCH_OURS = ('falseok', 3.2, 97.4, 73.1, 0.5, 1.59)
 BENCH = [  # (group, [(label, wrong verdicts %, blocks caught %, unusable 200 OK caught %, real pages flagged %, ms per page)])
     ('Built for the same job', [
-        ("A Rust scraper's anti-bot classifier", 15.2, 91.5, 45.0, 0.1, 1.72),
-        ('Blocked-page detector of a popular Python crawler', 15.3, 91.7, 45.3, 0.2, 3.19),
-        ('A new Python response classifier', 22.2, 61.9, 21.6, 0.3, 57.32),
-        ('The most used anti-bot detector, JavaScript', 23.0, 65.6, 5.6, 0.0, 2.54),
-        ('A Rust challenge detector', 34.3, 58.5, 12.4, 18.3, 0.21),
+        ("A Rust scraper's anti-bot classifier", 16.8, 94.9, 33.7, 0.2, 1.68),
+        ('Blocked-page detector of a popular Python crawler', 16.8, 94.9, 33.7, 0.2, 3.15),
+        ('A new Python response classifier', 23.5, 65.0, 20.2, 0.3, 49.54),
+        ('The most used anti-bot detector, JavaScript', 25.3, 63.2, 3.8, 0.0, 2.21),
+        ('A Rust challenge detector', 39.6, 64.1, 14.4, 25.9, 0.17),
     ]),
     ('Rules inside scraping frameworks', [
-        ('Ban rule of the most used proxy-rotation add-on', 8.2, 94.0, 6.1, 0.0, 0.14),
-        ('Blocked-request rule of a major crawling framework', 20.2, 90.1, 0.2, 0.0, 25.52),
-        ('Challenge checks of the most used Cloudflare library', 31.0, 0.0, 0.0, 0.0, 0.02),
+        ('Ban rule of the most used proxy-rotation add-on', 9.9, 96.6, 6.7, 0.0, 0.12),
+        ('Blocked-request rule of a major crawling framework', 21.9, 94.0, 0.0, 0.0, 22.73),
+        ('Challenge checks of the most used Cloudflare library', 33.2, 0.0, 0.0, 0.0, 0.02),
     ]),
     ('One-line checks', [
-        ('Status-code check (4xx/5xx = bad)', 8.8, 93.5, 0.0, 0.0, 0.0001),
-        ('Page-size check (< 10 KB = bad)', 13.3, 89.1, 56.1, 1.1, 0.0001),
-        ('Keyword search (captcha, blocked, denied…)', 63.0, 84.4, 49.1, 76.1, 3.0552),
+        ('Status-code check (4xx/5xx = bad)', 10.6, 95.7, 0.0, 0.0, 0.0001),
+        ('Page-size check (< 10 KB = bad)', 14.6, 92.3, 42.3, 1.5, 0.0001),
+        ('Keyword search (captcha, blocked, denied…)', 63.6, 83.8, 51.0, 77.3, 2.8861),
     ]),
 ]
+# Not from this page set: header services are counted in signatures.json; languages and dataset days come from
+# docs/testing.md (still true for 0.3: no wording removed, dataset reports unchanged when re-run on 0.3).
 MORE = [  # (title, figure, unit, sentence)
-    ('Page not found', '100%', 'of 529, status given', '77.1% from the page alone, without the status.'),
-    ('Empty shells', '81.4%', 'of 339 empty pages', 'A menu and a footer, and nothing else.'),
+    ('Page not found', '92.4%', 'of 5,315 made-up URLs', '74.6% of those that answer 200 OK.'),
+    ('Empty shells', '83.8%', 'of 68 empty pages', 'A menu and a footer, and nothing else.'),
     ('Response headers', '4', 'anti-bot services', 'Reads their own block marker and names the vendor.'),
     ('Languages', '44', 'languages of wording', 'Each phrase taken from a page that really came back.'),
     ('Datasets', '1,020', 'of 1,020 broken days', 'Quiet on 200 of 200 healthy days.'),
 ]
 # bench:end
 
-# Version comparison, copied by hand from bench-date/rezultate/versiuni/comparatie.json (measured 5 Dec 2026 on test8);
-# raw counts only, every percentage is computed below.
+# Version comparison, copied by hand from bench-date/rezultate/versiuni/comparatie.json (measured 5 Dec 2026 on test8;
+# everyday pages re-scored with the hand-checked labels, speed kept); raw counts only, every percentage is computed below.
 # versions:start
 VERS_SET = {'pages': 40432, 'sites': 30066, 'date': '5 Dec 2026', 'speed_pages': 5071}
 VERS = [  # (name, ms per page, fake 404s caught, all made-up caught, everyday pages wrong)
-    ('v0.1', 15.401, 149, 4865, 25),
-    ('v0.2', 2.151, 162, 4897, 23),
-    ('v0.3', 1.677, 173, 4910, 22),
+    ('v0.1', 15.401, 149, 4865, 35),
+    ('v0.2', 2.151, 162, 4897, 32),
+    ('v0.3', 1.677, 173, 4910, 31),
 ]
-VERS_TOTALS = {'fake_404': 232, 'made_up': 5315, 'everyday': 974, 'made_up_with_url': 5158}
+VERS_TOTALS = {'fake_404': 232, 'made_up': 5315, 'everyday': 982, 'made_up_with_url': 5158}
 VERS_JOBS = {'files': 2000, 'one_core_s': 6.4, 'all_cores_s': 1.8}
 # versions:end
 NEW03 = [  # (title, one line, code hint lines)
@@ -250,9 +252,14 @@ def bench(t):
     cols = [x0 + label_w + gap + i * (cw + gap) for i in range(len(heads))]
     n = BENCH_SET["tools"]
     b = text(x0, 72, f"Same pages. {NUMBER_WORDS[n] if n < len(NUMBER_WORDS) else n} tools.", 28, d["fg"], 700)
-    b += text(x0, 102, f"{BENCH_SET['pages']:,} saved pages in {BENCH_SET['langs']} languages, from sites sampled off a "
-                       f"public top-sites list.", 14, d["mut"])
-    b += text(x0, 122, "Every tool read the same bytes. Bars scale to the largest value in each column.", 14, d["mut"])
+    if "sites" in BENCH_SET:  # a fresh set drawn from a bigger pool, labelled by three reviewers
+        b += text(x0, 102, f"{BENCH_SET['pages']:,} random pages from {BENCH_SET['sites']:,} fresh sites in "
+                           f"{BENCH_SET['langs']} languages, labelled by three independent reviewers,", 14, d["mut"])
+        b += text(x0, 122, "the hardest 144 re-checked by hand and on screenshots. Every tool read the same bytes.", 14, d["mut"])
+    else:
+        b += text(x0, 102, f"{BENCH_SET['pages']:,} saved pages in {BENCH_SET['langs']} languages, from sites sampled off a "
+                           f"public top-sites list.", 14, d["mut"])
+        b += text(x0, 122, "Every tool read the same bytes. Bars scale to the largest value in each column.", 14, d["mut"])
     b += f'<rect x="{x0}" y="142" width="{x1 - x0}" height="3" fill="{CORNER}"/>\n'
     for cx, (h1, h2, hi) in zip(cols, heads):
         b += text(cx, 170, h1, 12.5, d["fg"], 600) + text(cx, 186, h2, 12.5, d["fg"], 600)
@@ -288,7 +295,7 @@ def bench(t):
         b += text(x1, cy + 4.5, ms_text(row[5]), 13, d["fg"], 400, MONO, "end")
         y += rh + 2
     o = BENCH_OURS
-    label = (f"Same {BENCH_SET['pages']:,} saved pages, {n} tools. falseok: wrong verdicts {pct_text(o[1])} (next best "
+    label = (f"Same {BENCH_SET['pages']:,} {'fresh' if 'sites' in BENCH_SET else 'saved'} pages, {n} tools. falseok: wrong verdicts {pct_text(o[1])} (next best "
              f"{pct_text(BENCH_SET['next_best'])}), anti-bot blocks caught {pct_text(o[2])}, unusable 200 OK pages caught "
              f"{pct_text(o[3])}, real pages flagged {pct_text(o[4])}, {ms_text(o[5])} ms per page.")
     return svg(880, y + 22, label, b, d, rx=14)
@@ -323,8 +330,9 @@ def versions(t):
     tot, (first, last) = VERS_TOTALS, (VERS[0], VERS[-1])
     pct = lambda n, of: 100 * n / of  # noqa: E731
     fast, was, now = round(first[1] / last[1]), round(pct(first[2], tot['fake_404'])), round(pct(last[2], tot['fake_404']))
-    b = text(x0, 72, f"Three versions, the same {VERS_SET['pages']:,} fresh pages", 28, d["fg"], 700)
-    b += text(x0, 100, f"From {VERS_SET['sites']:,} sites that no version was tuned on.", 15, d["mut"])
+    b = text(x0, 72, "Three versions, the same fresh pages", 28, d["fg"], 700)
+    b += text(x0, 100, f"{tot['everyday']} labelled pages and {tot['made_up']:,} made-up addresses from {VERS_SET['sites']:,} "
+                       f"sites none of them was tuned on.", 15, d["mut"])
     b += f'<rect x="{x0}" y="118" width="{x1 - x0}" height="3" fill="{CORNER}"/>\n'
     b += (f'<text x="{x0}" y="160" font-family="{SANS}" font-size="22" font-weight="700" fill="{d["fg"]}">'
           f'<tspan fill="{d["ok"]}">{fast}x faster</tspan> than {first[0]}, <tspan fill="{d["ok"]}">{now}%</tspan> '
@@ -370,12 +378,14 @@ def versions(t):
                 b += text(cx, cy + 3, "–", 18, d["mut"], 400, MONO)
         y += rh
     b += f'<rect x="{x0}" y="{y}" width="{x1 - x0}" height="1" fill="{d["rule"]}"/>\n'
+    right = [100 - pct(v[4], tot['everyday']) for v in VERS]
     for k, s in enumerate((
-            f"Everyday pages: all three get ~97.5% right; the differences there are small. Labels by three independent",
-            f"reviewers, 2 of 3 agreeing. Speed: verdict only, one core, {VERS_SET['speed_pages']:,} saved pages. "
-            f"Measured {VERS_SET['date']}.")):
+            f"Everyday pages: all three get {pct_text(min(right))} to {pct_text(max(right))} right; the differences there are "
+            f"small. Labels by three independent",
+            f"reviewers, the hardest 144 re-checked by hand. Speed: verdict only, one core, {VERS_SET['speed_pages']:,} saved "
+            f"pages. Measured {VERS_SET['date']}.")):
         b += text(x0, y + 28 + k * 19, s, 13, d["mut"])
-    label = (f"Three versions on the same {VERS_SET['pages']:,} fresh pages: {last[0]} is {fast}x faster than {first[0]} "
+    label = (f"Three versions on the same fresh pages: {last[0]} is {fast}x faster than {first[0]} "
              f"({ms_text(first[1])} to {ms_text(last[1])} ms per page) and catches {now}% of fake 404s (was {was}%).")
     return svg(880, y + 28 + 19 + 26, label, b, d, rx=14)
 
