@@ -1,0 +1,62 @@
+name: Wrong verdict
+description: falseok got a page wrong - a real page was flagged, or a block, login wall or empty page was called ok.
+title: "Wrong verdict: "
+labels: ["wrong-verdict"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks. Every page reported here becomes a test, so the same mistake cannot come back.
+        Please remove cookies, tokens and personal data from anything you paste or attach.
+  - type: input
+    id: version
+    attributes:
+      label: falseok version
+      description: The output of `falseok --version` or `pip show falseok`.
+      placeholder: "0.3.0"
+    validations:
+      required: true
+  - type: textarea
+    id: said
+    attributes:
+      label: What falseok said
+      description: Paste the result line, or the output of `falseok page page.html --json`.
+      render: text
+    validations:
+      required: true
+  - type: dropdown
+    id: really
+    attributes:
+      label: What the page really is
+      options:
+        - A real, usable page
+        - An anti-bot check or captcha
+        - A login wall
+        - A consent or cookie wall
+        - Page not found or another error page
+        - An empty shell (menu and footer, no content)
+        - Something else
+    validations:
+      required: true
+  - type: input
+    id: url
+    attributes:
+      label: Address of the page
+      description: Optional if the page is private. The final address after redirects helps too.
+  - type: input
+    id: status
+    attributes:
+      label: Status code you got
+      placeholder: "200"
+  - type: textarea
+    id: page
+    attributes:
+      label: The page
+      description: Attach the saved .html file (zip it if needed) or paste the first 200 lines. The response headers help when you have them.
+  - type: checkboxes
+    id: clean
+    attributes:
+      label: Before you send
+      options:
+        - label: I removed cookies, tokens and personal data from what I pasted or attached.
+          required: true
