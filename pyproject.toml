@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "falseok"
-version = "0.3.0"
+version = "0.4.0"
 description = "Catch the 200 OK that isn't: spot block pages and silently broken scraped data."
 readme = "README.md"
 license = {text = "MIT"}

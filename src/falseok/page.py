@@ -6,6 +6,7 @@ import json
 import os
 import re
 import sys
+import unicodedata
 import zlib
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
@@ -40,6 +41,10 @@ SHELL_SCRIPTS = 20
 # scripts) were complete. Above min_text the page also has to show that its content is missing (_Page.not_rendered):
 # the shells measured kept at most 89 characters outside header, menus and footer, the three real pages 176+.
 SHELL_FRAME_TEXT = 120
+# A short page under heavy markup (bench v4 round 3): under SHELL_TEXT characters of text, SHELL_MARKUP+ characters of
+# markup, FRAME_SCRIPTS+ scripts and not one paragraph of SURE_PARAGRAPH_TEXT characters. Work half: 8 unusable pages,
+# no real one; on the untouched half it flagged 2 real pages for 1 catch, so it is only a doubt (_ok_doubt), no verdict.
+SHELL_MARKUP = 60000
 # A login box beside the page's own content is not a login wall: on 438 real pages a home page carried 1,405
 # characters outside its forms, the login-only pages at most 284.
 LOGIN_SIDE_TEXT = 800
@@ -55,7 +60,39 @@ SIDE_TEXT = 600
 # labelled sets the skeletons kept 0 to 23 characters outside that frame and the frame was mostly menu labels; a real
 # page with an empty middle carried its own prose in the header (more than half of its text outside links and buttons).
 FRAME_ONLY_TEXT = 25
+# Confidence (bench v4, work half of 3,637 labelled pages). An empty-shell verdict under this much text was never
+# wrong on 171 pages (the real pages it missed carried 60 to 98 characters).
+SURE_EMPTY_TEXT = 40
+# An "ok" page below DEFAULT_MAX_TEXT is still sure when its content shows: at least SURE_TEXT characters and
+# SURE_PARAGRAPHS paragraphs of SURE_PARAGRAPH_TEXT+ characters each (98 such pages, none unusable).
+SURE_TEXT = 1000
+SURE_PARAGRAPHS = 3
+SURE_PARAGRAPH_TEXT = 120
+# A vendor's marker found only in the markup of a page that shows this much text is its script riding along on a
+# page, not its challenge: medium, unless a second signal agrees.
+VENDOR_PAGE_TEXT = 50
+# A sure "ok" page that may still be another page than the one asked for drops to medium (_ok_doubt). One of them:
+# a heavy page (HEAVY_RATIO bytes of markup per character of text, HEAVY_SCRIPTS+ scripts, under HEAVY_TEXT chars)
+# with not one long paragraph: menus and footers around an app that never rendered.
+HEAVY_RATIO = 30
+HEAVY_SCRIPTS = 20
+HEAVY_TEXT = 6000
 FRAME_SCRIPTS = 4
+# Another: a deeper address whose own words (the last path part, PATH_WORD+ letters each, compared on their first
+# PATH_WORD_PREFIX letters, accents ignored) show neither in the address the server landed on or names as canonical
+# (when that is another path), nor anywhere on a page written in Latin letters (LATIN_SHARE of its first letters):
+# a dead address answered by some other page. A Latin slug on a page in another script is a transliteration: skipped.
+PATH_WORD = 4
+PATH_WORD_PREFIX = 5
+LATIN_SHARE = 0.5
+# Another: a search address whose term the page echoes only once, with no number within RESULT_COUNT_GAP characters
+# of it and no "nothing found" line: the results were left to scripts (work half: 13 real pages lost, 0 wrong).
+RESULT_COUNT_GAP = 40
+# A query value made of words (the term on a search path whose key is not in _SEARCH_KEYS: /search?phrase=laptop).
+_QUERY_WORDS = re.compile(r"[^\W\d_][\w -]*")
+# An empty-shell verdict on a status-200 page with some text (under SURE_EMPTY_TEXT) that still shows an image or a
+# link is not sure on that alone: a short real page (a splash, a logo and "enter") looks the same.
+_WAY_ON = re.compile(r"<(?:img|a[\t\n\r\f ][^>]*href)\b", re.I)
 
 # The page is read with a few regular expressions, not an HTML parser: same text, about 5 times faster, and the same
 # result on every Python version (the standard library parser changed its rules for <script> and friends in 2025).
@@ -156,6 +193,9 @@ _BAD_CHAR = re.compile("[\x00-\x08\x0b\x0e-\x1f\ufffd]")
 # Sign-in pages by path segment (users/sign_in and account(s)/login end in one of these too).
 _LOGIN_PATH = re.compile(r"(?:^|/)(?:log-?in|sign-?in|sign_in|logon|auth|authenticate|sso|oauth2?|authorize|uyegirisi)"
                          r"(?:\.[a-z0-9]+)?(?:/|$)")
+# Sign-in words in a page title (for an "ok" page reached at a deeper address, _ok_doubt).
+_LOGIN_TITLE = re.compile(r"\b(?:log ?in|sign ?in|anmelden|connexion|iniciar sesi|accedi|accesso|prisijungti|zaloguj|"
+                          r"bejelentkez|войти|вход)|ログイン", re.I)
 # Sign-in services on a host of their own.
 _LOGIN_HOST = re.compile(r"^(?:login|auth|sso|accounts)\.")
 # Consent and cookie walls on a host of their own.
@@ -167,10 +207,18 @@ _ERROR_PATH = re.compile(r"(?:^|/)(?:404|500|errors?|error[-_]?page|page_error|n
                          r"pagenotfound)(?:\.[a-z0-9]+)?(?:/|$)")
 # A home page: "/", "/index.*", or a single language segment (/en/, /de-de/, /pt_br), with or without its index.
 _HOME_PATH = re.compile(r"^/(?:[a-z]{2}(?:[-_][a-z]{2,4})?(?:/|$))?(?:index\.[a-z0-9]+)?$")
+# A paragraph (its inner markup, bounded so an unclosed <p> costs little) and any tag inside it, for _shows_content.
+_PARAGRAPH = re.compile(r"<p\b[^>]*>(.{0,4000}?)</p>", re.S | re.I)
+_TAG = re.compile(r"<[^>]*>")
 # Google's hosts, where /sorry/ is the "unusual traffic" captcha.
 _GOOGLE_HOST = re.compile(r"(?:^|\.)google(?:\.[a-z]{2,3}){1,2}$")
 # Query keys that carry what the visitor searched for.
 _SEARCH_KEYS = ("q", "query", "search", "s", "k", "keyword", "keywords", "term", "text", "w")
+# A file extension at the end of a path part (.html, .php...), and the letters of a text: all, and the Latin ones.
+_PATH_EXT = re.compile(r"\.[a-z0-9]{1,5}$")
+_ANY_LETTER = re.compile(r"[^\W\d_]")
+# U+00C0-U+024F (Latin-1 Supplement to Latin Extended-B) on purpose, written as escapes; it also takes × and ÷, as before.
+_LATIN_LETTER = re.compile(r"[A-Za-zÀ-ɏ]")
 # A search results path, by segment.
 _SEARCH_PATH = re.compile(r"(?:^|/)(?:search|s|find|results?|suche|recherche|buscar?|cerca|ricerca|zoeken|szukaj|"
                           r"cautare)(?:\.[a-z0-9]+)?(?:/|$)")
@@ -205,17 +253,25 @@ _PACKED_START = (b"\x1f\x8b", b"\x78\x01", b"\x78\x5e", b"\x78\x9c", b"\x78\xda"
 _PACKED_HEADER = re.compile(r"(?:^|[\s,])(?:x-)?(?:gzip|br|zstd|deflate|compress)(?:$|[\s,;])", re.I)
 # How sure a verdict is, from the strongest signal of the winning category. High: the service or the protocol said it
 # (a vendor named, a response header, status 429, a redirect to a block address, an empty body). Medium: a phrase rule
-# or a redirect to a wall, error or home page. Low: a guess from the page's shape. Ids not listed here are signature
-# rules: high with a vendor or when read from a header, else medium.
+# or a redirect to a wall or error page. Low: a guess from the page's shape, or a redirect to the home page. Ids not
+# listed here are signature rules: high with a vendor or when read from a header, else medium. Two different signals
+# agreeing make a medium verdict high (see _finish). Levels measured on the labelled pages (bench v4, work half).
 _SIGNAL_CONFIDENCE = {
     "http-429": "high",
     "redirect-block": "high",
+    "access-denied": "high",  # 147 pages, never wrong
+    "not-found-title": "high",  # the page's own "not found" words: never wrong on 270 pages
+    "not-found-title-long": "high",
+    "not-found-heading": "high",
+    "error-404-heading": "high",
+    "not-found-short": "high",
+    "not-found-text": "high",
     "password-form": "medium",
     "redirect-login": "medium",
     "redirect-consent": "medium",
     "redirect-error": "medium",
-    "redirect-home": "medium",
-    "too-little-text": "low",  # high when "the response is empty"
+    "redirect-home": "low",  # an invented address sent home: most often the site's real home page
+    "too-little-text": "low",  # high when "the response is empty" or under SURE_EMPTY_TEXT chars
     "main-empty": "low",
     "frame-only": "low",
     "not-rendered": "low",
@@ -1239,13 +1295,109 @@ def _retry_after(sent: dict) -> Optional[float]:
     return float(max(0, round((when - datetime.now(timezone.utc)).total_seconds())))
 
 
-def _signal_confidence(sig: Signal) -> str:
-    """How sure one signal is, by the rules beside _SIGNAL_CONFIDENCE."""
-    if sig.vendor or sig.detail.startswith('header: "'):
+def _signal_confidence(sig: Signal, tlen: int = 0, signals: tuple = ()) -> str:
+    """How sure one signal is, by the rules beside _SIGNAL_CONFIDENCE (tlen: the page's text; signals: all of them)."""
+    if sig.detail.startswith('header: "'):
         return "high"
-    if sig.id == "too-little-text" and sig.detail == "the response is empty":
+    if sig.vendor:
+        if tlen >= VENDOR_PAGE_TEXT and sig.detail.startswith('html: "') and not any(
+                x.vendor == sig.vendor and x is not sig for x in signals):
+            return "medium"
+        return "high"
+    if sig.id == "too-little-text" and (sig.detail == "the response is empty" or tlen < SURE_EMPTY_TEXT):
         return "high"
     return _SIGNAL_CONFIDENCE.get(sig.id, "medium")
+
+
+def _shows_content(raw: str, need: int = SURE_PARAGRAPHS) -> bool:
+    """True when the markup holds `need` paragraphs of SURE_PARAGRAPH_TEXT+ visible characters each."""
+    found = 0
+    for m in _PARAGRAPH.finditer(raw):
+        body = m.group(1)
+        if len(body) >= SURE_PARAGRAPH_TEXT and len(_TAG.sub("", body).strip()) >= SURE_PARAGRAPH_TEXT:
+            found += 1
+            if found >= need:
+                return True
+    return False
+
+
+def _fold(text: str) -> str:
+    """Lowercase text with accents dropped (and every letter outside plain a-z with them): "Összes" -> "osszes"."""
+    return unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode("ascii").lower()
+
+
+def _path_words(path: str) -> tuple:
+    """The words of an address's last path part (file extension off), PATH_WORD+ letters each, cut to their first
+    PATH_WORD_PREFIX letters: "/shop/blue-cotton-shirt.html" -> ("cotto", "shirt")."""
+    last = next((s for s in reversed(unquote(path).split("/")) if s), "")
+    return tuple(w[:PATH_WORD_PREFIX] for w in re.findall(r"[a-z]+", _PATH_EXT.sub("", _fold(last)))
+                 if len(w) >= PATH_WORD)
+
+
+def _words_missing(words: tuple, result: PageResult, reader: "_Page") -> bool:
+    """True when none of an address's words shows in the title or the visible text of a page written in Latin letters
+    (the text read so far is searched first: the whole text is read only when no word is there yet)."""
+    if any(w in _fold(result.title + " " + reader._text) for w in words):
+        return False
+    text = reader.text
+    sample = result.title + text[:3000]
+    letters = len(_ANY_LETTER.findall(sample))
+    if not letters or len(_LATIN_LETTER.findall(sample)) < LATIN_SHARE * letters:
+        return False
+    return not any(w in _fold(text) for w in words)
+
+
+def _shows_results(term: str, title: str, text: str) -> bool:
+    """True when a search page answered its term (lowercase title and text): the term shows more than once (the echo
+    in the search box line plus a result), a number stands beside it ("63 results for"), or it says nothing matched;
+    one lone echo is a page whose results are drawn later by its scripts."""
+    first = text.find(term)
+    if text.find(term, first + len(term)) >= 0 or _NO_RESULTS.search(text):
+        return True
+    near = r"\d[^.!?\n]{0,%d}%s|%s[^.!?\n]{0,%d}\d" % (RESULT_COUNT_GAP, re.escape(term), re.escape(term), RESULT_COUNT_GAP)
+    return re.search(near, title) is not None or re.search(near, text) is not None
+
+
+def _ok_doubt(result: PageResult, reader: "_Page", raw: str, url, final_url) -> bool:
+    """True when a sure-looking "ok" page may not be the page asked for: a search whose term the page never shows, a
+    deeper address answered by the front page (canonical to the root), by a login form or by a page that never shows
+    the address's own words (PATH_WORD), or a heavy page with menus
+    and no paragraph (HEAVY_RATIO, or SHELL_MARKUP on a page under SHELL_TEXT characters)."""
+    was = _parts(str(url)) if url else None
+    at = _parts(urljoin(str(url or ""), str(final_url))) if final_url and final_url != url else was
+    asked = was or at
+    if asked is not None:
+        terms = [v.strip().lower() for p in (was, at) if p for k, v in p[2] if k.lower() in _SEARCH_KEYS and v.strip()]
+        if not terms and _SEARCH_PATH.search(asked[1]):
+            terms = [v.strip().lower() for k, v in asked[2] if _QUERY_WORDS.fullmatch(v.strip())]  # /search?phrase=...
+        if terms:
+            text = reader.text.lower()
+            if terms[0] not in text or not _shows_results(terms[0], result.title.lower(), text):
+                return True
+        if not _HOME_PATH.match(asked[1]):
+            canonical = _parts(result.canonical_url) if result.canonical_url else None
+            if canonical is not None and _HOME_PATH.match(canonical[1]) and canonical[0] == asked[0]:
+                return True
+            # (the words first: counting password fields reads the whole page)
+            if (_LOGIN_PATH.search((at or asked)[1]) or _LOGIN_TITLE.search(result.title)) and reader.password_inputs:
+                return True
+            words = _path_words(asked[4]) if not asked[3] else ()  # (a query: the search test above has its say)
+            if words:
+                same = (asked[0], asked[1].rstrip("/"))
+                elsewhere = [_fold(unquote(p[0] + p[4])) for p in (at, canonical)
+                             if p is not None and (p[0], p[1].rstrip("/")) != same]
+                if elsewhere and not any(w in e for e in elsewhere for w in words):
+                    return True  # landed on (or names as canonical) another path with none of the asked words
+                if _words_missing(words, result, reader):
+                    return True
+    # Cheapest test first: the text read so far is a lower bound (exact below the reading cap, which is above HEAVY_TEXT).
+    least = result._length_at_least()
+    if least < SHELL_TEXT and len(raw) >= SHELL_MARKUP and reader.scripts >= FRAME_SCRIPTS and not _shows_content(raw, 1):
+        return True  # SHELL_MARKUP: a short page under heavy markup (never "high" today: kept for any later promotion)
+    if least >= HEAVY_TEXT or len(raw) <= HEAVY_RATIO * least or reader.scripts < HEAVY_SCRIPTS:
+        return False
+    tlen = result.text_length
+    return tlen < HEAVY_TEXT and len(raw) > HEAVY_RATIO * tlen and not _shows_content(raw, 1)
 
 
 def _finish(result: PageResult, status: Optional[int], sent: dict, packed: bool, kind: str,
@@ -1266,15 +1418,29 @@ def _finish(result: PageResult, status: Optional[int], sent: dict, packed: bool,
             result.action = "backoff" if result.retry_after is not None else "retry"
         else:
             result.action = "drop"  # 404, 410 and any other client error
-        result.confidence = "high"
+        # A server error over a whole page of text may be a real page sent with the wrong status.
+        long_5xx = (status or 0) >= 500 and result._length_at_least() > DEFAULT_MAX_TEXT
+        result.confidence = "medium" if long_5xx else "high"
         return result
     result.action = _VERDICT_ACTION[verdict]
     if verdict == "ok":
-        # No block rule looks at a page this long. (A whole document is set to high by check_page.)
-        result.confidence = "high" if result._length_at_least() > DEFAULT_MAX_TEXT else "medium"
+        # No block rule looks at a page this long; with no title it may be another page (the home page) instead.
+        # (A whole document is set to high by check_page, a shorter page with real paragraphs too.)
+        sure = result._length_at_least() > DEFAULT_MAX_TEXT and result.title
+        result.confidence = "high" if sure else "medium"
         return result
-    levels = [_signal_confidence(x) for x in result.signals if x.category == verdict]
-    result.confidence = max(levels, key=_CONFIDENCE_RANK.__getitem__)
+    tlen, signals = result._length_at_least(), tuple(result.signals)
+    levels = {x.id: _signal_confidence(x, tlen, signals) for x in signals}
+    top = max((levels[x.id] for x in signals if x.category == verdict), key=_CONFIDENCE_RANK.__getitem__)
+    if top == "medium":
+        # Two different signals agreeing: a partner of medium or more, or (except for a lone vendor marker) a low one
+        # of the same category; a low guess of another category is no partner (a login box on a short page).
+        vendor = any(x.vendor and levels[x.id] == "medium" for x in signals if x.category == verdict)
+        agree = {x.id for x in signals
+                 if levels[x.id] != "low" or (x.category == verdict and not vendor)}
+        if len(agree) >= 2:
+            top = "high"
+    result.confidence = top
     return result
 
 
@@ -1515,7 +1681,18 @@ def check_page(
         if has_refresh:
             refresh = _meta_refresh(head, page)
     if reader._pos is None:
-        return _finish(result, status, sent, packed, kind, (canonical, refresh, reader.scripts))
-    result = _finish(result, status, sent, packed, kind, (canonical, refresh, 0))
+        result = _finish(result, status, sent, packed, kind, (canonical, refresh, reader.scripts))
+    else:
+        result = _finish(result, status, sent, packed, kind, (canonical, refresh, 0))
+    if result.confidence == "medium" and result.verdict == "ok" and tlen >= SURE_TEXT and title and _shows_content(raw):
+        result.confidence = "high"  # shorter than DEFAULT_MAX_TEXT, but its paragraphs are real content
+    if result.confidence == "high" and result.verdict == "ok" and _ok_doubt(result, reader, raw, url, final_url):
+        result.confidence = "medium"
+    elif (result.verdict == "empty_shell" and result.confidence == "high" and 0 < tlen < SURE_EMPTY_TEXT
+          and (status is None or status < 400) and all(x.id == "too-little-text" for x in result.signals)
+          and _WAY_ON.search(raw)):
+        result.confidence = "low"  # too little text alone, on a page that still shows an image or a link (_WAY_ON)
+    if reader._pos is None:
+        return result
     result._count_scripts = lambda: reader.scripts  # the first pass stopped early: counted when script_count is read
     return result

@@ -1,5 +1,5 @@
 """falseok: catch the 200 OK that isn't."""
-__version__ = "0.3.0"
+__version__ = "0.4.0"
 
 from .batch import check_pages  # noqa: E402
 from .data import DataReport, check_rows, compare, load_rows  # noqa: E402

@@ -1,4 +1,5 @@
 import json
+import re
 import subprocess
 import sys
 import unittest
@@ -957,7 +958,11 @@ class NextStepTests(unittest.TestCase):
                  408: "retry", 425: "retry", 500: "retry", 503: "retry"}
         for status, action in cases.items():
             with self.subTest(status):
-                self.assertEqual(self.step(self.page, status=status), ("http_error", action, "high"))
+                # A server error over a whole page of text may be a real page with the wrong status: medium.
+                sure = "medium" if status >= 500 else "high"
+                self.assertEqual(self.step(self.page, status=status), ("http_error", action, sure))
+        short = "<html><title>Unavailable</title><body><h1>Service unavailable</h1></body></html>"
+        self.assertEqual(check_page(short, status=503).confidence, "high")
         r = check_page(self.page, status=503, headers={"Retry-After": "30"})
         self.assertEqual((r.action, r.retry_after), ("backoff", 30.0))
 
@@ -975,13 +980,105 @@ class NextStepTests(unittest.TestCase):
         self.assertEqual(verdict("block_datadome.html").confidence, "high")  # vendor named
         headed = check_page(self.page, headers={"cf-mitigated": "challenge"})
         self.assertEqual((headed.verdict, headed.confidence), ("challenge", "high"))
-        self.assertEqual(verdict("block_security_check.html").confidence, "medium")  # a title rule, no vendor
+        # a title rule with no vendor, agreeing with an empty page: two signals, high
+        self.assertEqual(verdict("block_security_check.html").confidence, "high")
+        self.assertEqual(verdict("block_access_denied.html").confidence, "high")  # never wrong on 147 pages
         self.assertEqual(check_page(self.page, url="https://x.ro/item/1", final_url="/login").confidence, "medium")
+        # an invented address sent home is most often the real home page
+        self.assertEqual(check_page(self.page, url="https://x.ro/item/1", final_url="/").confidence, "low")
         self.assertEqual(self.step(""), ("empty_shell", "render_js", "high"))  # the response is empty
-        self.assertEqual(verdict("shell_js_app.html").confidence, "low")
+        self.assertEqual(verdict("shell_js_app.html").confidence, "high")  # under SURE_EMPTY_TEXT characters
         self.assertEqual(verdict("shell_skeleton.html").confidence, "low")
         self.assertEqual(verdict("ok_short_contact.html").confidence, "medium")
         self.assertEqual(self.step(b"%PDF-1.7\n" + self.junk), ("ok", "keep", "high"))
+
+    def test_confidence_v4(self):
+        # Under DEFAULT_MAX_TEXT an ok page is sure with real paragraphs; a long one with no title is not.
+        para = "<p>" + "Real words in a long paragraph about the product and its use. " * 3 + "</p>"
+        self.assertEqual(self.step(f"<html><title>Shop</title><body>{para * 6}</body></html>"), ("ok", "keep", "high"))
+        self.assertEqual(self.step(f"<html><title>Shop</title><body>{para * 2}</body></html>")[2], "medium")
+        untitled = re.sub(r"<title>.*?</title>", "<title></title>", self.page, flags=re.S)
+        self.assertEqual(self.step(untitled), ("ok", "keep", "medium"))
+        # A vendor's marker alone on a page that shows text: medium; on an empty page: high.
+        marker = '<script src="/_Incapsula_Resource?x=1"></script>'
+        shown = f"<html><title>News</title><body>{marker}<p>{'A short landing page that shows some text. ' * 2}</p>"
+        self.assertEqual(self.step(shown + "</body></html>"), ("challenge", "stop", "medium"))
+        self.assertEqual(self.step(f"<html><title>News</title><body>{marker}</body></html>")[2], "high")
+        # Next to nothing on the page (under SURE_EMPTY_TEXT characters): sure.
+        self.assertEqual(self.step("<html><body><div>Loading</div></body></html>")[2], "high")
+
+    def test_ok_doubt(self):
+        # A sure "ok" page drops to medium when it may not be the page asked for.
+        sure = lambda html, url: check_page(html, url=url).confidence  # noqa: E731
+        self.assertEqual(sure(self.page, "https://shop.ro/item/1"), "high")
+        self.assertEqual(sure(self.page, "https://shop.ro/search?q=zzqx"), "medium")  # the term never shown
+        self.assertEqual(sure(self.page, "https://shop.ro/search?q=jug"), "high")  # the term among the results
+        rooted = self.page.replace("<head>", '<head><link rel="canonical" href="https://shop.ro/">', 1)
+        self.assertEqual(sure(rooted, "https://shop.ro/item/1"), "medium")  # a deep address answered by the front page
+        self.assertEqual(sure(rooted, "https://shop.ro/"), "high")
+        login = self.page.replace("</body>", '<form><input type="password" name="p"></form></body>')
+        self.assertEqual(sure(login, "https://shop.ro/account/login"), "medium")
+        self.assertEqual(sure(login, "https://shop.ro/item/1"), "high")
+        # Heavy markup, many scripts, menus and no paragraph: an app that never rendered behind its menus.
+        menu = "".join(f'<li><a href="/c/{i}">Category number {i}</a></li>' for i in range(200))
+        script = '<script>var x = "' + "a" * 3000 + '";</script>'
+        heavy = f"<html><title>Shop</title><body><ul>{menu}</ul>{script * 40}</body></html>"
+        self.assertEqual(sure(heavy, "https://shop.ro/"), "medium")
+
+    def test_dead_address_words(self):
+        # A deeper address whose own words show nowhere: a dead address answered by some other page; not sure.
+        sure = lambda html, url, final=None: check_page(html, url=url, final_url=final).confidence  # noqa: E731
+        self.assertEqual(sure(self.page, "https://shop.ro/products/drip-coffee-maker-cm-100"), "high")
+        self.assertEqual(sure(self.page, "https://shop.ro/products/old-garden-hose-123"), "medium")
+        self.assertEqual(sure(self.page, "https://shop.ro/products/old-garden-hose-123.html"), "medium")
+        self.assertEqual(sure(self.page, "https://shop.ro/products/123"), "high")  # no word to look for
+        self.assertEqual(sure(self.page, "https://shop.ro/shop/garden-hose?id=5"), "high")  # a query: not this test
+        cyrillic = self.page.replace("a sturdy stainless steel body, a 1.2 litre glass jug and a keep-warm plate",
+                                     "прочный корпус из нержавеющей стали, стеклянный кувшин и подогрев")
+        self.assertEqual(sure(cyrillic, "https://shop.ro/products/sadovyi-shlang"), "high")  # a transliterated slug
+        # Redirected to another path with none of the words (the page itself may mention them): not sure.
+        hose = self.page.replace("</body>", "<p>Also see our garden hose.</p></body>")
+        self.assertEqual(sure(hose, "https://shop.ro/products/old-garden-hose-123"), "high")
+        self.assertEqual(sure(hose, "https://shop.ro/products/old-garden-hose-123", "https://shop.ro/offers/summer"),
+                         "medium")
+        self.assertEqual(sure(hose, "https://shop.ro/products/old-garden-hose-123", "https://shop.ro/p/garden-hose"),
+                         "high")
+        self.assertEqual(check_page(self.page, url="https://shop.ro/products/old-garden-hose-123").verdict, "ok")
+
+    def test_search_shows_results(self):
+        # A search page that echoes its term once and shows no result, no count and no "nothing found": not sure.
+        sure = lambda html, url: check_page(html, url=url).confidence  # noqa: E731
+        echo = self.page.replace("<body>", '<body><h2>Search results for "kettle"</h2>')
+        self.assertEqual(sure(echo, "https://shop.ro/?q=kettle"), "medium")
+        self.assertEqual(sure(echo, "https://shop.ro/search?phrase=kettle"), "medium")  # a search path, any key
+        found = echo.replace("</body>", '<a href="/p/1">Steel kettle 1.7 l</a></body>')
+        self.assertEqual(sure(found, "https://shop.ro/?q=kettle"), "high")  # a result holds the term
+        self.assertEqual(sure(echo.replace("Search results", "12 search results"), "https://shop.ro/?q=kettle"), "high")
+        self.assertEqual(sure(echo.replace("</h2>", "</h2><p>No results.</p>"), "https://shop.ro/?q=kettle"), "high")
+        self.assertEqual(check_page(echo, url="https://shop.ro/?q=kettle").verdict, "ok")
+
+    def test_short_shell_with_link(self):
+        # Too little text alone on a 200 page that still shows an image or a link: empty_shell, but not sure.
+        short = '<html><body><img src="/logo.png"><a href="/home">Enter</a></body></html>'
+        r = check_page(short, status=200)
+        self.assertEqual((r.verdict, r.confidence), ("empty_shell", "low"))
+        self.assertEqual(check_page("<html><body><div>Hi</div></body></html>", status=200).confidence, "high")
+        self.assertEqual(check_page("<html><body><img src='/x.png'></body></html>", status=200).confidence, "high")  # no text
+
+    def test_heavy_short_shell(self):
+        # Under SHELL_TEXT characters of text in SHELL_MARKUP+ of markup, a few scripts and no paragraph: only a doubt,
+        # the verdict stays ok and never sure (it flagged real pages on the untouched half).
+        from falseok.page import _Page, _ok_doubt
+        menu = "".join(f'<a href="/c/{i}">Cat {i}</a> ' for i in range(25))
+        script = '<script>var x = "' + "a" * 3000 + '";</script>'
+        shell = f"<html><title>Shop</title><body><div>{menu}</div>{script * 25}</body></html>"  # no <nav>: frame-only
+        r = check_page(shell)
+        self.assertEqual((r.verdict, r.confidence), ("ok", "medium"))
+        doubt = lambda html: _ok_doubt(check_page(html), _Page(html), html, None, None)  # noqa: E731
+        self.assertTrue(doubt(shell))
+        self.assertFalse(doubt(shell.replace(script * 25, script * 3)))  # light markup: no doubt
+        para = "<p>" + "A short story about this shop and what it sells, told in one long paragraph. " * 2 + "</p>"
+        self.assertFalse(doubt(shell.replace("</div>", "</div>" + para)))  # its content shows
 
     def test_retry_after(self):
         from email.utils import format_datetime
@@ -1028,7 +1125,8 @@ class NextStepTests(unittest.TestCase):
             Path(head).write_text("HTTP/1.1 503 Service Unavailable\r\nRetry-After: 30\r\n\r\n")
             res = run(self, "page", str(PAGES / "ok_product.html"), "--status", "503", "--headers", head)
             self.assertEqual(res.returncode, 1)
-            self.assertTrue(res.stdout.strip().endswith("-> backoff (high confidence, retry after 30 s)"), res.stdout)
+            # medium: a long page sent with a server error (see test_http_error_actions)
+            self.assertTrue(res.stdout.strip().endswith("-> backoff (medium confidence, retry after 30 s)"), res.stdout)
 
 
 class PageFactTests(unittest.TestCase):
