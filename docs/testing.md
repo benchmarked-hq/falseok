@@ -149,10 +149,33 @@ instead of 5.0. Without the address it is no better when sure (6.6 in 1,000; 0.3
 The suite now holds **2,470 tests**, each new rule with its own cases, including a deep address answered with its
 site's home page and a search that found nothing.
 
+## Round 8: around the single page (0.5)
+
+0.5 added the site memory, the API check, the report and badge, the rendered-page comparison, four rules and a
+JavaScript package. The code was frozen on 5 December at 17:41, then a new sample drawn: **4,200 pages** on 4,082
+sites in 38 languages, from 6,514 fresh pages no earlier table, test or rule had used, labelled as before. This time
+the blind re-check covered every page where the label disagreed with falseok 0.4, falseok 0.5 or the next best tool:
+341 pages, 52 labels changed.
+
+On a single page 0.5 judges as 0.4 did: 7 of the 4,199 verdicts changed, all on pages both versions flagged, and every
+row of the [benchmark](benchmark.md) is the same for both (2.0% wrong verdicts without the URL; with it, sure on 80.6%
+of pages and wrong 5 times in 3,385 when sure). The four new rules changed no count on the fresh pages. Run on the 0.4 benchmark set, 0.5.0 gives exactly the figures published for 0.4.0.
+
+- **Site memory:** thresholds chosen on half of the sites, measured once on the other half
+  ([memory](memory.md)).
+- **JavaScript package:** the same result, field by field, as the Python package on 44,244 stored results and on the
+  4,200 new pages with and without addresses: 0 differences, on Node 18 and newer. Memory files written by one are
+  read by the other. One known exception: an encoding that no stored page declares.
+- **API check:** unit-tested against the documented conventions; not benchmarked ([api](api.md)).
+- **A browser second look:** measured on 1,853 pages and not used to change verdicts ([limits](limits.md)).
+
+The suite now holds **2,745 tests** in Python and **280** in JavaScript.
+
 ## Speed (measured)
 
 | case | time |
 |---|---|
+| the 4,200 pages of the 0.5 benchmark, held in memory, with status and headers | 1.60 to 1.63 ms a page (one round at 1.98, likely other load on the machine); median 1.63, 0.4.0 in the same rounds 1.62 |
 | the 4,200 pages of the 0.4 benchmark, held in memory, with status and headers | 1.59 to 1.69 ms a page |
 | the 5,071 benchmark pages, held in memory, with status and headers | 1.91 to 1.93 ms a page (one round at 2.61, likely other load on the machine) |
 | a 5 MB page of tag soup | 1.4 s |

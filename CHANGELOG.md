@@ -1,5 +1,43 @@
 # Changelog
 
+## 0.5.0 (2026-12-05)
+
+Page verdicts are the same as in 0.4.0, apart from four new rules: on 4,199 fresh labelled pages 7 verdicts changed,
+all on pages both versions already flagged (an anti-bot page now `challenge` instead of `rate_limited` or
+`empty_shell`). Wrong verdicts, pages flagged, confidence and speed are unchanged (1.62 ms a page for 0.4.0, 1.63 for
+0.5.0). New are the tools around the single page.
+
+- Site memory: `SiteMemory`, `check_pages_with_memory()`, `falseok page --memory FILE` with `--url` or `--urls FILE`
+  (the address of each file). A deep address that shows the site's home page (`same-as-home`) or a page already seen
+  at two other paths (`same-as-other-pages`) becomes `soft_404`. On sites it had seen pages of, 2,154 deep addresses
+  each answered with the site's home page: still `ok` with `high` confidence in 242 without memory, 2 with it; 0 of
+  2,452 real deep pages flagged; made-up addresses answered with status 200 caught 273 of 326 (254 without). The
+  thresholds were chosen on one half of the sites, these numbers come from the other half. About 1 ms more a page.
+  See `docs/memory.md`.
+- JavaScript package `falseok` on npm (`js/`): zero dependencies, Node 18+, the page check, the site memory and the
+  API check, with `falseok page` and `falseok api` on the command line. The same result, field by field, as the Python
+  package on 44,244 stored results and on the 4,200 new pages with and without addresses (0 differences); memory
+  files are read and written the same way by both. One documented exception, in an encoding no stored page declares.
+  The dataset check, `report` and `badge` are Python only for now.
+- API response check: `check_api()` and `falseok api FILE`, for answers from JSON endpoints (problem details, JSON:API
+  and GraphQL `errors`, JSend `status`, `error` / `success` / `ok` / numeric `code` envelopes, an HTML page where JSON
+  was expected, cut-off or empty answers). Same verdicts and result fields as `check_page`. It follows documented
+  conventions and is unit-tested; it is not benchmarked, because no labelled set of real API answers exists. See
+  `docs/api.md`.
+- Report and badge: `falseok report results.json -o report.html` writes one self-contained HTML page that loads
+  nothing from the network; `falseok badge` writes an SVG badge and prints its README line. In Python:
+  `build_report`, `write_report`, `summary`, `badge_svg`, `badge_markdown`. Nothing is written into your data. After
+  100 pages or more on a terminal, `falseok page` prints one hint line on stderr; `FALSEOK_QUIET=1` hides it. See
+  `docs/sharing.md`.
+- `compare_rendered(html, rendered_html, ...)`: plain facts about a fetched page next to the same page after a browser
+  ran its scripts (both verdicts, both text lengths, one `outcome`). It never changes a verdict or a confidence:
+  measured on 1,853 pages, a rendered second look did not make verdicts more accurate (see `docs/limits.md`). The
+  library never opens a browser.
+- New rules `checking-browser-text`, `captcha-title`, `hosting-default-page` and `unavailable-title`, each worded as
+  on saved pages.
+- The new modules are imported only when one of their functions is first used.
+- Tests: 2,745 in Python, 280 in JavaScript.
+
 ## 0.4.0 (2026-12-05)
 
 Verdicts are the same as in 0.3.0, except one case (a search that found nothing, below). What changed is how sure

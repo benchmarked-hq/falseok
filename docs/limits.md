@@ -7,12 +7,26 @@ or another normal page, status 200, no redirect. From the page alone this cannot
 the one you asked for. Pass `url` and `final_url`: falseok then checks whether the page carries the words of the
 address, and stops calling such a page sure. It still misses some: on 1,068 real deep addresses each answered with its
 own site's home page, 0.4.0 called 12% of them (about 1 in 8) `ok` with high confidence (0.3.0: 23%). Without the
-address, measured on 4,198 labelled pages, a sure verdict was wrong 6.6 times in 1,000; with it, 1.5.
+address, measured on the 4,199 labelled pages of the 0.5 benchmark set, a sure verdict was wrong 6.3 times in 1,000;
+with it, 1.5. On sites it has already seen pages of, the [site memory](memory.md) closes most of the rest: 2 of 2,154
+such pages still got a sure `ok`, against 242 without it. On a site it has not seen, it cannot help.
 
 **Pages that need JavaScript.** falseok reads the HTML you give it; it runs no scripts. A page whose content is built
 by its scripts arrives as a menu and a footer: falseok calls it `empty_shell` with `action: render_js` when it can tell;
 a heavy page of menus with no paragraph is at most a `medium` `ok`; other cases can pass as `ok`. If your scraper already drives a browser, give falseok the
 rendered HTML.
+
+**A browser second look.** We measured whether running the page in a browser, and judging that copy too, would help on
+the pages falseok is unsure or wrong about: 1,853 of them. It did not. The best rule we found raised the confidence on
+about 11% of the unsure pages, but was wrong about 11 times in 1,000 when it did, against 1.5 in 1,000 for a normal
+`high`; wrong verdicts did not drop. A plain headless browser was itself blocked on about 12% of its visits, and
+falseok does not get around blocks. So falseok never uses a rendered page to change a verdict or a confidence.
+`compare_rendered(html, rendered_html, ...)` only reports what it sees: both verdicts and confidences, both text
+lengths, and one `outcome` (`same`, `grew_after_scripts`, `browser_blocked`, `differs`). You bring the rendered HTML
+from your own browser; the library never opens one and never fetches anything.
+
+**JSON APIs are not benchmarked.** The [API check](api.md) follows documented error conventions and is unit-tested,
+but there is no labelled set of real API answers to measure it on, so we quote no accuracy for it.
 
 **Very short real pages.** A splash page with a logo and one link, or a real page of a few lines, looks like an empty
 shell. falseok may flag it; when such a page still carries a link or an image, the verdict is `low` confidence, not

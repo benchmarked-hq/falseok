@@ -1,0 +1,171 @@
+// Types for falseok: is this "200 OK" page real content, or a block page in disguise?
+
+/** Why a page is not usable, in priority order (the first one found wins). */
+export type Category =
+  | "challenge" | "captcha" | "rate_limited" | "login_wall" | "consent_wall" | "soft_block" | "soft_404" | "empty_shell";
+
+/** Every verdict checkPage can return (the values of VERDICTS). */
+export type Verdict = "ok" | "not_html" | Category | "http_error";
+
+/** What to do with the page. */
+export type Action = "keep" | "render_js" | "backoff" | "retry" | "stop" | "drop" | "decompress";
+
+export type Confidence = "high" | "medium" | "low";
+
+/** What the response held. */
+export type ContentKind = "html" | "empty" | "data" | "document" | "binary" | "compressed";
+
+/** One piece of evidence behind a verdict. */
+export interface Signal {
+  id: string;
+  category: Category;
+  /** Where it matched and what, e.g. `title: "Just a moment..."`. */
+  detail: string;
+  /** The anti-bot vendor this signal belongs to, when known. */
+  vendor: string | null;
+}
+
+/** The verdict on one page; the same keys and values as the Python package's PageResult.to_dict(). */
+export interface PageResult {
+  verdict: Verdict;
+  reason: string;
+  vendor: string | null;
+  title: string;
+  text_length: number;
+  signals: Signal[];
+  action: Action;
+  confidence: Confidence;
+  /** Seconds to wait, from the Retry-After response header; null when absent or unreadable. */
+  retry_after: number | null;
+  content_kind: ContentKind;
+  canonical_url: string | null;
+  meta_refresh: string | null;
+  script_count: number;
+}
+
+/** One rule of signatures.json. */
+export interface SignatureRule {
+  id?: string;
+  category: Category;
+  pattern: string;
+  regex?: boolean;
+  in?: "title" | "text" | "html" | "header" | "heading";
+  /** The header name, for rules with `in: "header"`. */
+  header?: string;
+  vendor?: string;
+  max_text?: number;
+  [key: string]: unknown;
+}
+
+/** A rule list as loadSignatures returns it (compiled; pass it back as `signatures`). */
+export type Signatures = readonly SignatureRule[];
+
+export type HeaderValue = string | Uint8Array;
+
+/** Response headers: raw "Name: value" lines (what `curl -D` saves), an object, a Map or name/value pairs.
+ * For a fetch Headers, pass Object.fromEntries(headers). */
+export type HeadersInput =
+  | string
+  | Uint8Array
+  | Record<string, HeaderValue>
+  | Map<string | Uint8Array, HeaderValue>
+  | ReadonlyArray<readonly [string | Uint8Array, HeaderValue]>;
+
+export interface CheckOptions {
+  /** The HTTP status you got (100-599; anything else is ignored). */
+  status?: number | string | null;
+  headers?: HeadersInput | null;
+  /** The address you asked for. */
+  url?: string | null;
+  /** The address you ended up at after redirects; may be relative to `url`. */
+  finalUrl?: string | null;
+  /** Below this many characters of visible text a page is an empty shell (default 150). */
+  minText?: number;
+  /** Your own rules instead of the bundled ones. */
+  signatures?: Signatures | null;
+  /** Ignore these signal ids. */
+  disableIds?: string | Iterable<string> | null;
+  /** Accept these categories, e.g. "login_wall" when you scrape behind a login. Throws on an unknown name. */
+  allowCategories?: Category | Iterable<Category> | null;
+  /** The current time in epoch milliseconds, for Retry-After dates (default Date.now()). */
+  now?: number;
+}
+
+export type PageInput = string | Uint8Array;
+
+/** The verdict on one page: a string, or the raw bytes (the charset is read from the headers and the page). */
+export function checkPage(html: PageInput, options?: CheckOptions): PageResult;
+
+/** checkPage over a list; an item is the page itself or `{ html, ...options }` overriding the shared options. */
+export function checkPages(
+  pages: Iterable<PageInput | ({ html: PageInput } & CheckOptions)>,
+  options?: CheckOptions,
+): PageResult[];
+
+/** The bundled rules, or your own, with extra rules added (same id replaces) and ids left out. */
+export function loadSignatures(options?: {
+  signatures?: readonly SignatureRule[] | { signatures: readonly SignatureRule[] } | null;
+  extraSignatures?: readonly SignatureRule[] | { signatures: readonly SignatureRule[] } | null;
+  disableIds?: string | Iterable<string> | null;
+}): Signatures;
+
+export interface CheckApiOptions {
+  /** The HTTP status you got; an error status is read together with the body's own words. */
+  status?: number | string | null;
+  headers?: HeadersInput | null;
+  url?: string | null;
+  finalUrl?: string | null;
+  /** An empty answer ([], {}, {"data": []} ...) becomes empty_shell (action "retry") instead of a low-confidence "ok". */
+  emptyIsError?: boolean;
+  /** The current time in epoch milliseconds, for Retry-After dates (default Date.now()). */
+  now?: number;
+}
+
+/** The verdict on one answer from a JSON endpoint: the body as text or bytes, or JSON you already parsed. */
+export function checkApi(body: PageInput | object | unknown[] | null, options?: CheckApiOptions): PageResult;
+
+/** One remembered page: path key, home page or not, text length, 64-bit simhash, title hash. */
+export interface MemoryRecord {
+  k: string;
+  r: boolean;
+  n: number;
+  h: bigint;
+  t: number;
+}
+
+/** The memory as plain data (Python's to_dict()); `h` is a BigInt. */
+export interface MemoryData {
+  version: number;
+  per_host: number;
+  hosts: Record<string, MemoryRecord[]>;
+}
+
+/** Pages already judged "ok", per site: a deep address that shows the site's home page, or a page already seen at
+ * two other paths, becomes "soft_404". The saved file is the same as the Python package's. */
+export class SiteMemory {
+  /** perHost: how many page records to keep for each site, the oldest dropped first (default 200). */
+  constructor(perHost?: number);
+  readonly perHost: number;
+  /** How many records are kept, all sites together. */
+  readonly size: number;
+  /** checkPage with the site's memory; `learn: false` checks without remembering. */
+  checkPage(html: PageInput, options?: CheckOptions & { learn?: boolean }): PageResult;
+  toDict(): MemoryData;
+  /** The JSON text the Python package's save() writes. */
+  dumps(): string;
+  save(path: string): void;
+  static fromDict(data: MemoryData | Map<string, unknown>): SiteMemory;
+  static loads(text: string): SiteMemory;
+  static load(path: string): SiteMemory;
+}
+
+/** Check many pages so their order does not matter: every "ok" page is remembered first, then each deep page is
+ * judged against all the others. */
+export function checkPagesWithMemory(
+  items: Iterable<PageInput | ({ html: PageInput } & CheckOptions)>,
+  options?: CheckOptions & { memory?: SiteMemory },
+): PageResult[];
+
+export const VERDICTS: readonly Verdict[];
+export const version: string;
+// No `export default` here: the package is CommonJS, so `import falseok from "falseok"` already gives this module.

@@ -1,0 +1,128 @@
+# falseok for JavaScript
+
+**Your scraper didn't fail. It succeeded at saving a captcha.**
+
+`falseok` tells you when a scraped page that came back `200 OK` is really a block, a login wall or an empty shell.
+This is the JavaScript package: the page check, the site memory and the API check of the
+[Python package](https://pypi.org/project/falseok/), with the same verdicts, checked field by field on the same stored
+pages.
+
+Zero dependencies, Node 18 or newer, works with whatever fetches your pages. It recognises blocks. It never tries to
+get around them.
+
+```bash
+npm install falseok
+```
+
+## Use it
+
+CommonJS:
+
+```js
+const { checkPage } = require("falseok");
+
+async function get(url) {
+  const res = await fetch(url);
+  const html = Buffer.from(await res.arrayBuffer());
+  const r = checkPage(html, { status: res.status, headers: Object.fromEntries(res.headers), url, finalUrl: res.url });
+  if (r.verdict !== "ok") throw new Error(`${r.verdict}: ${r.reason} -> ${r.action}`);
+  return html;
+}
+```
+
+ESM:
+
+```js
+import { checkPage, checkPages } from "falseok";
+
+const r = checkPage("<html><title>Just a moment...</title></html>");
+console.log(r.verdict, r.confidence);  // challenge high
+const all = checkPages([pageA, { html: pageB, status: 404 }], { url: "https://example.com/" });
+```
+
+Pass the raw bytes when you have them (the charset is read from the headers and the page), the status code, the
+response headers, and `url` and `finalUrl`: a dead address answered with a normal page cannot be told from the page
+alone.
+
+The result has the same keys as in Python: `verdict`, `reason`, `vendor`, `title`, `text_length`, `signals`, `action`
+(`keep`, `render_js`, `backoff`, `retry`, `stop`, `drop`, `decompress`), `confidence` (`high`, `medium`, `low`),
+`retry_after`, `content_kind`, `canonical_url`, `meta_refresh`, `script_count`. Types are included.
+
+Options: `status`, `headers` (raw `Name: value` lines, an object, a `Map` or pairs; for a fetch `Headers`, pass `Object.fromEntries(headers)`), `url`, `finalUrl`,
+`minText`, `signatures` (from `loadSignatures`), `disableIds`, `allowCategories` (e.g. `["login_wall"]` when you
+scrape behind a login).
+
+### Site memory
+
+A dead deep address that answers `200` with the site's home page looks real on its own. `SiteMemory` remembers the
+pages it called "ok" per site and turns such a page into `soft_404`. Its saved file is the Python package's format.
+
+```js
+const { SiteMemory } = require("falseok");
+
+const mem = SiteMemory.load("memory.json");  // or new SiteMemory()
+const r = mem.checkPage(html, { status: 200, url: "https://shop.example.com/p/123" });
+if (r.verdict === "soft_404") console.log(r.reason);  // same-as-home (...)
+mem.save("memory.json");
+```
+
+`checkPagesWithMemory(items, { memory })` checks a batch so that the order of the pages does not matter.
+
+### JSON APIs
+
+`checkApi` reads one answer from a JSON endpoint: error envelopes, an error status, an HTML page instead of JSON, a
+cut-off or empty answer. Same verdicts and result keys as `checkPage`. It follows documented conventions and is
+unit-tested; it is not benchmarked ([docs/api.md](https://github.com/benchmarked-hq/falseok/blob/main/docs/api.md)).
+
+```js
+const { checkApi } = require("falseok");
+
+const res = await fetch("https://api.example.com/v1/items");
+const body = Buffer.from(await res.arrayBuffer());
+const r = checkApi(body, { status: res.status, headers: Object.fromEntries(res.headers) });
+if (r.verdict !== "ok") console.log(r.verdict, r.reason, r.action);  // e.g. rate_limited ... backoff
+```
+
+## Command line
+
+```bash
+npx falseok page product.html --status 200
+curl -s -D headers.txt -o page.html https://example.com/ && npx falseok page page.html --headers headers.txt --json
+```
+
+`falseok page <file|-> [--status N] [--url U] [--final-url U] [--headers FILE] [--header "Name: value"]... [--json]`,
+plus `--signatures`, `--extra-signatures`, `--disable`, `--allow`, `--urls FILE` (the address of each file) and
+`--memory FILE` (the site memory, made if missing, saved after).
+
+`falseok api <file|-> [--status N] [--headers FILE] [--url U] [--empty-is-error] [--json]` checks one JSON answer.
+
+The output and exit codes are those of the Python command: 0 when every page is ok, 1 when one is not, 2 on an error.
+
+## What is not here
+
+Only in the Python package (`pip install falseok`) for now:
+
+- the dataset check (`falseok data today.json --vs yesterday.json`: rows that silently disappeared, fields that went
+  empty);
+- the shareable HTML report (`falseok report`) and the README badge (`falseok badge`).
+
+## How well it works
+
+The same result as the Python package, field by field: 0 differences on 44,244 stored results and on the 4,200 pages
+of the 0.5 benchmark, with and without addresses, on Node 18 and newer. A site memory file written by one package is
+read by the other. One known exception: an encoding that no stored page declares.
+
+On those 4,200 fresh pages, against eleven other tools on the same bytes, falseok gave a wrong verdict on 2.0% of the
+labelled pages; the next best tool on 7.5%, the best tool built for the same job on 15.3%. It caught 481 of 483
+anti-bot blocks. Where it loses: it flagged 16 of 2,894 real pages (0.6%), where four tools flagged none. With `url`
+and `finalUrl`, it was sure (`high`) on 80.6% of pages and wrong 5 times in 3,385 when sure (1.5 in 1,000). With the
+site memory, on sites it had seen, 2 of 2,154 dead deep addresses answered with the home page still got a sure `ok`
+(242 without it). The API check is unit-tested, not benchmarked.
+
+The full table and what is new in 0.5 are in the
+[main README](https://github.com/benchmarked-hq/falseok#readme); the method is in
+[docs/benchmark.md](https://github.com/benchmarked-hq/falseok/blob/main/docs/benchmark.md).
+
+## License
+
+MIT

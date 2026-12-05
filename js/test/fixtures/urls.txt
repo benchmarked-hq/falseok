@@ -1,0 +1,3 @@
+tests/pages/ok_product.html	https://shop.example.com/
+# the same page again, at a deep address
+./tests/pages/ok_product.html	https://shop.example.com/p/gone-123

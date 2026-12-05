@@ -16,8 +16,8 @@ falseok page product.html --status 200
 falseok data today.json --vs yesterday.json
 ```
 
-Pure Python, zero dependencies, works with whatever fetches your pages. It recognises blocks. It never tries to get
-around them.
+Pure Python, zero dependencies, works with whatever fetches your pages. Also for JavaScript: `npm install falseok`,
+the same page verdicts. It recognises blocks. It never tries to get around them.
 
 ## Twelve tools, the same fresh pages
 
@@ -25,44 +25,44 @@ around them.
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/benchmarked-hq/falseok/main/assets/bench-dark.svg">
-    <img src="https://raw.githubusercontent.com/benchmarked-hq/falseok/main/assets/bench-light.svg" alt="Twelve tools on the same 4,200 fresh pages: falseok gave a wrong verdict on 2.5% of them, the next best tool on 7.5%; falseok caught 99.6% of the anti-bot blocks and 74.4% of the unusable 200 OK pages, and flagged 0.8% of the real pages" width="880">
+    <img src="https://raw.githubusercontent.com/benchmarked-hq/falseok/main/assets/bench-light.svg" alt="Twelve tools on the same 4,200 fresh pages: falseok gave a wrong verdict on 2.0% of them, the next best tool on 7.5%; falseok caught 99.6% of the anti-bot blocks and 79.2% of the unusable 200 OK pages, and flagged 0.6% of the real pages" width="880">
   </picture>
 </p>
 
-The 0.4 benchmark set: 4,200 pages on 4,094 sites in 38 languages, drawn at random from 10,714 fresh pages that no earlier table, test or rule had used. The code was frozen on 5 December at 14:48, before any tool scored any of these pages; the sample was drawn and labelled after that, by reviewers who never saw falseok's output. Two independent automatic reviewers from two vendors labelled every page and a third settled their disagreements, so a page counts when at least two gave it the same label; pages that came back `404` or `410` count as refusals without review. Pages with no majority, and pages where a label disagreed with a verdict falseok was sure about, were re-checked blind by two or three stronger automatic reviewers per page, from three vendors (three answered on most pages, two on some; with two they had to agree, otherwise the page is left out). Two earlier fresh samples were used up while this version was being tuned and are not shown. Every tool judged the same bytes, with the status code and the response headers. 4,198 pages got a label: 2,910 real, 507 anti-bot blocks, 556 other refusals, 225 empty. 328 of the 1,288 unusable pages came back without an error status; the table calls them "200 OK". A wrong verdict is an unusable page let through or a real page flagged, out of all 4,198.
+The 0.5 benchmark set: 4,200 pages on 4,082 sites in 38 languages, drawn at random from 6,514 fresh pages that no earlier table, test or rule had used. The code was frozen on 5 December at 17:41, before any tool scored any of these pages; the sample was drawn and labelled after that, by reviewers who never saw falseok's output. Two independent automatic reviewers from two vendors labelled every page and a third settled their disagreements, so a page counts when at least two gave it the same label; pages that came back `404` or `410` count as refusals without review. Then every page with no majority label, and every page where a label disagreed with a verdict of falseok 0.4, falseok 0.5 or the next best tool, was re-judged blind by stronger automatic reviewers (two had to agree; a third was asked only where they split): 341 pages, 52 labels changed. Labels were re-checked wherever any of these three tools disagreed, not only where a change would favour falseok. Every tool judged the same bytes, with the status code and the response headers. 4,199 pages got a label: 2,894 real, 483 anti-bot blocks, 611 other refusals, 211 empty. 332 of the 1,305 unusable pages came back without an error status; the table calls them "200 OK". A wrong verdict is an unusable page let through or a real page flagged, out of all 4,199.
 
 | tool | wrong verdicts | blocks caught | unusable "200 OK" caught | real pages flagged | other refusals caught | empty pages caught | ms per page |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| **falseok** | **2.5%** | **99.6%** | **74.4%** | 0.8% | **92.4%** | **82.2%** | 1.59 |
+| **falseok** | **2.0%** | **99.6%** | **79.2%** | 0.6% | **93.5%** | **87.2%** | 1.63 |
 | *Built for the same job* | | | | | | | |
-| a Rust scraper's anti-bot classifier | 15.0% | 93.9% | 39.3% | 0.1% | 12.1% | 52.0% | 1.95 |
-| the blocked-page detector of a popular Python crawler | 15.1% | 93.9% | 39.3% | 0.1% | 11.7% | 52.0% | 3.13 |
-| a new Python response classifier | 21.6% | 64.5% | 20.4% | 0.3% | 1.6% | 25.3% | 53.5 |
-| the most used anti-bot detector, JavaScript | 22.8% | 63.5% | 2.4% | **0.0%** | 0.2% | 2.7% | 2.37 |
-| a Rust challenge detector | 35.7% | 63.9% | 10.1% | 22.3% | 16.5% | 10.7% | 0.18 |
+| a Rust scraper's anti-bot classifier | 15.3% | 93.6% | 40.1% | 0.1% | 16.2% | 53.6% | 1.66 |
+| the blocked-page detector of a popular Python crawler | 15.3% | 93.6% | 40.1% | 0.1% | 16.0% | 53.6% | 3.26 |
+| a new Python response classifier | 22.4% | 63.1% | 20.8% | 0.3% | 2.3% | 25.6% | 52.0 |
+| the most used anti-bot detector, JavaScript | 23.8% | 59.8% | 4.2% | **0.0%** | 1.1% | 5.2% | 2.37 |
+| a Rust challenge detector | 38.1% | 65.8% | 15.1% | 25.8% | 16.9% | 14.2% | 0.18 |
 | *Rules inside scraping frameworks* | | | | | | | |
-| the ban rule of the most used proxy-rotation add-on | 7.5% | 96.4% | 4.0% | **0.0%** | 85.1% | 4.9% | 0.13 |
-| the blocked-request rule of a major crawling framework | 19.4% | 91.7% | 0.3% | **0.0%** | 1.1% | 0.4% | 24.4 |
-| the challenge checks of the most used Cloudflare library | 30.7% | 0.0% | 0.0% | **0.0%** | 0.0% | 0.0% | 0.01 |
+| the ban rule of the most used proxy-rotation add-on | 7.5% | 94.4% | 5.1% | **0.0%** | 84.8% | 7.6% | 0.13 |
+| the blocked-request rule of a major crawling framework | 20.3% | 91.3% | 0.6% | **0.0%** | 1.6% | 0.9% | 26.0 |
+| the challenge checks of the most used Cloudflare library | 31.1% | 0.0% | 0.0% | **0.0%** | 0.0% | 0.0% | 0.01 |
 | *One-line checks* | | | | | | | |
-| status-code check (4xx/5xx = bad) | 7.8% | 96.1% | 0.0% | **0.0%** | 85.1% | 0.0% | <0.01 |
-| page-size check (under 10 KB = bad) | 12.5% | 91.5% | 56.7% | 1.7% | 39.6% | 56.4% | <0.01 |
-| keyword search (captcha, blocked, access denied...) | 63.6% | 83.8% | 46.3% | 77.8% | 63.5% | 47.6% | 2.76 |
+| status-code check (4xx/5xx = bad) | 7.9% | 94.2% | 0.0% | **0.0%** | 84.8% | 0.0% | <0.01 |
+| page-size check (under 10 KB = bad) | 12.6% | 94.4% | 54.8% | 1.7% | 41.6% | 55.9% | <0.01 |
+| keyword search (captcha, blocked, access denied...) | 63.8% | 84.7% | 53.9% | 78.2% | 60.9% | 50.7% | 2.64 |
 
-falseok gave a wrong verdict on 2.5% of the labelled pages; the next best tool, the ban rule of the most used proxy-rotation add-on, on 7.5%: **3.0 times fewer** wrong verdicts. Bold is the best value in a column. The one-line checks are the fastest because they read almost nothing: a status code, a length. This is a new sample, so the figures differ from those of earlier tables: every fresh set brings its own mix of sites, languages and hard pages, and the comparison that holds is the one between tools measured on the same pages.
+falseok gave a wrong verdict on 2.0% of the labelled pages; the next best tool, the ban rule of the most used proxy-rotation add-on, on 7.5%; the best tool built for the same job on 15.3%: **3.7 times fewer** wrong verdicts than the next best. Bold is the best value in a column. The one-line checks are the fastest because they read almost nothing: a status code, a length. This is a new sample, so the figures differ from those of earlier tables: every fresh set brings its own mix of sites, languages and hard pages, and the comparison that holds is the one between tools measured on the same pages.
 
 Some of these tools were built for a narrower job (only Cloudflare challenges, only status codes, only anti-bot vendors); the [benchmark](https://github.com/benchmarked-hq/falseok/blob/main/docs/benchmark.md) quotes what each one claims to catch, with 95% confidence intervals.
 
-"Other refusals" are pages not found, server errors, login-only pages and the like. Most of them carry an error status, which is why a plain status check does well there (85.1%) and catches no empty page at all.
+"Other refusals" are pages not found, server errors, login-only pages and the like. Most of them carry an error status, which is why a plain status check does well there (84.8%) and catches no empty page at all.
 
-**Where falseok loses: real pages flagged.** It flagged 22 of 2,910 real pages (0.8%). Five tools flagged none. The tools with zero false alarms judge only the status code or a few known signatures, or decline to judge many pages, and they catch 0 to 13 of the 328 unusable pages that came back without an error status; falseok caught 244.
+**Where falseok loses: real pages flagged.** It flagged 16 of 2,894 real pages (0.6%). Four tools flagged none, one more flagged a single page. The tools with zero false alarms judge only the status code or a few known signatures, or decline to judge many pages, and they catch 0 to 14 of the 332 unusable pages that came back without an error status; falseok caught 263.
 
-**What it missed:** 2 of the 507 blocks.
+**What it missed:** 2 of the 483 blocks.
 
-**Speed:** about 1.5 times faster than the most used JavaScript detector, about 1.2 times faster than the Rust classifier, about 33.7 times faster than the new Python classifier. The quickest checks (the Rust challenge detector, the proxy add-on's ban rule, the Cloudflare checks, status code, page size) are faster still, because they read almost nothing or stop at the first match. Next to a download of 500 ms or more, under 2 ms is noise.
+**Speed:** about 1.5 times faster than the most used JavaScript detector, level with the Rust classifier, about 31.9 times faster than the new Python classifier. The quickest checks (the Rust challenge detector, the proxy add-on's ban rule, the Cloudflare checks, status code, page size) are faster still, because they read almost nothing or stop at the first match. Next to a download of 500 ms or more, under 2 ms is noise.
 <!-- bench:end -->
 
-The table above was measured with 0.4.0, code frozen, on pages no version was tuned on; 0.3.0 scores the same in every column. How 0.3 compared with 0.1 and 0.2 on an earlier fresh set and its made-up addresses:
+The table above was measured with 0.5.0, code frozen, on pages no version was tuned on; 0.4.0 scores the same in every column. How 0.3 compared with 0.1 and 0.2 on an earlier fresh set and its made-up addresses:
 
 <p align="center">
   <picture>
@@ -71,10 +71,58 @@ The table above was measured with 0.4.0, code frozen, on pages no version was tu
   </picture>
 </p>
 
+## New in 0.5
+
+On a single page 0.5 judges as 0.4 did. Of the 4,199 labelled pages above, 7 got a different verdict, all of them
+pages both versions already flagged (an anti-bot page now named `challenge` instead of `rate_limited` or
+`empty_shell`). Wrong verdicts, pages flagged and confidence are unchanged, and so is the speed: 1.62 ms a page for
+0.4.0, 1.63 for 0.5.0. What is new sits around the single page:
+
+- **Site memory** (`falseok page --memory FILE --urls FILE`, `SiteMemory`): a dead deep address that answers `200`
+  with the site's home page looks real on its own; after seeing other pages of the site, falseok can tell. On 2,154
+  deep addresses each answered with its own site's home page, 242 were still called `ok` with `high` confidence
+  without memory, 2 with it; 0 of 2,452 real deep pages were flagged. It helps only on sites it has seen pages of.
+  [docs/memory.md](https://github.com/benchmarked-hq/falseok/blob/main/docs/memory.md)
+- **JavaScript package** (`npm install falseok`): zero dependencies, Node 18 or newer, the page check, the site memory
+  and the API check. The same result, field by field, as the Python package on 44,244 stored results and on the
+  4,200 new pages with and without addresses (0 differences); memory files work in both.
+  [js/README.md](https://github.com/benchmarked-hq/falseok/blob/main/js/README.md)
+- **API response check** (`falseok api`, `check_api`): is this `200 OK` JSON answer the data, or an error, a block
+  page or nothing at all? It follows documented error conventions and is unit-tested; it is not benchmarked, because
+  no labelled set of real API answers exists. [docs/api.md](https://github.com/benchmarked-hq/falseok/blob/main/docs/api.md)
+- **Report and badge** (`falseok report`, `falseok badge`): one offline HTML page of your results to share, and a
+  README badge if you want one. Nothing is ever written into your data.
+  [docs/sharing.md](https://github.com/benchmarked-hq/falseok/blob/main/docs/sharing.md)
+- **Rendered-page comparison** (`compare_rendered`): facts about a fetched page next to the same page from your
+  browser. It never changes a verdict or a confidence: a browser second look did not make verdicts more accurate when
+  we measured it ([limits](https://github.com/benchmarked-hq/falseok/blob/main/docs/limits.md)).
+- Four new rules, each worded as on saved pages.
+
+**How far a sure verdict goes.** Every verdict carries a confidence: `high`, `medium` or `low`. Measured on the same
+labelled pages, this time with `url` and `final_url` passed, where a made-up address on a real site that answered
+with a normal page counts as unusable (the twelve-tool table was measured without them):
+
+| | 0.4.0 | 0.5.0 |
+|---|---:|---:|
+| pages it is sure about (`high`) | 3,382 of 4,199 (80.5%) | 3,385 of 4,199 (80.6%) |
+| wrong when sure | 5 of 3,382 (1.5 in 1,000) | 5 of 3,385 (1.5 in 1,000) |
+| &nbsp;&nbsp;says not ok, sure: wrong | 1 of 1,100 | 1 of 1,103 |
+| &nbsp;&nbsp;says ok, sure: wrong | 4 of 2,282 | 4 of 2,282 |
+| unusable "200 OK" pages called ok with `high` confidence (they slip through unnoticed) | 4 of 342 (1.2%) | 4 of 342 (1.2%) |
+| real pages flagged with `medium` or `high` confidence | 7 of 2,884 (0.2%) | 7 of 2,884 (0.2%) |
+| real pages flagged with `high` confidence | 1 of 2,884 (0.0%) | 1 of 2,884 (0.0%) |
+| unusable "200 OK" caught, without the URL | 263 of 332 (79.2%) | 263 of 332 (79.2%) |
+| unusable "200 OK" caught, with `url` and `final_url` | 289 of 342 (84.5%) | 289 of 342 (84.5%) |
+
+The two "200 OK" rows count different pages: with the URL given, made-up addresses that came back as a normal page
+join the unusable ones. With the URL, falseok gave a wrong verdict on 69 of the 4,199 pages (1.6%) and caught 481 of
+the 483 anti-bot blocks; it flagged 16 of 2,884 real pages. Run on the 0.4 benchmark set, 0.5.0 gives exactly the
+figures published for 0.4.0 there.
+
 ## New in 0.4
 
-The verdicts are the same as in 0.3. What changed is how far you can trust `high`. On the 4,198 labelled pages above,
-checked with `url` and `final_url`, 0.4 is sure on 79.7% of pages instead of 66.9%, and wrong 1.5 times in 1,000 when
+The verdicts are the same as in 0.3. What changed is how far you can trust `high`. On the 4,198 labelled pages of the
+0.4 benchmark set, checked with `url` and `final_url`, 0.4 is sure on 79.7% of pages instead of 66.9%, and wrong 1.5 times in 1,000 when
 it is sure instead of 5.0. When it says a page is not ok with high confidence, it was wrong once in 1,086.
 
 | | 0.3.0 | 0.4.0 |
@@ -91,7 +139,7 @@ it is sure instead of 5.0. When it says a page is not ok with high confidence, i
 | unusable "200 OK" caught, with `url` and `final_url` | 278 of 363 (76.6%) | 278 of 363 (76.6%) |
 
 With the URL given, a made-up address on a real site that answered with a normal page counts as unusable, so the two
-"200 OK" rows count different pages; the twelve-tool table was measured without the URL.
+"200 OK" rows count different pages.
 
 **Pass `url` and `final_url`. A dead address answered with a normal page cannot be told from the page alone.**
 On 1,068 real deep addresses each answered with its own site's home page (status 200, no redirect), 0.3.0 still called
@@ -119,12 +167,12 @@ link or an image (`low`, not `high`). One verdict changed: a search that found n
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/benchmarked-hq/falseok/main/assets/more-dark.svg">
-    <img src="https://raw.githubusercontent.com/benchmarked-hq/falseok/main/assets/more-light.svg" alt="More than a block detector: page not found 90.1% of 557 made-up addresses, empty shells 82.2%, block markers in the response headers of 4 anti-bot services, 44 languages, 1,020 of 1,020 broken dataset days caught" width="880">
+    <img src="https://raw.githubusercontent.com/benchmarked-hq/falseok/main/assets/more-light.svg" alt="More than a block detector: page not found 94.8% of 557 made-up addresses, empty shells 87.2%, block markers in the response headers of 4 anti-bot services, 44 languages, 1,020 of 1,020 broken dataset days caught" width="880">
   </picture>
 </p>
 
-- **Page not found:** 502 of 557 made-up addresses on real sites (90.1%), including 16 of the 24 that answered `200 OK` at the same address; 533 (95.7%) when you also pass `url` and `final_url`.
-- **Empty shells:** 185 of 225 pages that loaded a menu and a footer and nothing else.
+- **Page not found:** 528 of 557 made-up addresses on real sites (94.8%), including 16 of the 21 that answered `200 OK` at the same address; 546 (98.0%) when you also pass `url` and `final_url`.
+- **Empty shells:** 184 of 211 pages that loaded a menu and a footer and nothing else.
 - **Response headers:** pass them (`--headers`, or `headers=` in Python) and it reads the anti-bot service's own
   block marker and names the vendor (4 services so far).
 - **44 languages:** "page not found", "access denied" and the other wording sites write themselves, each phrase
@@ -135,8 +183,8 @@ link or an image (`low`, not `high`). One verdict changed: a search that found n
 
 Three things we learned the hard way:
 
-- **Status codes lie.** 328 of the 1,288 unusable pages in the benchmark came back without an error status. A status check calls all of them a success.
-- **Grepping for "captcha" flags 78% of real pages** (2,265 of 2,910). Anti-bot scripts, signup captchas and cookie
+- **Status codes lie.** 332 of the 1,305 unusable pages in the benchmark came back without an error status. A status check calls all of them a success.
+- **Grepping for "captcha" flags 78% of real pages** (2,264 of 2,894). Anti-bot scripts, signup captchas and cookie
   banners load on normal pages too.
 - **Block pages are short. Real pages aren't.** The block pages we measured carry 0 to ~2,000 characters of visible
   text. That one fact does most of the work, and it is also where falseok's few false alarms come from.
@@ -225,6 +273,41 @@ and returns a list of results in the same order.
 results = falseok.check_pages([{"html": body, "status": 200} for body in bodies], jobs=4)
 ```
 
+### Remember the site
+
+A dead deep address that answers `200` with the site's home page is a real page, just not the one asked for. Give
+falseok a memory file and the address of each page, and a deep page that repeats the home page, or a page already
+seen at two other paths, becomes `soft_404`:
+
+```bash
+falseok page pages/*.html --urls urls.tsv --memory site-memory.json   # urls.tsv: file<TAB>address[<TAB>final address]
+```
+
+It only helps on sites it has already seen pages of, and runs in one process. Measured numbers, the file format and
+what it cannot know: [docs/memory.md](https://github.com/benchmarked-hq/falseok/blob/main/docs/memory.md).
+
+## Check API answers
+
+```bash
+falseok api answer.json --status 200
+```
+
+Error envelopes (problem details, JSON:API and GraphQL `errors`, `success: false` and the like), an error status, an
+HTML block page where JSON was expected, a cut-off or empty answer. Same verdicts and result fields as a page. Unit-tested,
+not benchmarked: [docs/api.md](https://github.com/benchmarked-hq/falseok/blob/main/docs/api.md).
+
+## Share the results
+
+```bash
+falseok page pages/*.html --json > results.json
+falseok report results.json -o report.html   # one HTML file, loads nothing from the network
+falseok badge results.json                    # writes falseok-badge.svg and prints the README line
+```
+
+Both are separate files you choose to make; nothing is written into your data. After a run of 100 pages or more on a
+terminal, `falseok page` prints one line that points here; `FALSEOK_QUIET=1` hides it.
+[docs/sharing.md](https://github.com/benchmarked-hq/falseok/blob/main/docs/sharing.md)
+
 ## Check data
 
 ```bash
@@ -263,6 +346,12 @@ if not r.ok:
 print(r.action, r.confidence, r.retry_after)   # keep / render_js / retry / backoff / drop / decompress / stop
 print(r.content_kind, r.canonical_url, r.meta_refresh, r.script_count)   # html / document / data / compressed / binary / empty
 
+mem = falseok.SiteMemory.load("site-memory.json")   # or falseok.SiteMemory()
+r = mem.check_page(html, url=asked_url, final_url=resp.url)   # soft_404 when a deep address shows the home page
+mem.save("site-memory.json")
+
+r = falseok.check_api(resp.content, status=resp.status_code, headers=resp.headers)   # a JSON answer, same result fields
+
 report = falseok.compare(rows_today, rows_yesterday)
 for issue in report.issues:
     print(issue.kind, issue.message)
@@ -272,12 +361,14 @@ for issue in report.issues:
 
 - **A stress suite** written to break it: random bytes, 50 MB pages, unclosed tags, every rule's wording hidden in
   long real pages, Excel CSVs, JSON nested three levels down, a million rows. The first run found 107 failures. All
-  fixed, all still in the suite, which now holds 2,470 tests.
+  fixed, all still in the suite, which now holds 2,745 tests (and 280 for the JavaScript package).
 - **140,000 random inputs** from property-based testing. Nothing broke.
 - **Fresh sets of pages**, one after another, from sites it had never seen. Every set that showed misses we then
   fixed became a working set, so we don't quote it as proof (the 0.2.0 and 0.3.0 benchmark sets are among them now,
   and two more fresh samples were used up while 0.4 was tuned). The benchmark above is a random sample of 4,200 of
-  10,714 fresh pages no earlier table, test or rule had used, scored with the code frozen.
+  6,514 fresh pages no earlier table, test or rule had used, scored with the code frozen.
+- **Two languages, one answer:** the JavaScript package gives the same result, field by field, as the Python one on
+  44,244 stored results and on the 4,200 benchmark pages with and without addresses.
 - **Linux, macOS and Windows, Python 3.10 to 3.14**, on every change.
 
 The whole story, failures included: [docs/testing.md](https://github.com/benchmarked-hq/falseok/blob/main/docs/testing.md).
@@ -296,7 +387,8 @@ That's the whole contribution: [docs/contributing.md](https://github.com/benchma
 
 [Benchmark](https://github.com/benchmarked-hq/falseok/blob/main/docs/benchmark.md) · [How it works](https://github.com/benchmarked-hq/falseok/blob/main/docs/how-it-works.md) · [Verdicts](https://github.com/benchmarked-hq/falseok/blob/main/docs/verdicts.md) ·
 [Data checks](https://github.com/benchmarked-hq/falseok/blob/main/docs/data-checks.md) · [Signatures](https://github.com/benchmarked-hq/falseok/blob/main/docs/signatures.md) · [Testing](https://github.com/benchmarked-hq/falseok/blob/main/docs/testing.md) ·
-[Known limits](https://github.com/benchmarked-hq/falseok/blob/main/docs/limits.md) · [Contributing](https://github.com/benchmarked-hq/falseok/blob/main/docs/contributing.md)
+[Site memory](https://github.com/benchmarked-hq/falseok/blob/main/docs/memory.md) · [API check](https://github.com/benchmarked-hq/falseok/blob/main/docs/api.md) · [Report and badge](https://github.com/benchmarked-hq/falseok/blob/main/docs/sharing.md) ·
+[JavaScript](https://github.com/benchmarked-hq/falseok/blob/main/js/README.md) · [Known limits](https://github.com/benchmarked-hq/falseok/blob/main/docs/limits.md) · [Contributing](https://github.com/benchmarked-hq/falseok/blob/main/docs/contributing.md)
 
 ## License
 

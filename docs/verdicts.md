@@ -59,15 +59,17 @@ engines do for the canonical link; tags inside HTML comments are not read.
 ## How sure: `confidence`
 
 `high` means you can act on the verdict without a second look; `medium` and `low` mean a second look (a browser, a
-retry, a person) is worth it before you drop or keep the page. Measured with 0.4.0 on 4,198 fresh labelled pages, with
+retry, a person) is worth it before you drop or keep the page. Measured with 0.5.0 on 4,199 fresh labelled pages, with
 `url` and `final_url` passed ([benchmark](benchmark.md#how-far-a-sure-verdict-goes)):
 
 | | pages | wrong |
 |---|---:|---:|
-| `high`, any verdict | 3,347 of 4,198 (79.7%) | 5 (1.5 in 1,000) |
-| `high`, says not ok | 1,086 | 1 |
-| `high`, says `ok` | 2,261 | 4 |
-| `high`, without the URL | 3,492 | 23 (6.6 in 1,000) |
+| `high`, any verdict | 3,385 of 4,199 (80.6%) | 5 (1.5 in 1,000) |
+| `high`, says not ok | 1,103 | 1 |
+| `high`, says `ok` | 2,282 | 4 |
+| `high`, without the URL | 3,497 | 22 (6.3 in 1,000) |
+
+On the 0.4 benchmark set, an earlier fresh sample, the same version was wrong 5 times in 3,347 when sure.
 
 Without the address, a dead address answered with a normal page looks like a real page, so pass `url` and
 `final_url` when you have them ([limits](limits.md)).

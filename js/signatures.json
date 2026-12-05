@@ -1,0 +1,682 @@
+{
+  "version": 1,
+  "about": "Text and markers that show a page is a block, not content. Add yours with a pull request: one entry, one real case.",
+  "signatures": [
+    {
+      "id": "cf-just-a-moment",
+      "category": "challenge",
+      "in": "title",
+      "pattern": "Just a moment...",
+      "vendor": "Cloudflare",
+      "in_data": true,
+      "note": "interstitial while the browser check runs"
+    },
+    {
+      "id": "cf-attention",
+      "category": "challenge",
+      "in": "title",
+      "pattern": "Attention Required! | Cloudflare",
+      "vendor": "Cloudflare",
+      "in_data": true
+    },
+    {
+      "id": "cf-challenge-platform",
+      "category": "challenge",
+      "in": "html",
+      "pattern": "/cdn-cgi/challenge-platform/h/[a-z]/orchestrate",
+      "vendor": "Cloudflare",
+      "regex": true,
+      "note": "the jsd script under the same folder runs on normal pages too; only orchestrate means a challenge"
+    },
+    {
+      "id": "cf-chl-opt",
+      "category": "challenge",
+      "in": "html",
+      "pattern": "_cf_chl|cf_chl_opt",
+      "vendor": "Cloudflare",
+      "regex": true
+    },
+    {
+      "id": "cf-ray-blocked",
+      "category": "challenge",
+      "in": "text",
+      "pattern": "Sorry, you have been blocked",
+      "vendor": "Cloudflare",
+      "in_data": true
+    },
+    {
+      "id": "datadome",
+      "category": "challenge",
+      "in": "html",
+      "pattern": "captcha-delivery.com",
+      "vendor": "DataDome",
+      "max_text": 2000
+    },
+    {
+      "id": "perimeterx",
+      "category": "challenge",
+      "in": "html",
+      "pattern": "id=[\\\"']px-captcha",
+      "regex": true,
+      "vendor": "PerimeterX",
+      "max_text": 1500,
+      "note": "the vendor's settings sit on normal pages too; only the captcha box means a block"
+    },
+    {
+      "id": "px-press-hold",
+      "category": "challenge",
+      "in": "text",
+      "pattern": "Press & Hold",
+      "vendor": "PerimeterX",
+      "max_text": 2000,
+      "note": "press-and-hold human check"
+    },
+    {
+      "id": "imperva",
+      "category": "challenge",
+      "in": "html",
+      "pattern": "_Incapsula_Resource",
+      "vendor": "Imperva",
+      "max_text": 120,
+      "note": "the vendor's script: also on the real pages of sites it protects (a 166-character results page too), so only on a near-empty page"
+    },
+    {
+      "id": "imperva-challenge-resource",
+      "category": "challenge",
+      "in": "html",
+      "pattern": "_Incapsula_Resource\\?(?:SWUDNSAI|CWUDNSAI|SWCGDSAI|SWHANEDL)=",
+      "regex": true,
+      "vendor": "Imperva",
+      "max_text": 1500,
+      "note": "the check page's own script address; a protected real page loads the vendor's script under other names"
+    },
+    {
+      "id": "imperva-incident",
+      "category": "challenge",
+      "in": "html",
+      "pattern": "Incapsula incident ID",
+      "vendor": "Imperva",
+      "note": "the block page's own wording"
+    },
+    {
+      "id": "akamai-denied",
+      "category": "challenge",
+      "in": "html",
+      "pattern": "errors\\.edgesuite\\.net|Reference #\\d+\\.[0-9a-f]+|Reference:\\s*\\d+\\.[0-9a-f]{4,}\\.\\d+\\.[0-9a-f]+",
+      "regex": true,
+      "vendor": "Akamai",
+      "max_text": 1500
+    },
+    {
+      "id": "akamai-error-id",
+      "category": "challenge",
+      "in": "text",
+      "pattern": "error(?:\\s+\\d+)?\\s*(?:code|id)\\s*:?\\s*#?\\d{1,3}\\.[0-9a-f]{6,10}\\.\\d{9,11}\\.[0-9a-f]{6,12}",
+      "regex": true,
+      "vendor": "Akamai",
+      "max_text": 1500,
+      "note": "the edge's own error page (custom wording per site), with its request id printed on it"
+    },
+    {
+      "id": "f5-support-id",
+      "category": "challenge",
+      "in": "text",
+      "pattern": "your support id is:?\\s*\\d{10,}|サポートID[】:\\s]*\\d{10,}",
+      "regex": true,
+      "vendor": "F5",
+      "max_text": 2000
+    },
+    {
+      "id": "aws-waf",
+      "category": "challenge",
+      "in": "html",
+      "pattern": "awswaf|aws-waf-token",
+      "regex": true,
+      "vendor": "AWS WAF",
+      "max_text": 500
+    },
+    {
+      "id": "kasada",
+      "category": "challenge",
+      "in": "html",
+      "pattern": "/ips\\.js\\?|KPSDK",
+      "regex": true,
+      "vendor": "Kasada",
+      "max_text": 1500
+    },
+    {
+      "id": "anubis-challenge",
+      "category": "challenge",
+      "in": "html",
+      "pattern": "id=[\\\"']anubis_challenge[\\\"']|/\\.within\\.website/x/cmd/anubis",
+      "regex": true,
+      "vendor": "Anubis",
+      "max_text": 2000,
+      "note": "proof-of-work check page, in any language: its markers, not its words"
+    },
+    {
+      "id": "crowdsec-challenge",
+      "category": "challenge",
+      "in": "text",
+      "pattern": "crowdsec challenge|powered by crowdsec",
+      "regex": true,
+      "vendor": "CrowdSec",
+      "max_text": 2000
+    },
+    {
+      "id": "bunkerweb-challenge",
+      "category": "challenge",
+      "in": "text",
+      "pattern": "bunkerweb\\W+security check",
+      "regex": true,
+      "vendor": "BunkerWeb",
+      "max_text": 2000,
+      "note": "the check page's own banner; BunkerWeb's error pages only name it in the footer"
+    },
+    {
+      "id": "link11-captcha",
+      "category": "captcha",
+      "in": "text",
+      "pattern": "secured & protected by Link11",
+      "vendor": "Link11",
+      "max_text": 2000
+    },
+    {
+      "id": "enable-js-adblock",
+      "category": "challenge",
+      "in": "text",
+      "pattern": "Please enable JS and disable any ad blocker",
+      "max_text": 300,
+      "in_data": true,
+      "note": "tiny interstitial (~800 bytes) seen on several marketplaces and review sites"
+    },
+    {
+      "id": "adblock-wall-de",
+      "category": "soft_block",
+      "in": "text",
+      "pattern": "bitte deaktivieren sie .{0,180}?adblocker",
+      "regex": true,
+      "max_text": 1500,
+      "note": "German news-site wall asking to switch off blockers before the consent choice"
+    },
+    {
+      "id": "server-error-code",
+      "category": "soft_block",
+      "in": "text",
+      "pattern": "\\b(?:http\\s+)?error\\s*:?\\s*(?:500|502|503|504)\\b",
+      "regex": true,
+      "max_text": 1000,
+      "note": "a server error page sent with status 200"
+    },
+    {
+      "id": "security-check-title",
+      "category": "challenge",
+      "in": "title",
+      "pattern": "^(security check|just a second|checking your browser|one more step|please wait|client challenge$|بررسی امنیتی)",
+      "regex": true,
+      "max_text": 1500
+    },
+    {
+      "id": "checking-browser-text",
+      "category": "challenge",
+      "in": "text",
+      "pattern": "checking your browser before accessing|verifying your browser|verificăm browserul|dein browser löst gerade eine kurze automatische aufgabe",
+      "regex": true,
+      "max_text": 1500,
+      "note": "an anti-bot interstitial that says it is checking the browser, served with 200"
+    },
+    {
+      "id": "captcha-title",
+      "category": "captcha",
+      "in": "title",
+      "pattern": "\\bcaptcha\\b",
+      "regex": true,
+      "max_text": 1500,
+      "note": "a short page whose title names the captcha it shows"
+    },
+    {
+      "id": "akamai-bm-verify",
+      "category": "challenge",
+      "in": "html",
+      "pattern": "bm-verify=",
+      "vendor": "Akamai",
+      "max_text": 500,
+      "note": "meta refresh to a bot check instead of the results"
+    },
+    {
+      "id": "cf-enable-js-cookies",
+      "category": "challenge",
+      "in": "text",
+      "pattern": "Enable JavaScript and cookies to continue",
+      "vendor": "Cloudflare",
+      "max_text": 1500,
+      "in_data": true
+    },
+    {
+      "id": "pardon-interruption",
+      "category": "challenge",
+      "in": "text",
+      "pattern": "pardon our interruption",
+      "regex": true,
+      "note": "seen on a large marketplace"
+    },
+    {
+      "id": "cf-mitigated-header",
+      "category": "challenge",
+      "in": "header",
+      "header": "cf-mitigated",
+      "pattern": "challenge",
+      "vendor": "Cloudflare",
+      "note": "Cloudflare marks its own challenge responses with this header"
+    },
+    {
+      "id": "datadome-blocked-header",
+      "category": "challenge",
+      "in": "header",
+      "header": "x-dd-b",
+      "pattern": "\\d",
+      "regex": true,
+      "vendor": "DataDome",
+      "note": "sent with DataDome's block and captcha responses"
+    },
+    {
+      "id": "datadome-server-header",
+      "category": "challenge",
+      "in": "header",
+      "header": "server",
+      "pattern": "^DataDome$",
+      "regex": true,
+      "vendor": "DataDome",
+      "note": "the response came from DataDome itself, not from the site"
+    },
+    {
+      "id": "aws-waf-captcha-header",
+      "category": "captcha",
+      "in": "header",
+      "header": "x-amzn-waf-action",
+      "pattern": "captcha",
+      "vendor": "AWS WAF",
+      "note": "AWS WAF answered with its captcha"
+    },
+    {
+      "id": "aws-waf-challenge-header",
+      "category": "challenge",
+      "in": "header",
+      "header": "x-amzn-waf-action",
+      "pattern": "challenge",
+      "vendor": "AWS WAF",
+      "note": "AWS WAF answered with its silent browser challenge"
+    },
+    {
+      "id": "px-blocked-header",
+      "category": "challenge",
+      "in": "header",
+      "header": "x-px-blocked",
+      "pattern": "^1$",
+      "regex": true,
+      "vendor": "PerimeterX",
+      "note": "sent with PerimeterX block pages"
+    },
+    {
+      "id": "redirect-body",
+      "category": "empty_shell",
+      "in": "title",
+      "pattern": "^30[12378] (moved|found|redirect)",
+      "regex": true,
+      "note": "the redirect itself was saved instead of the page it points to"
+    },
+    {
+      "id": "robot-check-title",
+      "category": "captcha",
+      "in": "title",
+      "pattern": "^robot check$",
+      "in_data": true,
+      "regex": true
+    },
+    {
+      "id": "verification-title",
+      "category": "captcha",
+      "in": "title",
+      "regex": true,
+      "pattern": "^(\u9a8c\u8bc1\u4e2d\u5fc3|\u8eab\u4efd\u6838\u5b9e)",
+      "note": "\"verification centre\" / \"identity check\" pages of Chinese sites"
+    },
+    {
+      "id": "type-characters",
+      "category": "captcha",
+      "in": "text",
+      "pattern": "(type|enter) the characters you see|op[ií]šte kód z obrázku",
+      "regex": true,
+      "in_data": true,
+      "note": "image captcha; the Czech/Slovak words come from a shop's bot check served with 200"
+    },
+    {
+      "id": "browser-not-identified",
+      "category": "challenge",
+      "in": "text",
+      "pattern": "no podemos identificar tu navegador|to regain access, please make sure that cookies and javascript are enabled",
+      "regex": true,
+      "max_text": 2000,
+      "note": "bot check served with 200 instead of a job listing"
+    },
+    {
+      "id": "are-you-human",
+      "category": "captcha",
+      "in": "text",
+      "pattern": "verify (that )?you('re| are) (a )?human|are you a robot\\?|confirm (that )?you('re| are) (a )?human|prove (that )?you('re| are) (a )?human|make sure you('re| are) not a robot|make sure you('re| are) (a )?human|ich bin kein roboter|je ne suis pas un robot|no soy un robot|non sono un robot|nu sunt (un )?robot|nie jestem robotem|verifi\u00ebren dat (onze bezoekers|je|u) .{0,20}(echte mensen|een mens|geen robot)",
+      "regex": true,
+      "max_text": 4000
+    },
+    {
+      "id": "recaptcha-widget",
+      "category": "captcha",
+      "in": "html",
+      "pattern": "class=[\\\"'][^\\\"']*g-recaptcha",
+      "regex": true,
+      "max_text": 1500,
+      "note": "the script alone is on many normal pages (login, signup)"
+    },
+    {
+      "id": "hcaptcha-widget",
+      "category": "captcha",
+      "in": "html",
+      "pattern": "class=[\\\"'][^\\\"']*h-captcha|hcaptcha\\.com/1/api",
+      "regex": true,
+      "max_text": 1500
+    },
+    {
+      "id": "turnstile-widget",
+      "category": "captcha",
+      "in": "html",
+      "pattern": "cf-turnstile",
+      "vendor": "Cloudflare",
+      "max_text": 1500
+    },
+    {
+      "id": "search-engine-sorry",
+      "category": "captcha",
+      "in": "text",
+      "pattern": "unusual traffic from your computer network",
+      "in_data": true
+    },
+    {
+      "id": "human-check-text",
+      "category": "captcha",
+      "in": "text",
+      "pattern": "bots use \\S+ too|confirm (that )?this (search|request) was made by a human|select all (squares|images|pictures|tiles) (containing|with)",
+      "regex": true,
+      "max_text": 2000,
+      "note": "image-grid captcha served with 202 by a search engine"
+    },
+    {
+      "id": "too-many-requests",
+      "category": "rate_limited",
+      "in": "text",
+      "pattern": "too many requests|rate limit exceeded|you('ve| have) been rate[- ]limited|(you're|you are) (sending|making) (too many )?requests too (quickly|fast)",
+      "regex": true,
+      "max_text": 2000
+    },
+    {
+      "id": "continue-shopping",
+      "category": "soft_block",
+      "in": "text",
+      "pattern": "Click the button below to continue shopping",
+      "in_data": true,
+      "note": "large marketplace interstitial instead of the product"
+    },
+    {
+      "id": "access-denied",
+      "category": "soft_block",
+      "in": "text",
+      "pattern": "^ ?(access denied|forbidden|403 forbidden|error 403)[.!]?$|access denied\\W.{0,160}(permission|reference ?#|this server|blocked|not allowed|don't have access|error)|you don't have permission to access|you (don't|do not) have access to this page|you are not allowed to (view|access) this page|unable to give you access|request (was |has been )?blocked|403 forbidden|forbidden: 403|^forbidden\\W.{0,80}(permission|server)",
+      "regex": true,
+      "max_text": 1500,
+      "note": "the words alone are also film, book and song titles: they count only as the whole page, or with the server's wording around them"
+    },
+    {
+      "id": "automated-access",
+      "category": "soft_block",
+      "in": "text",
+      "pattern": "automated (access|queries|requests|traffic)|unusual (traffic|activity) from (your|this) (computer|network|ip|device|browser)|suspicious activity from (your|this) (computer|network|ip|device)|automatisierten zugriffen|ihre anfrage wurde blockiert|ip-bereich (vor\u00fcbergehend )?gesperrt|votre (requ\u00eate|demande) a \u00e9t\u00e9 bloqu\u00e9e|su solicitud ha sido bloqueada|ip address (is|has been) blocked|identifiée comme provenant d'un robot|access to .{1,40} has been (temporarily )?blocked|nadměrným automatizovaným přístupem",
+      "regex": true
+    },
+    {
+      "id": "browser-unsupported",
+      "category": "soft_block",
+      "in": "text",
+      "pattern": "your browser is not supported|dein browser wird nicht mehr unterstützt|update your browser|please (enable|turn on) (javascript|cookies)|JavaScript\u304c\u7121\u52b9|\u0432\u0430\u0448 \u0431\u0440\u0430\u0443\u0437\u0435\u0440 \u0443\u0441\u0442\u0430\u0440\u0435\u043b|\u0434\u043e\u0441\u0442\u0443\u043f\u043d\u043e \u043e\u0431\u043d\u043e\u0432\u043b\u0435\u043d\u0438\u0435 \u0431\u0440\u0430\u0443\u0437\u0435\u0440\u0430",
+      "regex": true,
+      "max_text": 800
+    },
+    {
+      "id": "under-maintenance",
+      "category": "soft_block",
+      "in": "text",
+      "pattern": "is currently under maintenance|緊急メンテナンスを行うため",
+      "regex": true,
+      "max_text": 3000,
+      "note": "the site is down for maintenance and serves its notice with 200"
+    },
+    {
+      "id": "php-fatal-error",
+      "category": "soft_block",
+      "in": "text",
+      "pattern": "fatal error: uncaught|must be of type \\S+, \\S+ given, called in",
+      "regex": true,
+      "max_text": 2000,
+      "note": "the server's code crashed and printed its error instead of the page"
+    },
+    {
+      "id": "something-went-wrong",
+      "category": "soft_block",
+      "in": "text",
+      "pattern": "sorry!? something went wrong|something went wrong on our end|da ist etwas schiefgelaufen|une erreur (s'est produite|est survenue)|algo (sali\u00f3|ha salido) mal|qualcosa \u00e8 andato storto|ceva nu a mers bine|technical difficult(y|ies)|something has gone wrong|algo deu errado|n'est (actuellement|momentan\u00e9ment) pas disponible|\u7db2\u7ad9\u7cfb\u7d71\u7dad\u8b77|\u0447\u0442\u043e-\u0442\u043e \u043f\u043e\u0448\u043b\u043e \u043d\u0435 \u0442\u0430\u043a",
+      "regex": true,
+      "max_text": 800,
+      "note": "error page served with 200 instead of the listing; the bare phrase is also a book title"
+    },
+    {
+      "id": "trouble-accessing",
+      "category": "soft_block",
+      "in": "text",
+      "pattern": "having trouble accessing|probleme la accesarea|Probleme beim (Zugriff|Aufrufen)|difficult\u00e9s (pour|\u00e0) acc\u00e9der|problemas (para|al) acceder|problemi (ad|nell'?) ?acced|problemas para acessar|problemen hebt met de toegang|problemy z dost\u0119pem|problem med att komma \u00e5t|eri\u015fme konusunda sorun|\u043f\u0440\u043e\u0431\u043b\u0435\u043c\u044b \u0441 \u0434\u043e\u0441\u0442\u0443\u043f\u043e\u043c|\u30a2\u30af\u30bb\u30b9\u3067\u304d\u306a\u3044\u5834\u5408|\uc561\uc138\uc2a4\ud558\ub294 \ub370 \ubb38\uc81c\uac00|\u65e0\u6cd5\u8bbf\u95ee|\u0645\u0634\u0627\u0643\u0644 \u0641\u064a \u0627\u0644\u0648\u0635\u0648\u0644|pot\u00ed\u017ee s p\u0159\u00edstupem|probl\u00e9m\u00e1ja van .{0,40}hozz\u00e1f\u00e9r\u00e9ssel|\u03c0\u03c1\u03bf\u03b2\u03bb\u03ae\u03bc\u03b1\u03c4\u03b1 \u03bc\u03b5 \u03c4\u03b7\u03bd \u03c0\u03c1\u03cc\u03c3\u03b2\u03b1\u03c3\u03b7|problemer med at tilg\u00e5|problemer med \u00e5 bruke|ongelmia .{0,40}k\u00e4yt\u00f6ss\u00e4|\u043d\u0435 \u0432\u0434\u0430\u0454\u0442\u044c\u0441\u044f \u043e\u0442\u0440\u0438\u043c\u0430\u0442\u0438 \u0434\u043e\u0441\u0442\u0443\u043f|masalah saat mengakses|g\u1eb7p v\u1ea5n \u0111\u1ec1 khi truy c\u1eadp|\u0e1e\u0e1a\u0e1b\u0e31\u0e0d\u0e2b\u0e32\u0e43\u0e19\u0e01\u0e32\u0e23\u0e40\u0e02\u0e49\u0e32\u0e16\u0e36\u0e07|\u0910\u0915\u094d\u0938\u0947\u0938 \u0915\u0930\u0928\u0947 \u092e\u0947\u0902 \u0938\u092e\u0938\u094d\u092f\u093e",
+      "regex": true,
+      "max_text": 1000,
+      "note": "search engine page that wants JavaScript; localised by the visitor's country, so several languages"
+    },
+    {
+      "id": "geo-block",
+      "category": "soft_block",
+      "in": "text",
+      "pattern": "not available in your (region|country|location|area)|(isn'?t|is not) (currently )?available (to (visitors|customers|users) )?((located|based) )?in (your|this (region|country)|europe|the eu|the european union)|unavailable in your (region|country)|access our services from a restricted jurisdiction|unable to provide services to users from restricted jurisdictions?|not intended for use in your country|δεν είναι διαθέσιμη στη χώρα σας",
+      "regex": true,
+      "note": "country block: the site refuses visitors from some regions"
+    },
+    {
+      "id": "request-blocked-long",
+      "category": "soft_block",
+      "in": "text",
+      "pattern": "your request has been blocked|ihre anfrage wurde blockiert|votre (requ\u00eate|demande) a \u00e9t\u00e9 bloqu\u00e9e|su solicitud ha sido bloqueada|la tua richiesta \u00e8 stata bloccata|cererea (dvs\\.|ta) a fost blocat\u0103|la solicitud ha sido bloqueada por los sistemas de seguridad",
+      "regex": true,
+      "max_text": 6000,
+      "note": "block pages that carry a long legal text; the phrase itself does not appear on real pages"
+    },
+    {
+      "id": "sign-in-to-continue",
+      "category": "login_wall",
+      "in": "text",
+      "pattern": "(sign|log) ?in to (continue|see|view|keep reading|access|read)|you must (be (signed|logged) in|log ?in|sign ?in) to (view|see|access|continue|read)|please (sign|log) ?in to (view|see|continue|access|read)",
+      "regex": true,
+      "max_text": 1500,
+      "note": "a sign-in drawer in a real page's menu says it too: only on a short page, like password-form"
+    },
+    {
+      "id": "login-title",
+      "category": "login_wall",
+      "in": "title",
+      "pattern": "^(sign in|log ?in|login|anmelden|دـ*خـ*وـ*ل)\\b",
+      "regex": true
+    },
+    {
+      "id": "before-you-continue",
+      "category": "consent_wall",
+      "in": "title",
+      "pattern": "before you continue",
+      "regex": true
+    },
+    {
+      "id": "privacy-gate-title",
+      "category": "consent_wall",
+      "in": "title",
+      "pattern": "Privacy Gate",
+      "max_text": 300,
+      "note": "a publisher's consent gate served instead of the article"
+    },
+    {
+      "id": "consent-host",
+      "category": "consent_wall",
+      "in": "html",
+      "pattern": "action=[\\\"']https://consent\\.(google|youtube)\\.com/save",
+      "regex": true,
+      "note": "normal results pages link to the consent host too; only its form means a wall"
+    },
+    {
+      "id": "cookie-choice",
+      "category": "consent_wall",
+      "in": "text",
+      "pattern": "(accept|reject) all( cookies)?|we (and our partners )?use cookies|este (site|servi[cç]o) (usa|utiliza) cookies|este sitio( web)? (usa|utiliza) cookies|ce site utilise des cookies|nous utilisons des cookies|diese (website|seite) verwendet cookies|wir verwenden cookies|deze website gebruikt cookies|wij gebruiken cookies|questo sito utilizza (i )?cookie",
+      "regex": true,
+      "max_text": 300,
+      "note": "only counts on short pages: real pages have cookie banners too"
+    },
+    {
+      "id": "cookie-wall-question",
+      "category": "consent_wall",
+      "in": "text",
+      "pattern": "¿sabes para qué utilizamos las cookies\\?",
+      "regex": true,
+      "max_text": 700,
+      "note": "a bank's whole page is this question; on a real page it sits in a banner beside much more text"
+    },
+    {
+      "id": "age-gate",
+      "category": "consent_wall",
+      "in": "text",
+      "pattern": "access by anyone under the age of 18 is strictly prohibited|potvrzujete, že je vám 18 nebo více let|18歳未満の方はアクセスできません|18歳未満の方のアクセスは固くお断り",
+      "regex": true,
+      "max_text": 1200,
+      "note": "adult sites: the confirm-your-age page stands in front of the content"
+    },
+    {
+      "id": "pay-or-consent",
+      "category": "consent_wall",
+      "in": "text",
+      "pattern": "wie gewohnt mit werbung und tracking",
+      "note": "German publishers' gate: accept tracking or pay, the article only behind it"
+    },
+    {
+      "id": "not-found-title",
+      "category": "soft_404",
+      "in": "title",
+      "pattern": "\\b(404|page not found|not found|không tìm thấy trang|nicht gefunden|introuvable|no encontrada|non trovata|nu a fost g\u0103sit\u0103|niet gevonden|nie znaleziono|p\u00e1gina n\u00e3o encontrada|(de )?pagina (kan (helaas )?)?niet (worden )?gevonden|strona nie (zosta\u0142a )?(od|z)naleziona|pagina c\u0103utat\u0103 nu exist\u0103|nous ne trouvons pas la page|sidan kunde inte hittas|sidan finns inte|siden finnes ikke|fant ikke siden|kan ikke finne siden|siden kunne ikke findes|blev (desv\u00e6rre )?ikke fundet|sivua ei l\u00f6ydy|sivua ei l\u00f6ytynyt|str\u00e1nka nenalezena|str\u00e1nka sa nena\u0161la|oldal (sajnos )?nem tal\u00e1lhat\u00f3|\u03b7 \u03c3\u03b5\u03bb\u03af\u03b4\u03b1 \u03b4\u03b5\u03bd \u03b2\u03c1\u03ad\u03b8\u03b7\u03ba\u03b5|sayfa bulunamad\u0131|\u0441\u0442\u0440\u0430\u043d\u0438\u0446\u0430 \u043d\u0435 \u043d\u0430\u0439\u0434\u0435\u043d\u0430|\u0441\u0442\u043e\u0440\u0456\u043d\u043a\u0430 \u043d\u0435 \u0437\u043d\u0430\u0439\u0434\u0435\u043d\u0430|\u0441\u0442\u0440\u0430\u043d\u0438\u0446\u0430\u0442\u0430 \u043d\u0435 (\u0435|\u0431\u0435\u0448\u0435) \u043d\u0430\u043c\u0435\u0440\u0435\u043d\u0430|stranic[au] koju tra\u017eite ne mo\u017ee (se )?prona\u0107i|stran ne obstaja|lapa nav atrasta|halaman (anda )?tidak ditemukan|kh\u00f4ng t\u1ed3n t\u1ea1i|\u0627\u0644\u0635\u0641\u062d\u0629 \u063a\u064a\u0631 (\u0645\u0648\u062c\u0648\u062f\u0629|\u0645\u062a\u0627\u062d\u0629)|\u0635\u0641\u062d\u0647 \u06cc\u0627\u0641\u062a \u0646\u0634\u062f|this page could not be found|pagina (richiesta )?non (\u00e8 stata )?trovata|sidan du s\u00f6kte inte hittas|\u03c3\u03b5\u03bb[\u03b9\u03af]\u03b4\u03b1 (\u03c0\u03bf\u03c5 \u03b6\u03b7\u03c4[\u03b7\u03ae]\u03c3\u03b1\u03c4\u03b5 )?\u03b4\u03b5\u03bd? \u03b2\u03c1[\u03b5\u03ad]\u03b8\u03b7\u03ba\u03b5|stran(ica|a) (koju tra\u017eite )?nije prona(\u0111|dj)ena|nie znale\u017ali\u015bmy tej strony|tidak menemukan halaman|puslapio nepavyko rasti|puslapyje nėra informacijos,? kurios jūs ieškote|die gesuchte seite nicht finden|no podemos encontrar la página|la página que (buscás|buscas) no está disponible|(can't|cannot|could not|couldn't) find the page you requested|\u05d4?\u05e2\u05de\u05d5\u05d3 (\u05e9\u05d7\u05d9\u05e4\u05e9\u05ea )?\u05dc\u05d0 \u05e0\u05de\u05e6\u05d0|\u05d4?\u05d3\u05e3 (\u05e9\u05d7\u05d9\u05e4\u05e9\u05ea )?(\u05d0\u05d9\u05e0\u05d5 \u05e7\u05d9\u05d9\u05dd|\u05dc\u05d0 \u05e0\u05de\u05e6\u05d0)|(n\u1ed9i dung )?kh\u00f4ng t\u00ecm th\u1ea5y ho\u1eb7c kh\u00f4ng t\u1ed3n t\u1ea1i)\\b|\u30da\u30fc\u30b8\u304c\u898b\u3064\u304b\u308a\u307e\u305b\u3093|\ud398\uc774\uc9c0\ub97c \ucc3e\uc744 \uc218 \uc5c6\uc2b5\ub2c8\ub2e4|\u9875\u9762\u6ca1\u6709\u627e\u5230|\u9875\u9762\u627e\u4e0d\u5230|\u627e\u4e0d\u5230\u7db2\u9801|\u627e\u4e0d\u5230\u6b64\u9801\u9762|\u0e44\u0e21\u0e48\u0e1e\u0e1a\u0e2b\u0e19\u0e49\u0e32",
+      "regex": true
+    },
+    {
+      "id": "not-found-text",
+      "category": "soft_404",
+      "in": "text",
+      "pattern": "page (you('| a)re looking for|you('| a)re trying to reach|you requested) (could not be found|cannot be found|can't be found|doesn't exist|does not exist|is not available|has been removed)|this page (doesn't|does not|no longer) exist|no longer available|the resource cannot be found|the requested (page|content|resource) (doesn't|does not) exist",
+      "regex": true,
+      "max_text": 4000
+    },
+    {
+      "id": "not-found-text-fa",
+      "category": "soft_404",
+      "in": "text",
+      "pattern": "صفحه[‌ ]?ای که (به ?دنبال|بدنبال) آن بودید (پیدا|یافت) نشد",
+      "regex": true,
+      "max_text": 4000,
+      "note": "Persian \"the page you were looking for was not found\"; apart from not-found-text so that one keeps its quick word lookup"
+    },
+    {
+      "id": "default-server-page",
+      "category": "soft_404",
+      "in": "text",
+      "pattern": "(the )?nginx (web server )?is successfully installed and working|the site is created successfully!? this is the default index\\.html|your red hat jboss enterprise application platform is running|this page is used to test the proper operation of the .{0,40}http server after it has been installed",
+      "regex": true,
+      "max_text": 2500,
+      "note": "the web server's own welcome page: the site itself is not there"
+    },
+    {
+      "id": "hosting-default-page",
+      "category": "soft_404",
+      "in": "text",
+      "pattern": "^ ?domain default page\\b|you've successfully installed tomcat|you are all set to go!? all you have to do now is upload your website files",
+      "regex": true,
+      "max_text": 2500,
+      "note": "a hosting company's or app server's placeholder for a site that was never uploaded"
+    },
+    {
+      "id": "unavailable-title",
+      "category": "soft_block",
+      "in": "title",
+      "pattern": "^(site is under construction|서비스 점검|ただいまメンテナンス中です)",
+      "regex": true,
+      "max_text": 1500,
+      "note": "the page's title says the site is closed for maintenance or not built yet"
+    },
+    {
+      "id": "parked-domain",
+      "category": "soft_404",
+      "in": "text",
+      "pattern": "ce nom de domaine ne redirige pas vers un site internet|このドメインは.{1,60}で利用しているドメインです|این دامنه (ممکن است )?برای فروش (است|باشد)|this website is under construction\\W+come back soon|o site foi desactivado|the site has been disabled",
+      "regex": true,
+      "max_text": 1000,
+      "note": "a registrar's or host's stand-in page for a domain with no site behind it"
+    },
+    {
+      "id": "not-found-short",
+      "category": "soft_404",
+      "in": "text",
+      "pattern": "\\b(page not found|page cannot be found|seite nicht gefunden|page introuvable|p\u00e1gina no encontrada|pagina non trovata|pagina nu a fost g\u0103sit\u0103|nie znaleziono strony|p\u00e1gina n\u00e3o encontrada|(de )?pagina (kan (helaas )?)?niet (worden )?gevonden|strona nie (zosta\u0142a )?(od|z)naleziona|pagina c\u0103utat\u0103 nu exist\u0103|nous ne trouvons pas la page|sidan kunde inte hittas|sidan finns inte|siden finnes ikke|fant ikke siden|kan ikke finne siden|siden kunne ikke findes|blev (desv\u00e6rre )?ikke fundet|sivua ei l\u00f6ydy|sivua ei l\u00f6ytynyt|str\u00e1nka nenalezena|str\u00e1nka sa nena\u0161la|oldal (sajnos )?nem tal\u00e1lhat\u00f3|\u03b7 \u03c3\u03b5\u03bb\u03af\u03b4\u03b1 \u03b4\u03b5\u03bd \u03b2\u03c1\u03ad\u03b8\u03b7\u03ba\u03b5|sayfa bulunamad\u0131|\u0441\u0442\u0440\u0430\u043d\u0438\u0446\u0430 \u043d\u0435 \u043d\u0430\u0439\u0434\u0435\u043d\u0430|\u0441\u0442\u043e\u0440\u0456\u043d\u043a\u0430 \u043d\u0435 \u0437\u043d\u0430\u0439\u0434\u0435\u043d\u0430|\u0441\u0442\u0440\u0430\u043d\u0438\u0446\u0430\u0442\u0430 \u043d\u0435 (\u0435|\u0431\u0435\u0448\u0435) \u043d\u0430\u043c\u0435\u0440\u0435\u043d\u0430|stranic[au] koju tra\u017eite ne mo\u017ee (se )?prona\u0107i|stran ne obstaja|lapa nav atrasta|halaman (anda )?tidak ditemukan|kh\u00f4ng t\u1ed3n t\u1ea1i|\u0627\u0644\u0635\u0641\u062d\u0629 \u063a\u064a\u0631 (\u0645\u0648\u062c\u0648\u062f\u0629|\u0645\u062a\u0627\u062d\u0629)|\u0635\u0641\u062d\u0647 \u06cc\u0627\u0641\u062a \u0646\u0634\u062f|this page could not be found|pagina (richiesta )?non (\u00e8 stata )?trovata|sidan du s\u00f6kte inte hittas|\u03c3\u03b5\u03bb[\u03b9\u03af]\u03b4\u03b1 (\u03c0\u03bf\u03c5 \u03b6\u03b7\u03c4[\u03b7\u03ae]\u03c3\u03b1\u03c4\u03b5 )?\u03b4\u03b5\u03bd? \u03b2\u03c1[\u03b5\u03ad]\u03b8\u03b7\u03ba\u03b5|stran(ica|a) (koju tra\u017eite )?nije prona(\u0111|dj)ena|nie znale\u017ali\u015bmy tej strony|tidak menemukan halaman|puslapio nepavyko rasti|puslapyje nėra informacijos,? kurios jūs ieškote|die gesuchte seite nicht finden|no podemos encontrar la página|la página que (buscás|buscas) no está disponible|(can't|cannot|could not|couldn't) find the page you requested|\u05d4?\u05e2\u05de\u05d5\u05d3 (\u05e9\u05d7\u05d9\u05e4\u05e9\u05ea )?\u05dc\u05d0 \u05e0\u05de\u05e6\u05d0|\u05d4?\u05d3\u05e3 (\u05e9\u05d7\u05d9\u05e4\u05e9\u05ea )?(\u05d0\u05d9\u05e0\u05d5 \u05e7\u05d9\u05d9\u05dd|\u05dc\u05d0 \u05e0\u05de\u05e6\u05d0)|(n\u1ed9i dung )?kh\u00f4ng t\u00ecm th\u1ea5y ho\u1eb7c kh\u00f4ng t\u1ed3n t\u1ea1i)\\b|\u30da\u30fc\u30b8\u304c\u898b\u3064\u304b\u308a\u307e\u305b\u3093|\ud398\uc774\uc9c0\ub97c \ucc3e\uc744 \uc218 \uc5c6\uc2b5\ub2c8\ub2e4|\u9875\u9762\u6ca1\u6709\u627e\u5230|\u9875\u9762\u627e\u4e0d\u5230|\u627e\u4e0d\u5230\u7db2\u9801|\u627e\u4e0d\u5230\u6b64\u9801\u9762|\u0e44\u0e21\u0e48\u0e1e\u0e1a\u0e2b\u0e19\u0e49\u0e32",
+      "regex": true,
+      "max_text": 1200,
+      "note": "a short page whose text says not found, even with no title; real pages that mention it are longer"
+    },
+    {
+      "id": "not-found-title-long",
+      "category": "soft_404",
+      "in": "title",
+      "regex": true,
+      "max_text": 30000,
+      "pattern": "^\\W*הודעת שגיאה\\s*(?:$|[|–—:·-])|^\\W*(?:[\\w' ]{0,30}\\b)?(?:error|erreur|fehler|errore|erro|eroare|b\u0142\u0105d|chyba|hata|\u043e\u0448\u0438\u0431\u043a\u0430|\u043f\u043e\u043c\u0438\u043b\u043a\u0430|\u0433\u0440\u0435\u0448\u043a\u0430|virhe|fejl|feil|fel)\\b[^|\u2013\u2014-]{0,25}?#?404\\)?\\s*(?:$|[|\u2013\u2014:\u00b7-])|^\\W*(?:(?:error|erreur|fehler|errore|erro|eroare|b\u0142\u0105d|chyba|hata|\u043e\u0448\u0438\u0431\u043a\u0430|\u043f\u043e\u043c\u0438\u043b\u043a\u0430|\u0433\u0440\u0435\u0448\u043a\u0430|virhe|fejl|feil|fel)\\W{1,3})?(?:404\\W{1,4})?(?:page not found|seite nicht gefunden|page introuvable|p\u00e1gina no encontrada|pagina non trovata|pagina nu a fost g\u0103sit\u0103|nie znaleziono strony|p\u00e1gina n\u00e3o encontrada|(de )?pagina (kan (helaas )?)?niet (worden )?gevonden|strona nie (zosta\u0142a )?(od|z)naleziona|pagina c\u0103utat\u0103 nu exist\u0103|nous ne trouvons pas la page|sidan kunde inte hittas|sidan finns inte|siden finnes ikke|fant ikke siden|kan ikke finne siden|siden kunne ikke findes|blev (desv\u00e6rre )?ikke fundet|sivua ei l\u00f6ydy|sivua ei l\u00f6ytynyt|str\u00e1nka nenalezena|str\u00e1nka sa nena\u0161la|oldal (sajnos )?nem tal\u00e1lhat\u00f3|\u03b7 \u03c3\u03b5\u03bb\u03af\u03b4\u03b1 \u03b4\u03b5\u03bd \u03b2\u03c1\u03ad\u03b8\u03b7\u03ba\u03b5|sayfa bulunamad\u0131|\u0441\u0442\u0440\u0430\u043d\u0438\u0446\u0430 \u043d\u0435 \u043d\u0430\u0439\u0434\u0435\u043d\u0430|\u0441\u0442\u043e\u0440\u0456\u043d\u043a\u0430 \u043d\u0435 \u0437\u043d\u0430\u0439\u0434\u0435\u043d\u0430|\u0441\u0442\u0440\u0430\u043d\u0438\u0446\u0430\u0442\u0430 \u043d\u0435 (\u0435|\u0431\u0435\u0448\u0435) \u043d\u0430\u043c\u0435\u0440\u0435\u043d\u0430|stranic[au] koju tra\u017eite ne mo\u017ee (se )?prona\u0107i|stran ne obstaja|lapa nav atrasta|halaman (anda )?tidak ditemukan|\u0627\u0644\u0635\u0641\u062d\u0629 \u063a\u064a\u0631 (\u0645\u0648\u062c\u0648\u062f\u0629|\u0645\u062a\u0627\u062d\u0629)|\u0635\u0641\u062d\u0647 \u06cc\u0627\u0641\u062a \u0646\u0634\u062f|this page could not be found|pagina (richiesta )?non (\u00e8 stata )?trovata|sidan du s\u00f6kte inte hittas|\u03c3\u03b5\u03bb[\u03b9\u03af]\u03b4\u03b1 (\u03c0\u03bf\u03c5 \u03b6\u03b7\u03c4[\u03b7\u03ae]\u03c3\u03b1\u03c4\u03b5 )?\u03b4\u03b5\u03bd? \u03b2\u03c1[\u03b5\u03ad]\u03b8\u03b7\u03ba\u03b5|stran(ica|a) (koju tra\u017eite )?nije prona(\u0111|dj)ena|nie znale\u017ali\u015bmy tej strony|tidak menemukan halaman|puslapio nepavyko rasti|puslapyje nėra informacijos,? kurios jūs ieškote|die gesuchte seite nicht finden|no podemos encontrar la página|la página que (buscás|buscas) no está disponible|(can't|cannot|could not|couldn't) find the page you requested|\u05d4?\u05e2\u05de\u05d5\u05d3 (\u05e9\u05d7\u05d9\u05e4\u05e9\u05ea )?\u05dc\u05d0 \u05e0\u05de\u05e6\u05d0|\u05d4?\u05d3\u05e3 (\u05e9\u05d7\u05d9\u05e4\u05e9\u05ea )?(\u05d0\u05d9\u05e0\u05d5 \u05e7\u05d9\u05d9\u05dd|\u05dc\u05d0 \u05e0\u05de\u05e6\u05d0)|(n\u1ed9i dung )?kh\u00f4ng t\u00ecm th\u1ea5y ho\u1eb7c kh\u00f4ng t\u1ed3n t\u1ea1i|\u30da\u30fc\u30b8\u304c\u898b\u3064\u304b\u308a\u307e\u305b\u3093|\ud398\uc774\uc9c0\ub97c \ucc3e\uc744 \uc218 \uc5c6\uc2b5\ub2c8\ub2e4|\u9875\u9762\u6ca1\u6709\u627e\u5230|\u9875\u9762\u627e\u4e0d\u5230|\u627e\u4e0d\u5230\u7db2\u9801|\u0e44\u0e21\u0e48\u0e1e\u0e1a\u0e2b\u0e19\u0e49\u0e32)|[|\u2013\u2014:\u00b7-]\\s*(?:page not found|seite nicht gefunden|page introuvable|p\u00e1gina no encontrada|pagina non trovata|pagina nu a fost g\u0103sit\u0103|nie znaleziono strony|p\u00e1gina n\u00e3o encontrada|(de )?pagina (kan (helaas )?)?niet (worden )?gevonden|strona nie (zosta\u0142a )?(od|z)naleziona|pagina c\u0103utat\u0103 nu exist\u0103|nous ne trouvons pas la page|sidan kunde inte hittas|sidan finns inte|siden finnes ikke|fant ikke siden|kan ikke finne siden|siden kunne ikke findes|blev (desv\u00e6rre )?ikke fundet|sivua ei l\u00f6ydy|sivua ei l\u00f6ytynyt|str\u00e1nka nenalezena|str\u00e1nka sa nena\u0161la|oldal (sajnos )?nem tal\u00e1lhat\u00f3|\u03b7 \u03c3\u03b5\u03bb\u03af\u03b4\u03b1 \u03b4\u03b5\u03bd \u03b2\u03c1\u03ad\u03b8\u03b7\u03ba\u03b5|sayfa bulunamad\u0131|\u0441\u0442\u0440\u0430\u043d\u0438\u0446\u0430 \u043d\u0435 \u043d\u0430\u0439\u0434\u0435\u043d\u0430|\u0441\u0442\u043e\u0440\u0456\u043d\u043a\u0430 \u043d\u0435 \u0437\u043d\u0430\u0439\u0434\u0435\u043d\u0430|\u0441\u0442\u0440\u0430\u043d\u0438\u0446\u0430\u0442\u0430 \u043d\u0435 (\u0435|\u0431\u0435\u0448\u0435) \u043d\u0430\u043c\u0435\u0440\u0435\u043d\u0430|stranic[au] koju tra\u017eite ne mo\u017ee (se )?prona\u0107i|stran ne obstaja|lapa nav atrasta|halaman (anda )?tidak ditemukan|\u0627\u0644\u0635\u0641\u062d\u0629 \u063a\u064a\u0631 (\u0645\u0648\u062c\u0648\u062f\u0629|\u0645\u062a\u0627\u062d\u0629)|\u0635\u0641\u062d\u0647 \u06cc\u0627\u0641\u062a \u0646\u0634\u062f|this page could not be found|pagina (richiesta )?non (\u00e8 stata )?trovata|sidan du s\u00f6kte inte hittas|\u03c3\u03b5\u03bb[\u03b9\u03af]\u03b4\u03b1 (\u03c0\u03bf\u03c5 \u03b6\u03b7\u03c4[\u03b7\u03ae]\u03c3\u03b1\u03c4\u03b5 )?\u03b4\u03b5\u03bd? \u03b2\u03c1[\u03b5\u03ad]\u03b8\u03b7\u03ba\u03b5|stran(ica|a) (koju tra\u017eite )?nije prona(\u0111|dj)ena|nie znale\u017ali\u015bmy tej strony|tidak menemukan halaman|puslapio nepavyko rasti|puslapyje nėra informacijos,? kurios jūs ieškote|die gesuchte seite nicht finden|no podemos encontrar la página|la página que (buscás|buscas) no está disponible|(can't|cannot|could not|couldn't) find the page you requested|\u05d4?\u05e2\u05de\u05d5\u05d3 (\u05e9\u05d7\u05d9\u05e4\u05e9\u05ea )?\u05dc\u05d0 \u05e0\u05de\u05e6\u05d0|\u05d4?\u05d3\u05e3 (\u05e9\u05d7\u05d9\u05e4\u05e9\u05ea )?(\u05d0\u05d9\u05e0\u05d5 \u05e7\u05d9\u05d9\u05dd|\u05dc\u05d0 \u05e0\u05de\u05e6\u05d0)|(n\u1ed9i dung )?kh\u00f4ng t\u00ecm th\u1ea5y ho\u1eb7c kh\u00f4ng t\u1ed3n t\u1ea1i|\u30da\u30fc\u30b8\u304c\u898b\u3064\u304b\u308a\u307e\u305b\u3093|\ud398\uc774\uc9c0\ub97c \ucc3e\uc744 \uc218 \uc5c6\uc2b5\ub2c8\ub2e4|\u9875\u9762\u6ca1\u6709\u627e\u5230|\u9875\u9762\u627e\u4e0d\u5230|\u627e\u4e0d\u5230\u7db2\u9801|\u0e44\u0e21\u0e48\u0e1e\u0e1a\u0e2b\u0e19\u0e49\u0e32)\\W*$|^\\W*\u062a\u0639\u0630\u0631 \u0627\u0644\u0639\u062b\u0648\u0631 \u0639\u0644\u0649 \u0627\u0644\u0635\u0641\u062d\u0629\\s*(?:$|[|\u2013\u2014:\u00b7-])",
+      "note": "a long page (menus, footer) whose title is nothing but the error: starts with it or ends with it"
+    },
+    {
+      "id": "not-found-heading",
+      "category": "soft_404",
+      "in": "heading",
+      "regex": true,
+      "max_text": 8000,
+      "pattern": "(?:\\b|(?<=404))(?:page not found|seite nicht gefunden|page introuvable|p\u00e1gina no encontrada|pagina non trovata|pagina nu a fost g\u0103sit\u0103|nie znaleziono strony|p\u00e1gina n\u00e3o encontrada|(de )?pagina (kan (helaas )?)?niet (worden )?gevonden|strona nie (zosta\u0142a )?(od|z)naleziona|pagina c\u0103utat\u0103 nu exist\u0103|nous ne trouvons pas la page|sidan kunde inte hittas|sidan finns inte|siden finnes ikke|fant ikke siden|kan ikke finne siden|siden kunne ikke findes|blev (desv\u00e6rre )?ikke fundet|sivua ei l\u00f6ydy|sivua ei l\u00f6ytynyt|str\u00e1nka nenalezena|str\u00e1nka sa nena\u0161la|oldal (sajnos )?nem tal\u00e1lhat\u00f3|\u03b7 \u03c3\u03b5\u03bb\u03af\u03b4\u03b1 \u03b4\u03b5\u03bd \u03b2\u03c1\u03ad\u03b8\u03b7\u03ba\u03b5|sayfa bulunamad\u0131|\u0441\u0442\u0440\u0430\u043d\u0438\u0446\u0430 \u043d\u0435 \u043d\u0430\u0439\u0434\u0435\u043d\u0430|\u0441\u0442\u043e\u0440\u0456\u043d\u043a\u0430 \u043d\u0435 \u0437\u043d\u0430\u0439\u0434\u0435\u043d\u0430|\u0441\u0442\u0440\u0430\u043d\u0438\u0446\u0430\u0442\u0430 \u043d\u0435 (\u0435|\u0431\u0435\u0448\u0435) \u043d\u0430\u043c\u0435\u0440\u0435\u043d\u0430|stranic[au] koju tra\u017eite ne mo\u017ee (se )?prona\u0107i|stran ne obstaja|lapa nav atrasta|halaman (anda )?tidak ditemukan|\u0627\u0644\u0635\u0641\u062d\u0629 \u063a\u064a\u0631 (\u0645\u0648\u062c\u0648\u062f\u0629|\u0645\u062a\u0627\u062d\u0629)|\u0635\u0641\u062d\u0647 \u06cc\u0627\u0641\u062a \u0646\u0634\u062f|this page could not be found|pagina (richiesta )?non (\u00e8 stata )?trovata|sidan du s\u00f6kte inte hittas|\u03c3\u03b5\u03bb[\u03b9\u03af]\u03b4\u03b1 (\u03c0\u03bf\u03c5 \u03b6\u03b7\u03c4[\u03b7\u03ae]\u03c3\u03b1\u03c4\u03b5 )?\u03b4\u03b5\u03bd? \u03b2\u03c1[\u03b5\u03ad]\u03b8\u03b7\u03ba\u03b5|stran(ica|a) (koju tra\u017eite )?nije prona(\u0111|dj)ena|nie znale\u017ali\u015bmy tej strony|tidak menemukan halaman|puslapio nepavyko rasti|puslapyje nėra informacijos,? kurios jūs ieškote|die gesuchte seite nicht finden|no podemos encontrar la página|la página que (buscás|buscas) no está disponible|(can't|cannot|could not|couldn't) find the page you requested|\u05d4?\u05e2\u05de\u05d5\u05d3 (\u05e9\u05d7\u05d9\u05e4\u05e9\u05ea )?\u05dc\u05d0 \u05e0\u05de\u05e6\u05d0|\u05d4?\u05d3\u05e3 (\u05e9\u05d7\u05d9\u05e4\u05e9\u05ea )?(\u05d0\u05d9\u05e0\u05d5 \u05e7\u05d9\u05d9\u05dd|\u05dc\u05d0 \u05e0\u05de\u05e6\u05d0)|(n\u1ed9i dung )?kh\u00f4ng t\u00ecm th\u1ea5y ho\u1eb7c kh\u00f4ng t\u1ed3n t\u1ea1i)\\b|\u30da\u30fc\u30b8\u304c\u898b\u3064\u304b\u308a\u307e\u305b\u3093|\ud398\uc774\uc9c0\ub97c \ucc3e\uc744 \uc218 \uc5c6\uc2b5\ub2c8\ub2e4|\u9875\u9762\u6ca1\u6709\u627e\u5230|\u9875\u9762\u627e\u4e0d\u5230|\u627e\u4e0d\u5230\u7db2\u9801|\u627e\u4e0d\u5230\u6b64\u9801\u9762|\u0e44\u0e21\u0e48\u0e1e\u0e1a\u0e2b\u0e19\u0e49\u0e32",
+      "note": "an <h1> or <h2> that says the page does not exist, on a page that still carries the site's menus"
+    },
+    {
+      "id": "error-404-heading",
+      "category": "soft_404",
+      "in": "heading",
+      "regex": true,
+      "pattern": "^\\W*(?:(?:http|error|erreur|fehler|errore|erro|eroare|b\u0142\u0105d|chyba|hata|\u043e\u0448\u0438\u0431\u043a\u0430|\u043f\u043e\u043c\u0438\u043b\u043a\u0430|\u0433\u0440\u0435\u0448\u043a\u0430|virhe|fejl|feil|fel)\\W{0,3})?404(?:\\W{0,3}(?:page )?not found)?\\W*$",
+      "max_text": 8000,
+      "note": "an <h1> or <h2> that is just \"404\""
+    },
+    {
+      "id": "enable-js",
+      "category": "empty_shell",
+      "in": "html",
+      "pattern": "(you need to|please) enable javascript to (run|use|view)",
+      "regex": true,
+      "max_text": 300
+    }
+  ]
+}

@@ -22,3 +22,24 @@ jobs:
           python-version: ${{ matrix.python }}
       - run: pip install . hypothesis
       - run: python -m unittest discover -s tests
+
+  js:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        node: ["18", "20", "22", "24"]
+    defaults:
+      run:
+        working-directory: js
+    steps:
+      # The stored pages are compared byte for byte with the Python results: keep their line endings on Windows too.
+      - run: git config --global core.autocrlf false
+        working-directory: .
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - run: node --test
+      - run: npm pack --dry-run

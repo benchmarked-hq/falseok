@@ -1,0 +1,37 @@
+{
+  "name": "falseok",
+  "version": "0.5.0",
+  "description": "Catch the 200 OK that isn't: tell when a scraped page is really a block, a login wall or an empty shell.",
+  "keywords": ["scraping", "web-scraping", "captcha", "block-detection", "soft-404", "data-quality", "monitoring", "crawler"],
+  "license": "MIT",
+  "author": "Benchmarked",
+  "homepage": "https://github.com/benchmarked-hq/falseok/tree/main/js#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/benchmarked-hq/falseok.git",
+    "directory": "js"
+  },
+  "bugs": {
+    "url": "https://github.com/benchmarked-hq/falseok/issues"
+  },
+  "main": "index.js",
+  "types": "index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "import": "./index.mjs",
+      "require": "./index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "bin": {
+    "falseok": "bin/falseok.js"
+  },
+  "files": ["index.js", "index.mjs", "index.d.ts", "bin/falseok.js", "lib/*.js", "lib/*.json", "signatures.json"],
+  "scripts": {
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
