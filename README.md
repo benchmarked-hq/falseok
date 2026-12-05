@@ -272,7 +272,7 @@ for issue in report.issues:
 
 - **A stress suite** written to break it: random bytes, 50 MB pages, unclosed tags, every rule's wording hidden in
   long real pages, Excel CSVs, JSON nested three levels down, a million rows. The first run found 107 failures. All
-  fixed, all still in the suite, which now holds 2,469 tests.
+  fixed, all still in the suite, which now holds 2,470 tests.
 - **140,000 random inputs** from property-based testing. Nothing broke.
 - **Fresh sets of pages**, one after another, from sites it had never seen. Every set that showed misses we then
   fixed became a working set, so we don't quote it as proof (the 0.2.0 and 0.3.0 benchmark sets are among them now,

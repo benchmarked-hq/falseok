@@ -20,6 +20,8 @@ falseok says it is.
   names (without the address: a search box filled with a term the title names); `medium` at most. An error status, a redirect away or a block signature still wins.
 - A nearly empty page (under 40 characters of text) that still carries a link or an image is `empty_shell` with `low`
   confidence, not `high`: a short real page looks the same.
+- Speed: without the address the same as 0.3.0; with `url` and `final_url` given, a page takes about 2% longer
+  (the address checks).
 - An explicit character range in one regular expression.
 - The test workflow runs with read-only permissions.
 

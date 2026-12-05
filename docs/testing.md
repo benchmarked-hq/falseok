@@ -71,7 +71,7 @@ All 107 are fixed. A few tests had pinned the old behaviour (for example "a cp12
 updated to the new one. After every fix the 530 real pages from rounds 1 and 2 were checked again: no block page was
 lost along the way.
 
-**The second run: all pass.** (1,476 tests then; 1,875 after the rules added in rounds 4 to 6; 2,469 now.) A long random hunt followed: 20,000 generated inputs for each of the 7
+**The second run: all pass.** (1,476 tests then; 1,875 after the rules added in rounds 4 to 6; 2,470 now.) A long random hunt followed: 20,000 generated inputs for each of the 7
 properties (140,000 in all, about 5 minutes). None broke.
 
 Two choices made along the way:
@@ -146,7 +146,7 @@ With `url` and `final_url`, 0.4.0 is sure on 79.7% of pages instead of 66.9%, an
 instead of 5.0. Without the address it is no better when sure (6.6 in 1,000; 0.3.0: 6.7). Details:
 [benchmark](benchmark.md).
 
-The suite now holds **2,469 tests**, each new rule with its own cases, including a deep address answered with its
+The suite now holds **2,470 tests**, each new rule with its own cases, including a deep address answered with its
 site's home page and a search that found nothing.
 
 ## Speed (measured)
