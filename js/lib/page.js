@@ -2,13 +2,15 @@
 // Page check: is this "200 OK" page real content, or a block page in disguise? (port of the Python falseok.page)
 const zlib = require("zlib");
 const { rx, escape } = require("./pyre");
-const { cpLen, cpSlice, split, strip, stripChars, isspace, isascii, unescape, splitlines } = require("./text");
+const { cpLen, cpSlice, split, strip, stripChars, rstripChars, isspace, isascii, unescape, splitlines } = require("./text");
 const { decode } = require("./decode");
 const { urlsplit, urljoin, unquote, parseQsl, hostname } = require("./url");
 
 const PRIORITY = ["challenge", "captcha", "rate_limited", "login_wall", "consent_wall", "soft_block", "soft_404", "empty_shell"];
 const VERDICTS = ["ok", "not_html", ...PRIORITY, "http_error"];
 const DEFAULT_MAX_TEXT = 3000;
+// Title rules read only the first TITLE_SCAN characters (code points) of the title; the result's title stays whole.
+const TITLE_SCAN = 10000;
 const SHELL_TEXT = 300;
 const SHELL_SCRIPTS = 20;
 const SHELL_FRAME_TEXT = 120;
@@ -50,7 +52,7 @@ const WAY_ON = rx(String.raw`<(?:img|a[\t\n\r\f ][^>]*href)\b`, "i", "");
 
 const RAW = ["script", "style", "xmp", "iframe", "noembed", "noframes", "textarea", "title"];
 const OPEN = rx(String.raw`<(?=[/!sStTiInNxX])(?:(?=[/nNtT])(?P<end>/?)(?=[nNtT])(?P<skip>${anycase("noscript|template")})(?=[\s/>])[^>]*(?:>|\Z)`
-  + String.raw`|(?=[sSxXiInNtT])(?P<raw>${anycase(String.raw`s(?:cript|tyle)|xmp|iframe|no(?:embed|frames)|t(?:extarea|itle)`)})(?=[\s/>])${attrs("a")}(?:>|\Z)|!--(?:[^-]+|-(?!-!?>))*(?:--!?>|\Z))`);
+  + String.raw`|(?=[sSxXiInNtT])(?P<raw>${anycase(String.raw`s(?:cript|tyle)|xmp|iframe|no(?:embed|frames)|t(?:extarea|itle)`)})(?=[\s/>])${attrs("a")}(?:>|\Z)|!--)`); // a comment's end is found by commentEnd: Python's !--(?:[^-]+|-(?!-!?>))*(?:--!?>|\Z) overflows V8's regex stack on MBs
 const CLOSE = {};
 for (const t of RAW) CLOSE[t] = rx(String.raw`</${anycase(t)}(?=[\s/>])[^>]*(?:>|\Z)`);
 const SVG = rx(String.raw`<${anycase("svg")}(?=[\s/>])(?:[^>]*(?<=/)>|(?=(?P<s>(?:[^<]+|<(?!/${anycase("svg")}|(?:${anycase("body|main|article|section|p|div|h1|h2|h3|ul|table|footer")})[\s/>]))*))(?P=s)(?:</${anycase("svg")}[^>]*(?:>|\Z))?)`);
@@ -191,6 +193,15 @@ function attrMap(s) {
   return out;
 }
 
+/** Where a comment whose "<!--" ends at i stops: after the first "-->" or "--!>", else at the end (same as the regex). */
+function commentEnd(s, i) {
+  for (let j = s.indexOf("--", i); j >= 0; j = s.indexOf("--", j + 1)) {
+    if (s[j + 2] === ">") return j + 3;
+    if (s[j + 2] === "!" && s[j + 3] === ">") return j + 4;
+  }
+  return s.length;
+}
+
 /** The page roughly as a browser shows it: title, visible text, a few counts (read whole). */
 class Page {
   /** Run the first pass over the whole page. */
@@ -212,7 +223,7 @@ class Page {
         break;
       }
       const start = m.index;
-      const end = start + m[0].length;
+      const end = m[0] === "<!--" ? commentEnd(raw, start + 4) : start + m[0].length;
       out.push(raw.slice(pos, start));
       pos = end;
       const g = m.groups;
@@ -810,7 +821,11 @@ function roundHalfEven(x) {
 /** Seconds from the Retry-After header; null if absent or unreadable. now: epoch ms. */
 function retryAfter(sent, now) {
   const value = strip(sent.get("retry-after") || "");
-  if (/^[0-9]+(?:\.[0-9]+)?$/.test(value)) return parseFloat(value);
+  if (/[^\x00-\x7f]/.test(value)) return null; // any non-ASCII character: not readable
+  if (/^[0-9]+(?:\.[0-9]+)?$/.test(value)) {
+    const n = parseFloat(value);
+    return Number.isFinite(n) ? n : null; // 400 digits overflow to Infinity: not readable
+  }
   const when = parseHttpDate(value);
   if (when === null) return null;
   return Math.max(0, roundHalfEven((when - now) / 1000));
@@ -890,8 +905,11 @@ function addresses(url, finalUrl) {
   const was = url ? parts(pyStr(url)) : null;
   let at = was;
   if (finalUrl && finalUrl !== url) {
-    const joined = urljoin(url ? pyStr(url) : "", pyStr(finalUrl));
-    at = parts(joined);
+    try {
+      at = parts(urljoin(url ? pyStr(url) : "", pyStr(finalUrl)));
+    } catch (e) {
+      at = null; // an unreadable final address (urljoin raises, e.g. "http://[zz]/") counts as absent
+    }
   }
   return [was, at, was || at];
 }
@@ -951,8 +969,8 @@ function okDoubt(result, reader, raw, rawLen, url, finalUrl, content) {
       if ((search(LOGIN_PATH, (at || asked)[1]) || search(LOGIN_TITLE, result.title)) && reader.passwordInputs) return true;
       const words = !asked[3] ? pathWords(asked[4]) : [];
       if (words.length) {
-        const same = asked[0] + "\u0000" + asked[1].replace(/\/+$/, "");
-        const elsewhere = [at, canonical].filter((p) => p !== null && p[0] + "\u0000" + p[1].replace(/\/+$/, "") !== same)
+        const same = asked[0] + "\u0000" + rstripChars(asked[1], "/");
+        const elsewhere = [at, canonical].filter((p) => p !== null && p[0] + "\u0000" + rstripChars(p[1], "/") !== same)
           .map((p) => fold(unquote(p[0] + p[4])));
         if (elsewhere.length && !elsewhere.some((e) => words.some((w) => e.includes(w)))) return true;
         if (wordsMissing(words, result, reader)) return true;
@@ -1066,12 +1084,32 @@ function startsWithBytes(b, prefix) {
   return prefix.every((x, i) => b[i] === x);
 }
 
+/** Refuse only what used to crash checkPage (wrong-typed options), with a message naming the option; whatever 0.5 took stays. */
+function checkOptions(opts) {
+  const m = opts.minText;
+  if (m !== undefined) {
+    try {
+      void (m <= 0); // 0.5 coerced numeric strings, null, arrays and objects like a comparison does; a Symbol threw
+    } catch (e) {
+      throw new TypeError("min_text must be a number");
+    }
+  }
+  const iterable = (v) => v !== null && v !== undefined && typeof v[Symbol.iterator] === "function";
+  const s = opts.signatures;
+  if (s !== undefined && s !== null && !iterable(s)) throw new TypeError("signatures must be a list of rules");
+  for (const [name, v] of [["disable_ids", opts.disableIds], ["allow_categories", opts.allowCategories]]) {
+    if (v === undefined || v === null || typeof v === "string") continue;
+    if (!iterable(v)) throw new TypeError(`${name} must be a string or a list of strings`);
+  }
+}
+
 /**
  * Return a verdict for one HTML page, as a plain object with the keys of Python's PageResult.to_dict().
  * html: a string, or the raw bytes (Buffer / Uint8Array). Options: status, headers, url, finalUrl, minText, signatures,
  * disableIds, allowCategories, now (epoch ms for Retry-After dates; default Date.now()).
  */
 function checkPage(html, opts = {}) {
+  checkOptions(opts);
   const minText = opts.minText === undefined ? 150 : opts.minText;
   const url = opts.url === undefined ? null : opts.url;
   const finalUrl = opts.finalUrl === undefined ? null : opts.finalUrl;
@@ -1124,7 +1162,9 @@ function checkPage(html, opts = {}) {
   const reader = new Page(raw);
   const title = reader.title;
   const tlen = reader.textLength;
-  const both = `${title} ${reader.text}`;
+  // cpSlice walks only as far as the cut, so a huge title is never fully scanned; shorter titles come back whole.
+  const scanned = cpSlice(title, TITLE_SCAN);
+  const both = `${scanned} ${reader.text}`;
   let signals = [];
   let heads = null;
   for (const s of signatures) {
@@ -1148,7 +1188,7 @@ function checkPage(html, opts = {}) {
       }
       continue;
     }
-    const hay = where === "title" ? title : where === "text" ? both : raw;
+    const hay = where === "title" ? scanned : where === "text" ? both : raw;
     const m = search(s._rx, hay);
     if (m) signals.push(signal(s.id, s.category, `${where}: "${cpSlice(m[0], 80)}"`, s.vendor === undefined ? null : s.vendor));
   }

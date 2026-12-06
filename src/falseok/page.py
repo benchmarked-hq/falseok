@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import gzip
 import json
+import math
 import os
 import re
 import sys
@@ -34,6 +35,12 @@ VERDICTS = ["ok", "not_html", *PRIORITY, "http_error"]
 # A rule without its own max_text only counts on pages with at most this much visible text.
 # Real block pages measured so far carry 0 to ~2,000 characters; real content pages carry far more.
 DEFAULT_MAX_TEXT = 3000
+
+# Title and text rules read only the first TITLE_SCAN characters of the title. The longest title in ~22,000 stored
+# real pages has 743; a 1 MB title read whole cost seconds (every text rule runs on a page whose text is short).
+# Beyond the cap the title is read as if it ended there: a phrase past it is not seen, and a pattern that wants the
+# title's end ($) can match at the cut. The result's title field stays whole.
+TITLE_SCAN = 10000
 
 # Measured on 530 real pages: real content under 300 characters of text came with at most 19 scripts, while
 # apps that never rendered (only their menu or footer visible) came with 24 to 52.
@@ -965,7 +972,7 @@ def _is_data(text: str, content_type: str) -> bool:
         try:
             json.loads(body)
             return True
-        except ValueError:
+        except (ValueError, RecursionError):  # JSON nested too deep for the parser counts as not valid
             return False
     # Plain text is not trusted: sites answered "OK" or a two-line notice in place of their home page.
     return low.startswith("<") and ("xml" in ctype and "xhtml" not in ctype or low.startswith("<?xml"))
@@ -1049,6 +1056,8 @@ def _read_rules(path) -> list:
                 raw = json.load(f)
             except json.JSONDecodeError as e:
                 raise ValueError(f"{path}: not valid JSON ({e})") from None
+            except RecursionError:
+                raise ValueError(f"{path}: not valid JSON (nested too deep)") from None
     else:
         raw = json.loads(resources.files("falseok").joinpath("signatures.json").read_text("utf-8"))
     sigs = raw.get("signatures") if isinstance(raw, dict) else raw
@@ -1080,9 +1089,15 @@ def _check_rule(s, n: int, default_id: str) -> None:
     s.setdefault("id", default_id)
 
 
-def _names(values) -> set:
-    """A set of names from an iterable, or from one plain string (taken as a single name, not as its letters)."""
-    return {values} if isinstance(values, str) else set(values)
+def _names(values, option: str = "names") -> set:
+    """A set of names from an iterable, or from one plain string (taken as a single name, not as its letters).
+    Not iterable, or with members that cannot be hashed: TypeError naming the option."""
+    if isinstance(values, str):
+        return {values}
+    try:
+        return set(values)
+    except TypeError:
+        raise TypeError(f"{option} must be a string or a list of strings") from None
 
 
 def load_signatures(path: Optional[str] = None, extra_signatures=None, disable_ids=None) -> List[dict]:
@@ -1111,14 +1126,49 @@ def load_signatures(path: Optional[str] = None, extra_signatures=None, disable_i
                 at[s["id"]] = len(sigs)
                 sigs.append(s)
     if disable_ids is not None:
-        off = _names(disable_ids)
+        off = _names(disable_ids, "disable_ids")
         sigs = [s for s in sigs if s["id"] not in off]
     return sigs
 
 
+def _check_options(min_text, signatures, disable_ids, allow_categories) -> None:
+    """Turn what used to crash inside check_page (wrong-typed options) into a TypeError naming the option, and nothing
+    else: whatever 0.5 accepted stays accepted with the same result. min_text: anything that compares with a number
+    (int, float, bool, NaN, infinite, Decimal, Fraction). disable_ids, allow_categories: None, one string, or any
+    iterable of hashable names (list, tuple, set, dict and its views, generator, bytes). signatures: None, or the list
+    (or tuple) of loaded rules; an empty collection of any kind still means "no rules"."""
+    try:
+        min_text <= 0
+        0 < min_text
+    except Exception:
+        raise TypeError("min_text must be a number") from None
+    if signatures is not None:
+        if isinstance(signatures, (str, bytes, bytearray, dict, set, frozenset)):
+            ok = not signatures  # only an empty one ran in 0.5 (it means no rules); a full one crashed
+        elif isinstance(signatures, (list, tuple)):
+            ok = all(isinstance(r, dict) for r in signatures)
+        else:
+            try:
+                iter(signatures)
+                ok = True
+            except TypeError:
+                ok = False
+        if not ok:
+            raise TypeError("signatures must be a list of rules")
+    for name, value in (("disable_ids", disable_ids), ("allow_categories", allow_categories)):
+        if value is None or isinstance(value, str):
+            continue
+        try:
+            if iter(value) is value:  # a generator or other one-shot iterator: _names reads it, once, later
+                continue
+            set(value)
+        except TypeError:
+            raise TypeError(f"{name} must be a string or a list of strings") from None
+
+
 def _allowed(allow_categories) -> set:
     """The categories a caller accepts, checked against PRIORITY; ValueError names the valid ones."""
-    cats = _names(allow_categories)
+    cats = _names(allow_categories, "allow_categories")
     bad = sorted(repr(c) for c in cats if c not in PRIORITY)
     if bad:
         raise ValueError(f"unknown category {', '.join(bad)}: valid ones are {', '.join(PRIORITY)}")
@@ -1142,8 +1192,13 @@ def _status(status) -> Optional[int]:
     if status is None:
         return None
     # Lenient on purpose: some HTTP clients report 0 or a string for a failed request; a check must not crash on it.
+    if isinstance(status, float) and status.is_integer():  # 404.0 reads as 404 (JavaScript cannot tell them apart)
+        status = int(status)
+    text = str(status).strip()
+    if not text.isascii():  # only the digits 0-9 count: Arabic-Indic digits or superscripts are "not a number"
+        return None
     try:
-        code = int(str(status).strip())
+        code = int(text)
     except (TypeError, ValueError):
         return None
     return code if 100 <= code <= 599 else None
@@ -1310,8 +1365,11 @@ def _retry_after(sent: dict) -> Optional[float]:
     """Seconds to wait from the Retry-After header (a number of seconds or an HTTP date, never below 0); None if absent
     or unreadable."""
     value = sent.get("retry-after", "").strip()
-    if re.fullmatch(r"\d+(?:\.\d+)?", value):
-        return float(value)
+    if not value.isascii():  # only ASCII counts, dates written with other digits included
+        return None
+    if re.fullmatch(r"\d+(?:\.\d+)?", value, re.ASCII):
+        seconds = float(value)
+        return seconds if math.isfinite(seconds) else None
     try:
         when = parsedate_to_datetime(value)
     except (TypeError, ValueError, IndexError, OverflowError):
@@ -1407,7 +1465,12 @@ def _shows_results(term: str, title: str, text: str) -> bool:
 def _addresses(url, final_url) -> tuple:
     """The asked and the final address (from _parts, None when absent or unreadable) and the one to judge by: asked first."""
     was = _parts(str(url)) if url else None
-    at = _parts(urljoin(str(url or ""), str(final_url))) if final_url and final_url != url else was
+    at = was
+    if final_url and final_url != url:
+        try:
+            at = _parts(urljoin(str(url or ""), str(final_url)))
+        except ValueError:
+            at = was  # an address that cannot be parsed counts as absent
     return was, at, was or at
 
 
@@ -1567,7 +1630,7 @@ def check_page(
 
     html: the page, as text or as the raw bytes you received.
     status: the HTTP status you got, if you know it. Strings like "404" work; values outside 100-599 are ignored.
-    min_text: below this many characters of visible text, a page counts as empty.
+    min_text: below this many characters of visible text, a page counts as empty. A number (TypeError for anything else).
     headers: the response headers, if you have them (a dict, your HTTP client's headers object, a list of pairs or
         the raw text). Some anti-bot services mark a blocked response there, whatever the page looks like.
     url: the address you asked for, if you know it.
@@ -1575,11 +1638,13 @@ def check_page(
         redirect to a sign-in, consent, error, home, captcha or challenge page, or one that dropped the search
         words, is a signal. Without them the check is exactly what it was.
     disable_ids: signal ids to ignore, signature ids and built-in ones alike (too-little-text, password-form, ...).
+        One id as a string, or any iterable of ids: list, tuple, set, dict, generator (TypeError for anything else).
     allow_categories: categories you accept, such as login_wall when you scrape behind a login: their signals are
-        ignored. An unknown name raises ValueError. Ignored signals are dropped before the verdict is chosen, so the
+        ignored. One name as a string, or any iterable of names (TypeError otherwise). An unknown name raises ValueError. Ignored signals are dropped before the verdict is chosen, so the
         verdict, reason, action and confidence come from the signals left (a 4xx status with none left: http_error).
     """
     global _DEFAULT, _DEFAULT_CAP
+    _check_options(min_text, signatures, disable_ids, allow_categories)
     allowed = _allowed(allow_categories) if allow_categories is not None else None
     if signatures is None:
         if _DEFAULT is None:
@@ -1618,9 +1683,11 @@ def check_page(
         cap = _text_cap(signatures, min_text)
     reader = _Page(raw, cap)
     title, tlen = reader.title, reader.text_floor
+    # The title the rules read: its first TITLE_SCAN characters (all of any real title; see TITLE_SCAN).
+    scanned = title if len(title) <= TITLE_SCAN else title[:TITLE_SCAN]
     # cut: the text was read only partly (more than any text threshold below looks at); tlen is then a lower bound
     cut = reader.partial
-    both = None if cut else f"{title} {reader._text}"
+    both = None if cut else f"{scanned} {reader._text}"
 
     signals: List[Signal] = []
     low: Optional[bytes] = None
@@ -1638,9 +1705,9 @@ def check_page(
         if cut and tlen <= s.get("max_text", DEFAULT_MAX_TEXT):
             # A title rule for pages longer than the text read so far (_text_cap leaves these out; any other kind
             # is read on too): only a match needs the whole text, to settle the length test and word shortcut below.
-            if where == "title" and not s["_rx"].search(title):
+            if where == "title" and not s["_rx"].search(scanned):
                 continue
-            cut, both = False, f"{title} {reader.text}"
+            cut, both = False, f"{scanned} {reader.text}"
             tlen = len(reader.text)
         if tlen > s.get("max_text", DEFAULT_MAX_TEXT):
             continue
@@ -1661,7 +1728,7 @@ def check_page(
                     signals.append(Signal(s["id"], s["category"], f'heading: "{head[:80]}"', s.get("vendor")))
                     break
             continue
-        hay = title if where == "title" else both if where == "text" else raw
+        hay = scanned if where == "title" else both if where == "text" else raw
         needs, start = s.get("_needs"), 0
         if where == "html" and needs:
             if low is None:
@@ -1738,7 +1805,7 @@ def check_page(
 
     if signals and (disable_ids is not None or allowed):
         # The caller's own adjustments, in this one place: what they turned off or accept is not a signal.
-        off = _names(disable_ids) if disable_ids is not None else ()
+        off = _names(disable_ids, "disable_ids") if disable_ids is not None else ()
         signals = [x for x in signals if x.id not in off and (not allowed or x.category not in allowed)]
     result = PageResult("ok", "no block signal found", signals, None, title, tlen)
     if cut:

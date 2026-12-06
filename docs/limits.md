@@ -67,6 +67,25 @@ a block page in a language we have not seen may be caught only by its size (`emp
 the error, so "404 Media", "HTTP 404 - Wikipedia" or "How to fix a Page Not Found error" stay `ok`; an article
 titled exactly "Page not found: ..." would be flagged.
 
+**Title rules see the first 10,000 characters.** A title longer than that is cut for the rules only; the `title`
+field in the result stays whole. The longest title among our saved pages has 743 characters.
+
+**Deeply nested JSON.** How deep JSON may nest before it is called unreadable depends on the Python version: about
+1,000 levels on 3.10 and 3.11, far more from 3.12. JavaScript can read deeper at the page check, so on such a body
+the two languages can differ. `check_api`, the data loaders and the command line treat too-deep JSON as unreadable in
+both.
+
+**JavaScript and one huge open tag.** A single unclosed tag with millions of attribute characters can exhaust the
+regular-expression engine's stack in JavaScript (a `RangeError`). Python is not affected.
+
+**Pages that are almost all markup.** A page with almost no text is read in linear time but slowly in Python, about
+0.13 s per MB.
+
+**`0.0` and `0` in JavaScript.** JavaScript cannot tell `0.0` from `0`, so a result that carries one can print the
+other.
+
+**Your own rules.** Patterns you add as custom rules run on the page text: keeping them fast is up to you.
+
 **Headers only add, and only for four services.** A header rule exists where we met the header on real blocked
 responses and never on a real page: Cloudflare, DataDome, AWS WAF, PerimeterX. Other services mark blocks in headers
 too; we add them when someone sends a real case. A response with none of these headers is judged by its page, as

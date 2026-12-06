@@ -67,8 +67,16 @@ def _row_lists(node, depth=0):
             yield from _row_lists(v, depth + 1)
 
 
+def _loads(text: str):
+    """json.loads, with JSON nested too deep for the parser reported as a JSONDecodeError (as unparseable JSON)."""
+    try:
+        return json.loads(text)
+    except RecursionError:
+        raise json.JSONDecodeError("nested too deep", text, 0) from None
+
+
 def _from_json(text: str) -> List[dict]:
-    data = json.loads(text)
+    data = _loads(text)
     if isinstance(data, list):
         return [r for r in data if isinstance(r, dict)]
     if isinstance(data, dict):
@@ -85,7 +93,7 @@ def _from_jsonl(text: str) -> List[dict]:
         if not line.strip():
             continue
         try:
-            r = json.loads(line)
+            r = _loads(line)
         except json.JSONDecodeError as e:
             raise ValueError(f"line {n} is not valid JSON ({e.msg})") from None
         if isinstance(r, dict):
@@ -138,7 +146,7 @@ def load_rows(path: str) -> List[dict]:
         if not text.strip():
             return []
         try:
-            scalar = json.loads(text)
+            scalar = _loads(text)
         except json.JSONDecodeError:
             return _from_csv(text)
         raise ValueError(f"the file holds a single JSON {type(scalar).__name__}, not rows")

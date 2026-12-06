@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.5.1 (2026-12-06)
+
+Fixes only. Verdicts on real pages are unchanged: the 44,244 stored results are identical to 0.5.0, in Python and in
+JavaScript. Calls that worked in 0.5.0 work the same way; the inputs now treated differently are the broken ones
+listed here.
+
+- JavaScript: stripping whitespace was quadratic on long runs of spaces. A page of 90 KB of spaces took 5.3 s in Node,
+  now 0.04 s.
+- A huge `<title>`: the title rules now look at the first 10,000 characters of a title; the `title` field stays whole.
+  A 1 MB title: Python 0.58 s -> 0.05 s, Node 0.14 s -> 0.05 s.
+- Very deeply nested JSON no longer raises. `check_page` on a JSON body, `check_api`, `load_rows`, `SiteMemory.load`
+  and the command line treat it as unreadable JSON, with no traceback.
+- `SiteMemory(per_host < 1)` is an argument error at construction (it was a KeyError in Python and an endless loop in
+  JavaScript).
+- Options of the wrong type give a clear `TypeError` instead of a raw one.
+- Corrupt memory files: JavaScript is now as strict as Python.
+- Retry-After and retry values that are not finite, are huge or are not ASCII are treated as unreadable.
+- An address that cannot be parsed is treated as missing, with no exception.
+- Only ASCII digits count as numbers; a status of `404.0` is 404.
+- The command-line exit code is now the same in both languages on too-deeply nested JSON.
+- How it was found: 35,800 hostile inputs, and the installed packages checked on Python 3.10 to 3.14 and Node 18, 20,
+  22 and 24.
+- Tests: 2,764 in Python, 339 in JavaScript.
+
 ## 0.5.0 (2026-12-05)
 
 Page verdicts are the same as in 0.4.0, apart from four new rules: on 4,199 fresh labelled pages 7 verdicts changed,

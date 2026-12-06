@@ -4,7 +4,7 @@ const { checkPage, loadSignatures, VERDICTS } = require("./lib/page");
 const { SiteMemory, checkPagesWithMemory } = require("./lib/memory");
 const { checkApi } = require("./lib/api");
 
-const version = "0.5.0";
+const version = "0.5.1";
 
 /** checkPage over a list of pages: each item is { html, ...options } or a bare html string/Buffer. */
 function checkPages(pages, options = {}) {

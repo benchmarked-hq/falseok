@@ -190,7 +190,10 @@ def write_report(results: Iterable, path: str, *, title: Optional[str] = None,
 def load_results(path: str) -> list:
     """Read the output of `falseok page --json` (one object or a list) back into a list of result dicts."""
     with open(path, encoding="utf-8") as f:
-        data = json.load(f)
+        try:
+            data = json.load(f)
+        except RecursionError:
+            raise ValueError(f"{path}: not valid JSON (nested too deep)") from None
     if isinstance(data, dict):
         return [data]
     if not isinstance(data, list):

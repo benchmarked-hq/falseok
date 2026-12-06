@@ -18,6 +18,7 @@ Input it accepts deliberately:
 from __future__ import annotations
 
 import json
+import math
 import re
 from typing import List, Optional
 
@@ -111,13 +112,13 @@ def check_api(body, *, status=None, headers=None, url: Optional[str] = None, fin
 
     cleaned = _HIJACK.sub("", stripped, count=1)
     try:
-        data = json.loads(cleaned)
+        data = _loads(cleaned)
     except ValueError as e:
         m = _JSONP.match(cleaned)
         data = _NOT_PARSED
         if m:
             try:
-                data = json.loads(m.group(1))
+                data = _loads(m.group(1))
             except ValueError:
                 pass
         if data is _NOT_PARSED:
@@ -237,6 +238,14 @@ def _pair(d: dict, otherwise: str) -> str:
     return otherwise
 
 
+def _loads(text: str):
+    """json.loads, with JSON nested too deep for the parser reported as a ValueError (as unparseable JSON)."""
+    try:
+        return json.loads(text)
+    except RecursionError:
+        raise json.JSONDecodeError("nested too deep", text, 0) from None
+
+
 def _int(v) -> Optional[int]:
     """A whole number from a number or a string of digits (as JSON:API writes "404"); None otherwise, booleans too."""
     if isinstance(v, bool):
@@ -245,7 +254,7 @@ def _int(v) -> Optional[int]:
         return v
     if isinstance(v, float) and v.is_integer():
         return int(v)
-    if isinstance(v, str) and v.strip().isdigit() and len(v.strip()) == 3:
+    if isinstance(v, str) and v.strip().isascii() and v.strip().isdigit() and len(v.strip()) == 3:
         return int(v)
     return None
 
@@ -285,10 +294,16 @@ def _retry_field(*objs) -> Optional[float]:
             continue
         for key in _RETRY_KEYS:
             v = o.get(key)
+            n = None
             if isinstance(v, (int, float)) and not isinstance(v, bool) and v >= 0:
-                return float(v)
-            if isinstance(v, str) and re.fullmatch(r"\d+(?:\.\d+)?", v.strip()):
-                return float(v)
+                try:
+                    n = float(v)
+                except OverflowError:
+                    n = None
+            elif isinstance(v, str) and re.fullmatch(r"\d+(?:\.\d+)?", v.strip(), re.ASCII):
+                n = float(v)
+            if n is not None and math.isfinite(n):  # 1e999, huge integers and NaN count as absent
+                return n
     return None
 
 

@@ -113,7 +113,10 @@ class SiteMemory:
     """Pages already judged "ok", per site; check_page here also asks whether a deep address shows one of them."""
 
     def __init__(self, per_host: int = PER_HOST) -> None:
-        """per_host: how many page records to keep for each site (the oldest go first)."""
+        """per_host: how many page records to keep for each site (the oldest go first); a whole number of at least 1,
+        otherwise ValueError."""
+        if isinstance(per_host, bool) or not isinstance(per_host, int) or per_host < 1:
+            raise ValueError("per_host must be at least 1")
         self.per_host = per_host
         self.hosts: Dict[str, "OrderedDict[str, dict]"] = {}
 
@@ -214,18 +217,25 @@ class SiteMemory:
     @classmethod
     def from_dict(cls, data: dict) -> "SiteMemory":
         """A memory rebuilt from to_dict's data (unknown fields ignored)."""
-        mem = cls(int(data.get("per_host", PER_HOST)))
-        for host, records in data.get("hosts", {}).items():
-            for r in records:
-                mem.learn(host, {"k": str(r["k"]), "r": bool(r["r"]), "n": int(r["n"]), "h": int(r["h"]),
-                                 "t": int(r["t"])})
+        try:
+            mem = cls(int(data.get("per_host", PER_HOST)))
+            for host, records in data.get("hosts", {}).items():
+                for r in records:
+                    mem.learn(host, {"k": str(r["k"]), "r": bool(r["r"]), "n": int(r["n"]), "h": int(r["h"]),
+                                     "t": int(r["t"])})
+        except (ValueError, RecursionError, OverflowError, KeyError, TypeError, AttributeError) as e:
+            raise ValueError(f"not a falseok memory file ({type(e).__name__}: {str(e)[:60]})") from None
         return mem
 
     @classmethod
     def load(cls, path) -> "SiteMemory":
-        """Read a memory written by save()."""
+        """Read a memory written by save(); ValueError ("not a falseok memory file ...") for anything else."""
         with open(path, encoding="utf-8") as f:
-            return cls.from_dict(json.load(f))
+            try:
+                data = json.load(f)
+            except (ValueError, RecursionError) as e:
+                raise ValueError(f"not a falseok memory file ({type(e).__name__})") from None
+        return cls.from_dict(data)
 
 
 def check_pages_with_memory(items, memory: Optional[SiteMemory] = None, **common) -> List[PageResult]:

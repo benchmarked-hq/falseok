@@ -6,9 +6,18 @@ const { checkPage, pyStr, search, signal, asBytes, statusOf, headersOf, looksBin
 const { decode } = require("./decode");
 const { rx } = require("./pyre");
 const { cpLen, cpSlice, strip } = require("./text");
-const { loads, dumps, floatRepr } = require("./pyjson");
+const { loads: pyLoads, dumps, floatRepr, JSONDecodeError } = require("./pyjson");
 const { pyLower } = require("./memory");
-const C = require("./classes.json");
+
+/** JSON loads, with JSON nested too deep reported as unparseable JSON (as Python's check does), never thrown as a RangeError. */
+function loads(text) {
+  try {
+    return pyLoads(text);
+  } catch (e) {
+    if (e instanceof RangeError) throw new JSONDecodeError("nested too deep", text, 0);
+    throw e;
+  }
+}
 
 const ENVELOPE = ["response", "result", "meta", "status", "header", "body"];
 const TEXT_KEYS = ["message", "msg", "error_description", "error_message", "errorMessage", "detail", "title", "reason",
@@ -40,7 +49,7 @@ const AUTH = rx(String.raw`unauthori[sz]ed|unauthenticated|not authenticated|\ba
   + String.raw`\bsign ?in\b|\btoken\b|not authed|invalid auth|api[ _-]?key|credential|session (?:expired|invalid)`, "i", "");
 const DENIED = rx(String.raw`forbidden|access denied|permission|not allowed|\bblocked\b|\bbanned\b|\bdenied\b`, "i", "");
 const NOT_FOUND = rx(String.raw`not[ _-]?found|no such|does not exist|doesn't exist|unknown (?:endpoint|resource|route)`, "i", "");
-const RETRY_TEXT = rx(String.raw`\d+(?:\.\d+)?`, "", "");
+const RETRY_TEXT = /^[0-9]+(?:\.[0-9]+)?$/; // Python's re.fullmatch(r"\d+(?:\.\d+)?", ..., re.ASCII)
 const BAD_STATUS = new Set(["error", "fail", "failed", "failure"]);
 
 // Python values here: null, booleans, BigInt (int), Number (float), strings, arrays (list) and Map (dict).
@@ -51,13 +60,6 @@ const get = (d, k) => (d.has(k) ? d.get(k) : null);
 const blank = (v) => v === null || v === "" || (Array.isArray(v) && !v.length) || (isDict(v) && !v.size);
 /** Python `v not in (None, "", [], {}, False, 0)`. */
 const filled = (v) => !(blank(v) || v === false || v === 0n || v === 0);
-
-/** A Python ValueError (the type is named so callers can tell it from a bug). */
-function valueError(message) {
-  const e = new Error(message);
-  e.name = "ValueError";
-  return e;
-}
 
 /** A JS value given by the caller in Python's shapes: integral numbers become int, objects dicts. */
 function toPy(v) {
@@ -73,32 +75,14 @@ function show(v) {
   return typeof v === "number" ? floatRepr(v) : pyStr(v);
 }
 
-/** Python int(s) of a stripped string of digits (any script); throws like Python for digits int() refuses. */
-function digitsInt(s) {
-  let out = 0n;
-  for (const c of strip(s)) {
-    const d = C.digits[c];
-    if (d === undefined || d < 0) throw valueError(`invalid literal for int() with base 10: '${s}'`);
-    out = out * 10n + BigInt(d);
-  }
-  return out;
-}
-
-/** True when every character is a digit (Python str.isdigit()) and there is at least one. */
-function isdigit(s) {
-  if (!s) return false;
-  for (const c of s) if (C.digits[c] === undefined) return false;
-  return true;
-}
-
-/** A whole number from a number or a string of three digits; null otherwise, booleans too. */
+/** A whole number from a number or a string of three ASCII digits 0-9; null otherwise, booleans too. */
 function toInt(v) {
   if (typeof v === "boolean") return null;
   if (typeof v === "bigint") return v;
   if (typeof v === "number" && Number.isInteger(v)) return BigInt(v);
   if (typeof v === "string") {
     const s = strip(v);
-    if (isdigit(s) && cpLen(s) === 3) return digitsInt(v);
+    if (/^[0-9]{3}$/.test(s)) return BigInt(s);
   }
   return null;
 }
@@ -138,29 +122,19 @@ function pair(d, otherwise) {
   return otherwise;
 }
 
-/** Python float() of a JSON number; a too large int throws like Python. */
-function toFloat(v) {
-  const f = Number(v);
-  if (typeof v === "bigint" && !Number.isFinite(f)) {
-    const e = new Error("int too large to convert to float");
-    e.name = "OverflowError";
-    throw e;
-  }
-  return f;
-}
-
-/** Seconds to wait from a retry-after field of the body, if one says so. */
+/**
+ * Seconds to wait from a retry-after field of the body, if one says so (ASCII digits only in a string); a value that is
+ * not finite as a float (1e999, an int past 1e308) counts as absent, like Python.
+ */
 function retryField(...objs) {
   for (const o of objs) {
     if (!isDict(o)) continue;
     for (const key of RETRY_KEYS) {
       const v = get(o, key);
-      if (isNum(v) && v >= 0) return toFloat(v);
-      if (typeof v === "string") {
-        const s = strip(v);
-        const m = search(RETRY_TEXT, s);
-        if (m && m.index === 0 && m[0].length === s.length) return Number(Array.from(s, (c) => (c === "." ? c : C.digits[c])).join(""));
-      }
+      let n = null;
+      if (isNum(v) && v >= 0) n = Number(v);
+      else if (typeof v === "string" && RETRY_TEXT.test(strip(v))) n = Number(strip(v));
+      if (n !== null && Number.isFinite(n)) return n;
     }
   }
   return null;
@@ -372,7 +346,6 @@ function checkApi(body, opts = {}) {
   try {
     data = loads(cleaned);
   } catch (e) {
-    if (e instanceof RangeError) throw e;
     const m = search(JSONP, cleaned);
     let parsed = false;
     if (m) {
@@ -380,7 +353,7 @@ function checkApi(body, opts = {}) {
         data = loads(m[1]);
         parsed = true;
       } catch (e2) {
-        if (e2 instanceof RangeError) throw e2;
+        // unparseable too: falls through to the verdict below
       }
     }
     if (!parsed) {

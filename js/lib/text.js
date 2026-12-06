@@ -5,7 +5,6 @@ const T = require("./tables.json");
 
 const WS_RX = new RegExp(`[${WS}]+`, "u");
 const WS_SPLIT = new RegExp(`[${WS}]+`, "gu");
-const STRIP_RX = new RegExp(`^[${WS}]+|[${WS}]+$`, "gu");
 const SPACE_ONLY = new RegExp(`^[${WS}]+$`, "u");
 
 const SURROGATE = /[\ud800-\udbff]/;
@@ -52,9 +51,26 @@ function split(s) {
   return parts;
 }
 
-/** str.strip() with no argument. */
+/** True for a UTF-16 unit in WS (Python's whitespace; all of it is in the BMP). */
+function isWs(c) {
+  return (c >= 0x09 && c <= 0x0d) || (c >= 0x1c && c <= 0x20) || c === 0x85 || c === 0xa0 || c === 0x1680
+    || (c >= 0x2000 && c <= 0x200a) || c === 0x2028 || c === 0x2029 || c === 0x202f || c === 0x205f || c === 0x3000;
+}
+
+/** str.strip() with no argument: index loops, linear even on long whitespace runs (a `\s+$` regex is quadratic). */
 function strip(s) {
-  return s.replace(STRIP_RX, "");
+  let a = 0;
+  let b = s.length;
+  while (a < b && isWs(s.charCodeAt(a))) a++;
+  while (b > a && isWs(s.charCodeAt(b - 1))) b--;
+  return a === 0 && b === s.length ? s : s.slice(a, b);
+}
+
+/** str.rstrip(chars), linear. */
+function rstripChars(s, chars) {
+  let b = s.length;
+  while (b > 0 && chars.includes(s[b - 1])) b--;
+  return s.slice(0, b);
 }
 
 /** str.strip(chars). */
@@ -109,4 +125,4 @@ function splitlines(s) {
   return lines;
 }
 
-module.exports = { cpLen, cpSlice, cpAdvance, split, strip, stripChars, isspace, isascii, unescape, splitlines, WS_RX };
+module.exports = { cpLen, cpSlice, cpAdvance, split, strip, stripChars, rstripChars, isspace, isascii, unescape, splitlines, WS_RX };

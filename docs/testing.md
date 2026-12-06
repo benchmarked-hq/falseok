@@ -171,6 +171,38 @@ of pages and wrong 5 times in 3,385 when sure). The four new rules changed no co
 
 The suite now holds **2,745 tests** in Python and **280** in JavaScript.
 
+## Round 9: hostile input (0.5.1)
+
+After 0.5.0 we threw bad input at it, not labelled pages: 35,800 cases made of cut-up real pages, hostile pages, random
+bytes, odd arguments, API answers, memory files (some corrupt), datasets and command-line calls, run in both
+languages. Two runs gave the same results and memory stayed under 1 GB.
+
+Broken in the published 0.5.0:
+
+- JavaScript whitespace stripping was quadratic: 90 KB of spaces took 5.3 s in Node.
+- A 1 MB `<title>` took 0.58 s in Python and 0.14 s in Node.
+- Very deep JSON raised `RecursionError` in Python (page check, `check_api`, `load_rows`, `SiteMemory.load`, with a
+  traceback on the command line) and `RangeError` in `check_api` in JavaScript.
+- `SiteMemory(per_host=-1)` was a `KeyError` in Python and an endless loop in JavaScript.
+- Huge or non-finite retry values, digits that are not ASCII, an unparseable address and options of the wrong type
+  raised raw errors, and the two languages did not always agree. JavaScript accepted memory files Python refused.
+
+Fixed in 0.5.1 (2026-12-06): all of the above, listed in the [changelog](../CHANGELOG.md). The 44,244 stored results are
+identical to 0.5.0 in both languages. A 1 MB title now takes 0.05 s in Python and in Node; the 90 KB of spaces
+0.04 s; a very deep JSON body gets an answer instead of an error. Run again after the fixes, the 35,800 cases raise
+no undocumented error and the two languages differ only where the limits say so; 127 pages are over the time budget
+we set for the run (60 ms + 40 ms per MB), all of them tag soup or markup-only pages, read in linear time.
+
+Still open, written in [limits](limits.md): one unclosed tag with millions of attribute characters can exhaust the
+regex stack in JavaScript; pages that are almost all markup are slow in Python (about 0.13 s per MB, linear); the JSON
+nesting limit depends on the Python version, so the two languages can differ on a very deep body at the page check;
+JavaScript cannot tell `0.0` from `0`.
+
+Versions tested from installed packages (not from the source tree): Python 3.10, 3.11, 3.12, 3.13, 3.14 and Node 18,
+20, 22, 24. The published 0.5.0 and the locally built 0.5.1 both pass import, the public functions, the command and 40
+pages identical field by field with the reference. The suite now holds **2,764 tests** in Python and **339** in
+JavaScript.
+
 ## Speed (measured)
 
 | case | time |
@@ -183,7 +215,8 @@ The suite now holds **2,745 tests** in Python and **280** in JavaScript.
 | a 50 MB page | 8.8 s |
 | 1,000,000 rows x 10 fields, compared with itself | about 37 s, 1.3 GB peak memory |
 
-No regular expression showed slow backtracking on long adversarial input.
+In Python no regular expression showed slow backtracking on long adversarial input inside the page check. Round 9
+found two slow spots the earlier tests had missed: a huge title, and whitespace stripping in JavaScript.
 
 Machine: Intel i7-10700, Python 3.12, Linux. On GitHub the suite also runs on Linux, macOS and Windows with Python
 3.10 to 3.14 on every change.

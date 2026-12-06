@@ -5,8 +5,8 @@ const fs = require("fs");
 const { checkPage, Page, parts, pyStr, search, signal, asBytes, HOME_PATH } = require("./page");
 const { decode, crc32 } = require("./decode");
 const { rx, WORD } = require("./pyre");
-const { cpSlice, split } = require("./text");
-const { loads, dumps } = require("./pyjson");
+const { cpSlice, split, strip } = require("./text");
+const { loads, dumps, floatRepr } = require("./pyjson");
 const C = require("./classes.json");
 
 const NEAR = 2; // simhash bits that may differ between two fetches of one page
@@ -176,11 +176,12 @@ function simhash(text) {
   return [value, set.size];
 }
 
-/** Set bits of a 64-bit BigInt. */
+/** Set bits of a BigInt, Python bin(x).count("1") (any size; a negative number counts its absolute value). */
 function popcount(x) {
+  if (x < 0n) x = -x;
   let n = 0;
-  for (let w of [Number(x & 0xffffffffn), Number(x >> 32n)]) {
-    for (; w; w = (w & (w - 1)) >>> 0) n++;
+  for (; x; x >>= 32n) {
+    for (let w = Number(x & 0xffffffffn); w; w = (w & (w - 1)) >>> 0) n++;
   }
   return n;
 }
@@ -192,8 +193,10 @@ function titleHash(title) {
 
 /** Simhash bits apart when two records look like the same page (same title, near hash, similar length), else -1. */
 function same(a, b) {
-  const longer = Math.max(a.n, b.n);
-  if (a.t !== b.t || longer === 0 || Math.abs(a.n - b.n) > LENGTH * longer) return -1;
+  const an = Number(a.n); // a loaded record may carry a BigInt past 2**53
+  const bn = Number(b.n);
+  const longer = Math.max(an, bn);
+  if (a.t !== b.t || longer === 0 || Math.abs(an - bn) > LENGTH * longer) return -1;
   const apart = popcount(a.h ^ b.h);
   return apart <= NEAR ? apart : -1;
 }
@@ -208,6 +211,150 @@ function byCodePoint(a, b) {
   return x.length - y.length;
 }
 
+// Python's int(), bool() and str() on loaded JSON values (null, booleans, BigInt int, Number float, strings, arrays,
+// Map or plain-object dicts), so fromDict accepts and refuses exactly what Python's from_dict does.
+
+/** An Error named like the Python exception it stands for. */
+function pyError(type, message) {
+  const e = new Error(message);
+  e.name = type;
+  return e;
+}
+
+/** A Map or a plain object: what Python sees as a dict. */
+function isDict(v) {
+  if (v instanceof Map) return true;
+  if (!v || typeof v !== "object" || Array.isArray(v)) return false;
+  const proto = Object.getPrototypeOf(v);
+  return proto === Object.prototype || proto === null;
+}
+
+/** dict.get(key) for a Map or a plain object, undefined when absent. */
+function dictGet(d, key) {
+  if (d instanceof Map) return d.get(key);
+  return Object.prototype.hasOwnProperty.call(d, key) ? d[key] : undefined;
+}
+
+/** Python type(v).__name__ of a loaded JSON value. */
+function typeName(v) {
+  if (v === null || v === undefined) return "NoneType";
+  if (typeof v === "boolean") return "bool";
+  if (typeof v === "bigint") return "int";
+  if (typeof v === "number") return "float";
+  if (typeof v === "string") return "str";
+  return Array.isArray(v) ? "list" : "dict";
+}
+
+/** Python repr() of a str: its quote choice and escapes (non-printable characters as \x, \u or \U). */
+function reprStr(s) {
+  const q = s.includes("'") && !s.includes('"') ? '"' : "'";
+  const ESCAPES = { "\\": "\\\\", "\t": "\\t", "\n": "\\n", "\r": "\\r" };
+  let out = q;
+  for (const c of s) {
+    const cp = c.codePointAt(0);
+    if (c === q) out += "\\" + c;
+    else if (ESCAPES[c]) out += ESCAPES[c];
+    else if (cp < 0x20 || cp === 0x7f) out += "\\x" + cp.toString(16).padStart(2, "0");
+    else if (cp < 0x7f || !/^[\p{C}\p{Z}]$/u.test(c)) out += c;
+    else if (cp <= 0xff) out += "\\x" + cp.toString(16).padStart(2, "0");
+    else if (cp <= 0xffff) out += "\\u" + cp.toString(16).padStart(4, "0");
+    else out += "\\U" + cp.toString(16).padStart(8, "0");
+  }
+  return out + q;
+}
+
+/** Python repr() of a loaded JSON value. */
+function pyRepr(v) {
+  if (typeof v === "string") return reprStr(v);
+  if (typeof v === "number") {
+    if (Number.isNaN(v)) return "nan";
+    if (!Number.isFinite(v)) return v > 0 ? "inf" : "-inf";
+    return floatRepr(v);
+  }
+  if (typeof v === "bigint") return v.toString();
+  if (v === null || v === undefined || typeof v === "boolean") return pyStr(v);
+  if (Array.isArray(v)) return "[" + v.map(pyRepr).join(", ") + "]";
+  const pairs = v instanceof Map ? Array.from(v.entries()) : Object.entries(v);
+  return "{" + pairs.map(([k, x]) => `${pyRepr(k)}: ${pyRepr(x)}`).join(", ") + "}";
+}
+
+/** Python str() of a loaded JSON value. */
+function pyText(v) {
+  return typeof v === "string" ? v : pyRepr(v);
+}
+
+/** Python bool() of a loaded JSON value (empty list, dict and string are false; NaN is true). */
+function pyBool(v) {
+  if (v === null || v === undefined) return false;
+  if (typeof v === "boolean") return v;
+  if (typeof v === "bigint") return v !== 0n;
+  if (typeof v === "number") return v !== 0;
+  if (typeof v === "string" || Array.isArray(v)) return v.length > 0;
+  return v instanceof Map ? v.size > 0 : Object.keys(v).length > 0;
+}
+
+/** Python int() of a loaded JSON value as a BigInt: floats truncated, strings of any-script digits with _ and a sign. */
+function pyInt(v) {
+  if (typeof v === "bigint") return v;
+  if (typeof v === "boolean") return v ? 1n : 0n;
+  if (typeof v === "number") {
+    if (Number.isNaN(v)) throw pyError("ValueError", "cannot convert float NaN to integer");
+    if (!Number.isFinite(v)) throw pyError("OverflowError", "cannot convert float infinity to integer");
+    return BigInt(Math.trunc(v));
+  }
+  if (typeof v !== "string") {
+    throw pyError("TypeError", `int() argument must be a string, a bytes-like object or a real number, not '${typeName(v)}'`);
+  }
+  const s = strip(v);
+  const sign = s[0] === "+" || s[0] === "-" ? s[0] : "";
+  let digits = "";
+  let afterDigit = false;
+  let ok = s.length > sign.length;
+  for (const c of s.slice(sign.length)) {
+    const d = C.digits[c];
+    if (d !== undefined && d >= 0) {
+      digits += d;
+      afterDigit = true;
+    } else if (c === "_" && afterDigit) afterDigit = false;
+    else {
+      ok = false;
+      break;
+    }
+  }
+  if (!ok || !afterDigit) throw pyError("ValueError", `invalid literal for int() with base 10: ${reprStr(v)}`);
+  if (digits.length > 4300) {
+    throw pyError("ValueError", `Exceeds the limit (4300 digits) for integer string conversion: value has ${digits.length} digits; `
+      + "use sys.set_int_max_str_digits() to increase the limit");
+  }
+  return BigInt(sign + digits);
+}
+
+/** A BigInt as a Number when it is exact as one (records keep plain numbers), else the BigInt. */
+function small(n) {
+  return n >= -Number.MAX_SAFE_INTEGER && n <= Number.MAX_SAFE_INTEGER ? Number(n) : n;
+}
+
+/** What Python's `for r in records` walks: list items, dict keys, string characters; TypeError for anything else. */
+function items(records) {
+  if (Array.isArray(records)) return records;
+  if (typeof records === "string") return Array.from(records);
+  if (isDict(records)) return records instanceof Map ? Array.from(records.keys()) : Object.keys(records);
+  throw pyError("TypeError", `'${typeName(records)}' object is not iterable`);
+}
+
+/** r[key] as Python reads it from a record: KeyError when absent, TypeError when r is not a dict. */
+function field(r, key) {
+  if (!isDict(r)) {
+    const t = typeName(r);
+    if (t === "str") throw pyError("TypeError", "string indices must be integers, not 'str'");
+    if (t === "list") throw pyError("TypeError", "list indices must be integers or slices, not str");
+    throw pyError("TypeError", `'${t}' object is not subscriptable`);
+  }
+  const v = dictGet(r, key);
+  if (v === undefined) throw pyError("KeyError", `'${key}'`);
+  return v;
+}
+
 /** check_page, plus the page reader it used (or null). */
 function core(html, opts) {
   const handover = { reader: null };
@@ -217,8 +364,10 @@ function core(html, opts) {
 
 /** Pages already judged "ok", per site; checkPage here also asks whether a deep address shows one of them. */
 class SiteMemory {
-  /** perHost: how many page records to keep for each site (the oldest go first). */
+  /** perHost: how many page records to keep for each site (the oldest go first); a whole number of at least 1. */
   constructor(perHost = PER_HOST) {
+    const whole = (typeof perHost === "number" && Number.isInteger(perHost)) || typeof perHost === "bigint";
+    if (!whole || perHost < 1) throw new RangeError("per_host must be at least 1");
     this.perHost = perHost;
     this.hosts = new Map();
   }
@@ -281,7 +430,7 @@ class SiteMemory {
     if (!seen) this.hosts.set(host, (seen = new Map()));
     seen.delete(record.k);
     seen.set(record.k, record);
-    while (seen.size > this.perHost) seen.delete(seen.keys().next().value);
+    while (seen.size > this.perHost && seen.size > 0) seen.delete(seen.keys().next().value);
   }
 
   /** The core result turned into the core's "not found" verdict when the memory found a match. */
@@ -332,34 +481,54 @@ class SiteMemory {
     fs.writeFileSync(path, this.dumps(), "utf8");
   }
 
-  /** A memory rebuilt from toDict's data or Python's to_dict() (unknown fields ignored). */
+  /**
+   * A memory rebuilt from toDict's data or Python's to_dict() (unknown fields ignored). Accepts and refuses what Python's
+   * from_dict does (its int(), bool(), str() and .items()); anything else throws Error("not a falseok memory file (...)").
+   */
   static fromDict(data) {
-    if (!data || typeof data !== "object" || Array.isArray(data)) throw new TypeError("expected an object");
-    const get = (o, k) => {
-      const v = o instanceof Map ? o.get(k) : o[k];
-      if (v === undefined && k !== "per_host" && k !== "hosts") throw new Error(`'${k}'`); // Python's KeyError
-      return v;
-    };
-    const perHost = get(data, "per_host");
-    const mem = new SiteMemory(perHost === undefined ? PER_HOST : Number(perHost));
-    const hosts = get(data, "hosts") || {};
-    for (const [host, records] of hosts instanceof Map ? hosts.entries() : Object.entries(hosts)) {
-      for (const r of records) {
-        mem.learn(host, { k: String(get(r, "k")), r: !!get(r, "r"), n: Number(get(r, "n")), h: BigInt(get(r, "h")),
-          t: Number(get(r, "t")) });
+    try {
+      if (!isDict(data)) throw pyError("AttributeError", `'${typeName(data)}' object has no attribute 'get'`);
+      const perHost = dictGet(data, "per_host");
+      const mem = new SiteMemory(small(pyInt(perHost === undefined ? BigInt(PER_HOST) : perHost)));
+      const got = dictGet(data, "hosts");
+      const hosts = got === undefined ? new Map() : got;
+      if (!isDict(hosts)) throw pyError("AttributeError", `'${typeName(hosts)}' object has no attribute 'items'`);
+      for (const [host, records] of hosts instanceof Map ? hosts.entries() : Object.entries(hosts)) {
+        for (const r of items(records)) {
+          mem.learn(host, { k: pyText(field(r, "k")), r: pyBool(field(r, "r")), n: small(pyInt(field(r, "n"))),
+            h: pyInt(field(r, "h")), t: small(pyInt(field(r, "t"))) });
+        }
       }
+      return mem;
+    } catch (e) {
+      let type = e.name;
+      if (e instanceof RangeError) type = e.message.startsWith("per_host") ? "ValueError" : "RecursionError";
+      throw new Error(`not a falseok memory file (${type}: ${cpSlice(String(e.message), 60)})`);
     }
-    return mem;
   }
 
-  /** A memory from the JSON text of dumps() or of Python's save(). */
+  /** A memory from the JSON text of dumps() or of Python's save(); unreadable JSON: "not a falseok memory file". */
   static loads(text) {
-    return SiteMemory.fromDict(loads(text));
+    let data;
+    try {
+      data = loads(text);
+    } catch (e) {
+      const type = e.name === "JSONDecodeError" ? e.name : e instanceof RangeError ? "RecursionError" : "ValueError";
+      throw new Error(`not a falseok memory file (${type})`);
+    }
+    return SiteMemory.fromDict(data);
   }
 
-  /** Read a memory written by save() (or by the Python package). */
+  /** Read a memory written by save() (or by the Python package); bytes that are not UTF-8 are refused, as in Python. */
   static load(path) {
-    return SiteMemory.loads(fs.readFileSync(path, "utf8"));
+    const raw = fs.readFileSync(path);
+    let text;
+    try {
+      text = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(raw);
+    } catch (e) {
+      throw new Error("not a falseok memory file (UnicodeDecodeError)");
+    }
+    return SiteMemory.loads(text);
   }
 }
 

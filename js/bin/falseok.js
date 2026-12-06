@@ -340,7 +340,8 @@ function readMemory(path) {
   try {
     return SiteMemory.fromDict(data);
   } catch (e) {
-    throw new Error(`${path}: not a falseok site memory file (${e.message})`);
+    // fromDict already says "not a falseok memory file (...)": keep one line, do not wrap it again
+    throw new Error(String(e.message).startsWith("not a falseok memory file") ? e.message : `not a falseok memory file (${e.message})`);
   }
 }
 

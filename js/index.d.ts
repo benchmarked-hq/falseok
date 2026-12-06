@@ -79,13 +79,13 @@ export interface CheckOptions {
   url?: string | null;
   /** The address you ended up at after redirects; may be relative to `url`. */
   finalUrl?: string | null;
-  /** Below this many characters of visible text a page is an empty shell (default 150). */
+  /** Below this many characters of visible text a page is an empty shell (default 150). A number; other values are coerced as before (numeric strings, null), and TypeError only for what cannot be compared with a number (a Symbol). */
   minText?: number;
-  /** Your own rules instead of the bundled ones. */
+  /** Your own rules instead of the bundled ones. An array (or any iterable of compiled rules); TypeError if it is not iterable. */
   signatures?: Signatures | null;
-  /** Ignore these signal ids. */
+  /** Ignore these signal ids: one id as a string, or any iterable of ids: array, Set, Map keys, generator (TypeError if not iterable). */
   disableIds?: string | Iterable<string> | null;
-  /** Accept these categories, e.g. "login_wall" when you scrape behind a login. Throws on an unknown name. */
+  /** Accept these categories, e.g. "login_wall" when you scrape behind a login: one name, or any iterable of names (TypeError if not iterable). Throws on an unknown name. */
   allowCategories?: Category | Iterable<Category> | null;
   /** The current time in epoch milliseconds, for Retry-After dates (default Date.now()). */
   now?: number;

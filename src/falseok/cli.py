@@ -74,8 +74,10 @@ def _memory(path):
         return SiteMemory()
     try:
         return SiteMemory.load(path)
-    except (KeyError, TypeError, AttributeError) as e:
-        raise ValueError(f"{path}: not a falseok site memory file ({e})") from None
+    except (KeyError, TypeError, AttributeError, RecursionError, OverflowError) as e:
+        raise ValueError(f"{path}: not a falseok memory file ({type(e).__name__})") from None
+    except ValueError as e:
+        raise ValueError(f"{path}: {e}") from None
 
 
 def _say(r) -> str:
@@ -325,8 +327,10 @@ def main(argv=None) -> int:
         except OSError:
             pass
         return 0
-    except (OSError, ValueError, csv.Error) as e:
-        print(f"falseok: {e}", file=sys.stderr)
+    except (OSError, ValueError, csv.Error, RecursionError, OverflowError) as e:
+        if isinstance(e, RecursionError):
+            e = "the file's JSON is nested too deep"
+        print(f"falseok: {e}".splitlines()[0], file=sys.stderr)
         return 2
 
 

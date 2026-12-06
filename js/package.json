@@ -1,6 +1,6 @@
 {
   "name": "falseok",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "description": "Catch the 200 OK that isn't: tell when a scraped page is really a block, a login wall or an empty shell.",
   "keywords": ["scraping", "web-scraping", "captcha", "block-detection", "soft-404", "data-quality", "monitoring", "crawler"],
   "license": "MIT",
