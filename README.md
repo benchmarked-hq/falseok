@@ -21,6 +21,9 @@ your pages. It recognises blocks. It never tries to get around them.
 
 Latest release: **0.5.2** (6 Dec 2026): the report, the badge and the run hint in JavaScript too, and a new badge. [What's new](#whats-new) · [Changelog](https://github.com/benchmarked-hq/falseok/blob/main/CHANGELOG.md)
 
+No install: the same check runs as a free actor on the Apify Store. Paste a list of URLs and get a verdict for each one:
+[Blocked Page & Fake 200 OK Checker](https://apify.com/benchmarked/blocked-page-checker).
+
 We run it ourselves: every [Benchmarked scraper on the Apify Store](https://apify.com/benchmarked) passes each page
 and API answer it reads through falseok and saves the counts with the run.
 
