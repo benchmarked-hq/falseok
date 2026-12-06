@@ -18,6 +18,8 @@ listed here.
 - Corrupt memory files: JavaScript is now as strict as Python.
 - Retry-After and retry values that are not finite, are huge or are not ASCII are treated as unreadable.
 - An address that cannot be parsed is treated as missing, with no exception.
+- A host in square brackets that is not an IPv6 address (`http://[zz]/`) is unreadable on every Python version; early
+  3.10 patch releases used to accept it, so the same call could give two answers.
 - Only ASCII digits count as numbers; a status of `404.0` is 404.
 - The command-line exit code is now the same in both languages on too-deeply nested JSON.
 - How it was found: 35,800 hostile inputs, and the installed packages checked on Python 3.10 to 3.14 and Node 18, 20,

@@ -17,7 +17,10 @@ from functools import lru_cache
 from html import unescape
 from importlib import resources
 from typing import List, Optional, Union
-from urllib.parse import parse_qsl, unquote, urljoin, urlsplit
+import ipaddress
+from urllib.parse import parse_qsl, unquote
+from urllib.parse import urljoin as _stdlib_urljoin
+from urllib.parse import urlsplit as _stdlib_urlsplit
 
 # When several signals fire, the strongest category wins.
 PRIORITY = [
@@ -1240,6 +1243,48 @@ def _headers(headers) -> dict:
         name, value = name.strip().lower(), str(value).strip()
         out[name] = f"{out[name]}, {value}" if name in out else value
     return out
+
+
+_IPVFUTURE = re.compile(r"v[a-fA-F0-9]+\.[a-zA-Z0-9\-._~!$&'()*+,;=:]+")
+
+
+def _check_host(address: str) -> None:
+    """ValueError for a host in square brackets that is not an IPv6 (or IPvFuture) address. Python does this check
+    itself since 3.11.4 (and late 3.10 patch releases), with small differences between versions; done here too, by the
+    strictest of those rules, so every Python (and the JavaScript package) reads an address the same way."""
+    netloc = _stdlib_urlsplit(address).netloc
+    if "[" not in netloc and "]" not in netloc:
+        return
+    rest = netloc.rpartition("@")[2]
+    before, opened, bracketed = rest.partition("[")
+    if not opened:
+        raise ValueError("Invalid IPv6 URL")
+    host, _, port = bracketed.partition("]")
+    if before or (port and not port.startswith(":")):
+        raise ValueError("Invalid IPv6 URL")
+    if host[:1] == "v":
+        if not _IPVFUTURE.fullmatch(host):
+            raise ValueError("IPvFuture address is invalid")
+    elif isinstance(ipaddress.ip_address(host), ipaddress.IPv4Address):
+        raise ValueError("An IPv4 address cannot be in brackets")
+
+
+def urlsplit(address: str):
+    """urllib's urlsplit, with the bracketed-host check on every Python (_check_host)."""
+    parts = _stdlib_urlsplit(address)
+    if "[" in address or "]" in address:
+        _check_host(address)
+    return parts
+
+
+def urljoin(base: str, address: str) -> str:
+    """urllib's urljoin, with the bracketed-host check on every Python (_check_host)."""
+    joined = _stdlib_urljoin(base, address)
+    if "[" in base or "]" in base:
+        _check_host(base)
+    if "[" in address or "]" in address:
+        _check_host(address)
+    return joined
 
 
 @lru_cache(maxsize=64)  # one page reads the same addresses in _address_signals and again in _ok_doubt (never changed)
