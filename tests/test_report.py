@@ -210,11 +210,34 @@ class TestBadge(unittest.TestCase):
         w = [int(ET.fromstring(report.badge_svg(*a)).get("width")) for a in [(5,), (1240,), (1240, 1203)]]
         self.assertEqual(w, sorted(w))
         self.assertLess(w[0], w[-1])
-        self.assertLess(report._text_width("iii"), report._text_width("mmm"))
 
-    def test_colour(self):
-        self.assertIn("#2da44e", report.badge_svg(100, 99))
-        self.assertIn("#cf222e", report.badge_svg(100, 10))
+    def test_brand_design(self):
+        # The plain badge is the 170x32 brand badge: dark card, ghost, "false" + orange "ok", divider, "checked".
+        svg = report.badge_svg()
+        root = ET.fromstring(svg)
+        self.assertEqual((root.get("width"), root.get("height"), root.get("aria-label")), ("170", "32", "falseok: checked"))
+        self.assertIn('rx="6" fill="#15181C"', svg)
+        self.assertIn('fill="#E8590C" textLength="16" lengthAdjust="spacingAndGlyphs">ok<', svg)
+        self.assertIn(">|<", svg)
+
+    def test_layout_does_not_depend_on_fonts(self):
+        # Every text run has its own x; every word has a fixed length; the right text ends inside the card.
+        for args in [(), (1,), (1240, 1203), (10 ** 9, 10 ** 9)]:
+            root = ET.fromstring(report.badge_svg(*args))
+            texts = list(root.iter("{http://www.w3.org/2000/svg}text"))
+            self.assertEqual(len(texts), 4)
+            self.assertTrue(all(t.get("x") for t in texts))
+            right = texts[-1]
+            end = float(right.get("x")) + float(right.get("textLength"))
+            self.assertLessEqual(end + 14, int(root.get("width")))
+            self.assertAlmostEqual(float(right.get("textLength")), len(right.text) * 7.2)
+
+    def test_system_fonts_only(self):
+        svg = report.badge_svg(1240, 1203)
+        for word in ("@font-face", "@import", "url(", "<style", "Space Grotesk", "JetBrains"):
+            self.assertNotIn(word, svg)
+        self.assertIn("sans-serif", svg)
+        self.assertIn("monospace", svg)
 
     def test_bad_numbers(self):
         with self.assertRaises(ValueError):

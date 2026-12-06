@@ -106,7 +106,8 @@ test("S10: the CLI memory-file error is one clean line", () => {
   const p = spawnSync(process.execPath, [path.join(__dirname, "..", "bin", "falseok.js"), "page", "--memory", file,
     "--url", "http://x.com/a", html], { encoding: "utf8" });
   assert.strictEqual(p.status, 2);
-  assert.match(p.stderr.trim(), /^falseok: not a falseok memory file \([^()]*\)$|^falseok: not a falseok memory file \(\w+: .*\)$/);
+  // the path, then the reason: the same line the Python command prints
+  assert.strictEqual(p.stderr.trim(), `falseok: ${file}: not a falseok memory file (AttributeError: 'list' object has no attribute 'get')`);
   assert.ok(!/site memory file/.test(p.stderr));
   assert.strictEqual((p.stderr.match(/not a falseok/g) || []).length, 1);
 });

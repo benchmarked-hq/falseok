@@ -201,24 +201,16 @@ def load_results(path: str) -> list:
     return data
 
 
-# Approximate advance widths at 11px Verdana (the usual badge font), in tenths of a pixel.
-_NARROW = dict.fromkeys("ijl|!.,:;'", 31)
-_NARROW.update(dict.fromkeys("frt()[]-/ I", 45))
-_WIDE = dict.fromkeys("mwMW%", 100)
-_WIDE.update(dict.fromkeys("ABCDEGHKNOQRUVXY&", 80))
-_DIGIT = 70
-_DEFAULT = 68
+# The badge uses only fonts already on the reader's computer: a README image is shown through <img>, which loads none.
+_SANS = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif"
+_MONO = "ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace"
+_MONO_ADVANCE = 72  # tenths of a pixel per character of 12px monospace (0.6 em); textLength holds every run to it
+_BADGE_TEXT_X = 104  # where the right-hand text starts, after the logo, "falseok" and the divider
 
 
-def _text_width(text: str) -> int:
-    """Approximate rendered width of text in pixels at 11px, from the table above (no font file needed)."""
-    tenths = 0
-    for ch in text:
-        if ch.isdigit():
-            tenths += _DIGIT
-        else:
-            tenths += _NARROW.get(ch, _WIDE.get(ch, _DEFAULT))
-    return (tenths + 9) // 10
+def _tenths(t: int) -> str:
+    """Tenths of a pixel as the shortest decimal, e.g. 504 -> "50.4", 510 -> "51" (integer maths, same in JS)."""
+    return f"{t // 10}.{t % 10}" if t % 10 else str(t // 10)
 
 
 def _badge_text(checked: Optional[int], usable: Optional[int]) -> str:
@@ -232,26 +224,34 @@ def _badge_text(checked: Optional[int], usable: Optional[int]) -> str:
 
 
 def badge_svg(checked: Optional[int] = None, usable: Optional[int] = None) -> str:
-    """A small two-part SVG badge ("falseok | checked" or "falseok | 1,240 pages · 97% usable") that loads nothing."""
+    """The brand badge (ghost, "falseok", "| checked" or "| 1,240 pages · 97% usable") as one SVG that loads nothing.
+
+    Every text run has its own x and a fixed textLength, so the layout is the same whatever system font draws it; the
+    width grows with the right-hand text (12px monospace, 7.2 px a character).
+    """
     if checked is not None and checked < 0 or usable is not None and (checked is None or not 0 <= usable <= checked):
         raise ValueError("usable needs checked, and must be between 0 and checked")
-    left, right = "falseok", _badge_text(checked, usable)
-    lw, rw = _text_width(left) + 12, _text_width(right) + 12
-    w = lw + rw
-    share = _pct(usable, checked) if usable is not None and checked else 100
-    colour = "#2da44e" if share >= 95 else "#E8590C" if share >= 80 else "#cf222e"
-    label = html.escape(f"{left}: {right}")
+    right = _badge_text(checked, usable)
+    tl = len(right) * _MONO_ADVANCE
+    w = _BADGE_TEXT_X + (tl + 9) // 10 + 15
+    label = html.escape(f"falseok: {right}")
+    fit = 'lengthAdjust="spacingAndGlyphs"'
     return (
-        f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="20" viewBox="0 0 {w} 20" role="img" '
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="32" viewBox="0 0 {w} 32" role="img" '
         f'aria-label="{label}"><title>{label}</title>'
-        f'<linearGradient id="s" x2="0" y2="100%"><stop offset="0" stop-color="#bbb" stop-opacity=".1"/>'
-        f'<stop offset="1" stop-opacity=".1"/></linearGradient>'
-        f'<clipPath id="r"><rect width="{w}" height="20" rx="3" fill="#fff"/></clipPath>'
-        f'<g clip-path="url(#r)"><rect width="{lw}" height="20" fill="#15181C"/>'
-        f'<rect x="{lw}" width="{rw}" height="20" fill="{colour}"/><rect width="{w}" height="20" fill="url(#s)"/></g>'
-        f'<g fill="#fff" text-anchor="middle" font-family="Verdana,Geneva,DejaVu Sans,sans-serif" font-size="11">'
-        f'<text x="{lw / 2:g}" y="14">{html.escape(left)}</text>'
-        f'<text x="{lw + rw / 2:g}" y="14">{html.escape(right)}</text></g></svg>'
+        f'<rect x="0.5" y="0.5" width="{w - 1}" height="31" rx="6" fill="#15181C" stroke="#FAFAF7" '
+        f'stroke-opacity="0.22"/>'
+        f'<g transform="translate(4 2.3) scale(0.44)"><path fill-rule="evenodd" fill="#FAFAF7" d="M14 15 Q14 8 21 8 '
+        f'H40 L50 18 V50 A4.5 4.5 0 0 1 41 50 A4.5 4.5 0 0 1 32 50 A4.5 4.5 0 0 1 23 50 A4.5 4.5 0 0 1 14 50 Z '
+        f'M22.5 30 a3 4.5 0 1 0 6 0 a3 4.5 0 1 0 -6 0 Z M35.5 30 a3 4.5 0 1 0 6 0 a3 4.5 0 1 0 -6 0 Z"/>'
+        f'<path fill="#E8590C" d="M40 8 V18 H50 Z"/></g>'
+        f'<g font-family="{_SANS}" font-weight="700" font-size="14">'
+        f'<text x="32" y="21" fill="#FAFAF7" textLength="32" {fit}>false</text>'
+        f'<text x="64" y="21" fill="#E8590C" textLength="16" {fit}>ok</text></g>'
+        f'<g font-family="{_MONO}" font-size="12">'
+        f'<text x="88" y="21" fill="#6F757C">|</text>'
+        f'<text x="{_BADGE_TEXT_X}" y="21" fill="#C9CCD0" textLength="{_tenths(tl)}" {fit}>{html.escape(right)}</text>'
+        f'</g></svg>'
     )
 
 

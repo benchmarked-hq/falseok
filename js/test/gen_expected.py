@@ -74,7 +74,41 @@ def build():
         "allow_disable": run(["page", *every, "--allow", "empty_shell", "--disable", "cf-just-a-moment,datadome"]),
     }
     return {"api_cases": API_CASES, "cli_cases": CLI_CASES, "api": api, "cli": cli, "multi": multi,
-            "check_api": build_check_api(names), "memory": build_memory(names), "cli_v05": build_cli_v05(every)}
+            "check_api": build_check_api(names), "memory": build_memory(names), "cli_v05": build_cli_v05(every),
+            "report": build_report(multi["all_json"][0])}
+
+
+# Badge cases: [checked, usable] (None = not given).
+BADGE_CASES = [[None, None], [0, None], [1, None], [1, 0], [5, None], [1240, None], [1240, 1203], [100, 100],
+               [1000000, 999999], [10 ** 9, 0]]
+
+
+def synthetic(n):
+    """n made-up saved results; the JS test builds the same list (every 5th page a challenge, every 3rd low)."""
+    return [{"file": f"p{i}.html", "verdict": "challenge" if i % 5 == 0 else "ok",
+             "confidence": "low" if i % 3 == 0 else "high", "reason": "made up", "action": "keep"} for i in range(n)]
+
+
+def build_report(all_json):
+    """report.py on the stored pages' --json output, the hostile fixture and made-up runs; badges and hint lines."""
+    from falseok import report
+    hostile = report.load_results(f"{FIX}/report_results.json")
+    pages = json.loads(all_json)
+    when = "2026-12-06 12:00"
+    return {
+        "badge_cases": BADGE_CASES,
+        "badges": [report.badge_svg(*c) for c in BADGE_CASES],
+        "markdown": [report.badge_markdown(*c) for c in BADGE_CASES]
+        + [report.badge_markdown(1240, 1203, image="docs/b.svg", link="report.html")],
+        "hints": {str(n): report.suggestion_line(n) for n in (0, 99, 100, 1240, 1234567)},
+        "pages": report.build_report(pages, title="Stored <pages> & 'quotes'", generated=when),
+        "pages_summary": report.summary(pages),
+        "hostile": report.build_report(hostile, generated=when),
+        "hostile_summary": report.summary(hostile),
+        "empty": report.build_report([]),
+        "synthetic_1240": report.build_report(synthetic(1240), title="Big run", generated=when),
+        "synthetic_3000": report.build_report(synthetic(3000)),
+    }
 
 
 # check_api cases: the JSON fixtures and every stored page, with a few option sets (JS option names).

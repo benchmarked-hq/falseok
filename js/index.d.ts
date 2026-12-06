@@ -166,6 +166,47 @@ export function checkPagesWithMemory(
   options?: CheckOptions & { memory?: SiteMemory },
 ): PageResult[];
 
+/** One row of the report's not-usable table. */
+export interface ReportRow {
+  name: string;
+  verdict: string;
+  confidence: string;
+  reason: string;
+  signals: string[];
+  action: string;
+}
+
+/** The numbers behind the report (the Python package's summary()). */
+export interface ReportSummary {
+  falseok_version: string;
+  checked: number;
+  usable: number;
+  not_usable: number;
+  usable_percent: number;
+  high_confidence: number;
+  high_confidence_percent: number;
+  verdicts: Record<string, number>;
+  not_ok: ReportRow[];
+}
+
+/** A result to report on: a checkPage result, its saved `falseok page --json` entry, or a Map of the same keys. */
+export type ReportInput = PageResult | Record<string, unknown> | Map<string, unknown>;
+
+/** The numbers behind the report: pages checked, usable, high confidence, verdict counts, the not-usable rows. */
+export function summary(results: Iterable<ReportInput>): ReportSummary;
+/** One self-contained HTML page for these results that loads nothing; the same bytes as the Python package. */
+export function buildReport(results: Iterable<ReportInput>, options?: { title?: string | null; generated?: string | null }): string;
+/** Write buildReport() to path and return the summary without the row list. */
+export function writeReport(
+  results: Iterable<ReportInput>,
+  path: string,
+  options?: { title?: string | null; generated?: string | null },
+): Omit<ReportSummary, "not_ok">;
+/** The README badge as one SVG that loads nothing: "falseok | checked" or "falseok | 1,240 pages · 97% usable". */
+export function badgeSvg(checked?: number | null, usable?: number | null): string;
+/** The README line for a saved badge file: the image, linked to the repository (or a report). */
+export function badgeMarkdown(checked?: number | null, usable?: number | null, options?: { image?: string; link?: string }): string;
+
 export const VERDICTS: readonly Verdict[];
 export const version: string;
 // No `export default` here: the package is CommonJS, so `import falseok from "falseok"` already gives this module.

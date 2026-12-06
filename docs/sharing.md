@@ -26,20 +26,33 @@ html = falseok.build_report(results)
 numbers = falseok.summary(results)   # checked, usable, usable_percent, high_confidence, verdicts, not_ok rows
 ```
 
+In JavaScript (the same HTML, byte for byte, for the same results):
+
+```js
+const { writeReport, buildReport, summary } = require("falseok");
+
+writeReport(results, "report.html", { title: "Shop crawl" });   // results: checkPage results or saved --json entries
+const html = buildReport(results);
+```
+
 ## The badge
 
 ```bash
 falseok badge results.json            # writes falseok-badge.svg, prints the README line
-falseok badge                         # without results: a plain "falseok | checked" badge
+falseok badge                         # without results: the plain "falseok | checked" badge
 ```
 
 ```
 [![checked with falseok: 1,240 pages · 97% usable](falseok-badge.svg)](https://github.com/benchmarked-hq/falseok)
 ```
 
-A small SVG ("falseok | 1,240 pages · 97% usable", or "falseok | checked") that loads nothing. Add it to your README
-only if you want to; nothing adds it for you. In Python: `falseok.badge_svg(checked, usable)` and
-`falseok.badge_markdown(checked, usable, image=..., link=...)`.
+A small dark badge, 32 pixels high: the falseok ghost, "false**ok**", a divider, then "checked" or "1,240 pages ·
+97% usable". It is one SVG file that loads nothing: no web fonts (GitHub shows README images through `<img>`, which
+loads none), only the fonts already on the reader's computer, and every word is placed and sized by the file itself,
+so it looks the same whichever font draws it. The plain badge is 170 pixels wide; with numbers it grows to fit them.
+Add it to your README only if you want to; nothing adds it for you. In Python: `falseok.badge_svg(checked, usable)`
+and `falseok.badge_markdown(checked, usable, image=..., link=...)`. In JavaScript: `badgeSvg(checked, usable)` and
+`badgeMarkdown(checked, usable, { image, link })`, the same bytes.
 
 ## The one hint line
 
@@ -47,4 +60,4 @@ After a run of 100 pages or more, in text mode on a terminal, `falseok page` pri
 to make a report. It is never printed with `--json`, into a pipe or a file, or for smaller runs. `FALSEOK_QUIET=1`
 hides it.
 
-The report and the badge are in the Python package only for now.
+All three work the same way in the JavaScript package (`npx falseok report ...`, `npx falseok badge ...`).

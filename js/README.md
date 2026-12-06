@@ -3,7 +3,7 @@
 **Your scraper didn't fail. It succeeded at saving a captcha.**
 
 `falseok` tells you when a scraped page that came back `200 OK` is really a block, a login wall or an empty shell.
-This is the JavaScript package: the page check, the site memory and the API check of the
+This is the JavaScript package: the page check, the site memory, the API check, the report and the badge of the
 [Python package](https://pypi.org/project/falseok/), with the same verdicts, checked field by field on the same stored
 pages.
 
@@ -98,13 +98,25 @@ plus `--signatures`, `--extra-signatures`, `--disable`, `--allow`, `--urls FILE`
 
 The output and exit codes are those of the Python command: 0 when every page is ok, 1 when one is not, 2 on an error.
 
+### Share the results
+
+```bash
+npx falseok page pages/*.html --json > results.json
+npx falseok report results.json -o report.html   # one HTML file, loads nothing from the network
+npx falseok badge results.json                    # writes falseok-badge.svg and prints the README line
+```
+
+`falseok report <results|-> [-o FILE] [--title TITLE]` and `falseok badge [results|-] [-o FILE]`. In code:
+`buildReport(results, { title, generated })`, `writeReport(results, path, options)`, `summary(results)`,
+`badgeSvg(checked, usable)` and `badgeMarkdown(checked, usable, { image, link })`. The report and the badge are the
+same bytes as the Python package's for the same results. After a run of 100 pages or more, in text mode on a
+terminal, `falseok page` prints one line on stderr about the report; `FALSEOK_QUIET=1` hides it. Details:
+[docs/sharing.md](https://github.com/benchmarked-hq/falseok/blob/main/docs/sharing.md).
+
 ## What is not here
 
-Only in the Python package (`pip install falseok`) for now:
-
-- the dataset check (`falseok data today.json --vs yesterday.json`: rows that silently disappeared, fields that went
-  empty);
-- the shareable HTML report (`falseok report`) and the README badge (`falseok badge`).
+Only in the Python package (`pip install falseok`) for now: the dataset check (`falseok data today.json --vs
+yesterday.json`: rows that silently disappeared, fields that went empty).
 
 ## How well it works
 

@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.5.2 (2026-12-06)
+
+Page verdicts, rules and signatures are unchanged. New are the sharing tools in JavaScript and a new badge.
+
+- New badge in both languages: the falseok brand badge (dark card, the ghost, "false**ok**", a divider, then
+  "checked" or "1,240 pages · 97% usable"), 32 pixels high, 170 wide when plain. It uses only the reader's system
+  fonts and places and sizes every word itself, so it looks the same whatever font draws it. Same function, command
+  and `aria-label` as before; the old green/orange/red right half is gone.
+- JavaScript: `falseok report` and `buildReport()` / `writeReport()` / `summary()`: the same HTML report as Python,
+  byte for byte, for the same results.
+- JavaScript: `falseok badge` and `badgeSvg()` / `badgeMarkdown()`: the same SVG and README line as Python.
+- JavaScript: the one hint line after a run of 100 pages or more on a terminal, with the same text and conditions as
+  Python (`FALSEOK_QUIET=1` hides it).
+- Only the dataset check (`falseok data`) is still Python-only.
+- JavaScript command: a memory file that is not a falseok memory file is reported with its path and the same words as
+  in Python (`FILE: not a falseok memory file (JSONDecodeError)`); it used to print the JSON parser's message.
+
 ## 0.5.1 (2026-12-06)
 
 Fixes only. Verdicts on real pages are unchanged: the 44,244 stored results are identical to 0.5.0, in Python and in

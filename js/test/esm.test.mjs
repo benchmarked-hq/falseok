@@ -16,3 +16,12 @@ test("ESM import gives the same functions as require", () => {
   assert.strictEqual(falseok, cjs);
   assert.strictEqual(checkPage("<html><title>Just a moment...</title></html>").verdict, "challenge");
 });
+
+test("ESM import has the report and badge functions", async () => {
+  const esm = await import("falseok");
+  const cjs = require("falseok");
+  for (const name of ["summary", "buildReport", "writeReport", "badgeSvg", "badgeMarkdown"]) {
+    assert.strictEqual(typeof esm[name], "function", name);
+    assert.strictEqual(esm[name], cjs[name], name);
+  }
+});

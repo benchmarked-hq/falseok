@@ -1,10 +1,12 @@
 #!/usr/bin/env node
 "use strict";
-// Command line: falseok page ... / falseok api ... (the same options, output and exit codes as the Python package).
+// Command line: falseok page ... / api ... / report ... / badge ... (the same options, output and exit codes as the
+// Python package).
 const fs = require("fs");
 const pathlib = require("path");
 const { checkPage, checkApi, checkPagesWithMemory, SiteMemory, loadSignatures, version } = require("../index.js");
 const { PRIORITY } = require("../lib/page");
+const { summary, buildReport, badgeSvg, badgeMarkdown, parseResults, suggestionLine } = require("../lib/report");
 const { loads } = require("../lib/pyjson");
 const { strip, splitlines } = require("../lib/text");
 
@@ -33,10 +35,40 @@ const API_OPTIONS = {
   "--status": ["status", true], "--headers": ["headers", true], "--url": ["url", true],
   "--empty-is-error": ["emptyIsError", false], "--json": ["json", false], "--help": ["help", false],
 };
-// Commands that live only in the Python package for now.
-const PYTHON_ONLY = {
-  data: "the dataset check (falseok data)", report: "the HTML report (falseok report)", badge: "the README badge (falseok badge)",
+const REPORT_USAGE = "usage: falseok report [-h] [-o FILE] [--title TITLE] results";
+const REPORT_HELP = `${REPORT_USAGE}
+
+positional arguments:
+  results               the saved output of \`falseok page ... --json\`, or - for stdin
+
+options:
+  -h, --help            show this help message and exit
+  -o FILE, --output FILE
+                        where to write it (default report.html)
+  --title TITLE         the page's title (default: the headline numbers)
+`;
+const BADGE_USAGE = "usage: falseok badge [-h] [-o FILE] [results]";
+const BADGE_HELP = `${BADGE_USAGE}
+
+positional arguments:
+  results               the saved output of \`falseok page ... --json\`, or - for stdin; without it the badge just says
+                        'checked'
+
+options:
+  -h, --help            show this help message and exit
+  -o FILE, --output FILE
+                        where to write the SVG (default falseok-badge.svg)
+`;
+// name -> [key, takes a value, repeatable, name in argparse's messages]
+const REPORT_OPTIONS = {
+  "-o": ["output", true, false, "-o/--output"], "--output": ["output", true, false, "-o/--output"],
+  "--title": ["title", true], "--help": ["help", false],
 };
+const BADGE_OPTIONS = {
+  "-o": ["output", true, false, "-o/--output"], "--output": ["output", true, false, "-o/--output"], "--help": ["help", false],
+};
+// Commands that live only in the Python package for now.
+const PYTHON_ONLY = { data: "the dataset check (falseok data)" };
 const PAGE_HELP = `${PAGE_USAGE}
 
 Is this HTML page real content or a block page?
@@ -79,8 +111,8 @@ positional arguments:
   {page,api,report,badge,data}
     page                is this HTML page real content or a block page?
     api                 is this JSON answer the data, or an error dressed as 200 OK?
-    report              the HTML report: only in the Python package (pip install falseok)
-    badge               the README badge: only in the Python package (pip install falseok)
+    report              turn \`falseok page --json\` results into one HTML page you can share
+    badge               write a README badge (SVG) and print the markdown line for it
     data                the dataset check: only in the Python package (pip install falseok)
 
 options:
@@ -132,6 +164,25 @@ function parseApi(argv) {
   return args;
 }
 
+/** The report subcommand's arguments: one results file, -o/--output and --title. */
+function parseReport(argv) {
+  const args = parseOptions(argv, REPORT_OPTIONS, REPORT_USAGE);
+  if (args.help) return args;
+  if (!args.files.length) throw new UsageError("the following arguments are required: results", REPORT_USAGE);
+  if (args.files.length > 1) throw new UsageError(`unrecognized arguments: ${args.files.slice(1).join(" ")}`, USAGE);
+  if (args.output === undefined) args.output = "report.html";
+  return args;
+}
+
+/** The badge subcommand's arguments: an optional results file and -o/--output. */
+function parseBadge(argv) {
+  const args = parseOptions(argv, BADGE_OPTIONS, BADGE_USAGE);
+  if (args.help) return args;
+  if (args.files.length > 1) throw new UsageError(`unrecognized arguments: ${args.files.slice(1).join(" ")}`, USAGE);
+  if (args.output === undefined) args.output = "falseok-badge.svg";
+  return args;
+}
+
 /** Options and positional arguments of one subcommand, with argparse's rules (unique prefixes, --opt=value, "--"). */
 function parseOptions(argv, OPTIONS, usage) {
   const args = { files: [], header: [], disable: [], allow: [], jobs: "1", json: false, emptyIsError: false, help: false };
@@ -159,13 +210,13 @@ function parseOptions(argv, OPTIONS, usage) {
       name = hits[0] || null;
     }
     if (!name) throw new UsageError(`unrecognized arguments: ${a}`, USAGE);
-    const [key, takes, many] = OPTIONS[name];
+    const [key, takes, many, label = name] = OPTIONS[name];
     let value = true;
     if (takes) {
       if (eq > 0) value = a.slice(eq + 1);
       else if (i + 1 < argv.length && (argv[i + 1] === "-" || !argv[i + 1].startsWith("-"))) value = argv[++i];
-      else throw new UsageError(`argument ${name}: expected one argument`, usage);
-    } else if (eq > 0) throw new UsageError(`argument ${name}: ignored explicit argument '${a.slice(eq + 1)}'`, usage);
+      else throw new UsageError(`argument ${label}: expected one argument`, usage);
+    } else if (eq > 0) throw new UsageError(`argument ${label}: ignored explicit argument '${a.slice(eq + 1)}'`, usage);
     if (many) args[key].push(value);
     else args[key] = value;
   }
@@ -335,18 +386,17 @@ function readUrls(path) {
 /** The site memory saved at path, or a new empty one when the file does not exist yet. */
 function readMemory(path) {
   if (!fs.existsSync(path)) return new SiteMemory();
-  const text = readFile(path).toString("utf8");
-  const data = loads(text); // a JSON error is reported as it is, as in Python
+  readFile(path); // a file that cannot be read is reported like any other unreadable file
   try {
-    return SiteMemory.fromDict(data);
+    return SiteMemory.load(path);
   } catch (e) {
-    // fromDict already says "not a falseok memory file (...)": keep one line, do not wrap it again
-    throw new Error(String(e.message).startsWith("not a falseok memory file") ? e.message : `not a falseok memory file (${e.message})`);
+    throw new Error(`${path}: ${e.message}`); // the same line as the Python command: the path, then the reason
   }
 }
 
-/** The page subcommand: check each file, print one line (or JSON), return the worst exit code. */
-function page(args, out, err) {
+/** The page subcommand: check each file, print one line (or JSON; the hint line after 100+ files on a terminal), return
+ * the worst exit code. */
+function page(args, out, err, tty) {
   const split = (values) => {
     const s = new Set();
     for (const v of values) for (const x of v.split(",")) if (x.trim()) s.add(x.trim());
@@ -418,7 +468,62 @@ function page(args, out, err) {
   }
   if (memory) memory.save(args.memory);
   if (args.json) out(`${pyJson(many ? results : results[0], new Set(["retry_after"]))}\n`);
+  else if (args.files.length >= 100 && tty) {
+    const hint = suggestionLine(args.files.length);
+    if (hint) err(`${hint}\n`);
+  }
   return worst;
+}
+
+/** fs.writeFileSync of UTF-8 text whose errors read like Python's "[Errno 2] No such file or directory: 'x'". */
+function writeText(path, text) {
+  try {
+    fs.writeFileSync(path, text, "utf8");
+  } catch (e) {
+    const [no, msg] = ERRNO[e.code] || [Math.abs(e.errno || 0), e.message];
+    throw new Error(`[Errno ${no}] ${msg}: '${path}'`);
+  }
+}
+
+/** The output of `falseok page --json` read from a file, or from stdin for "-". */
+function readResults(path) {
+  if (path !== "-") return parseResults(readFile(path).toString("utf8"), path);
+  let data;
+  try {
+    data = loads(fs.readFileSync(0, "utf8"));
+  } catch (e) {
+    if (e instanceof RangeError) throw new Error("the file's JSON is nested too deep");
+    throw e;
+  }
+  if (data instanceof Map) return [data];
+  if (!Array.isArray(data)) throw new Error("-: expected a JSON list of page results or one result object");
+  return data;
+}
+
+/** Local time as Python's time.strftime("%Y-%m-%d %H:%M"). */
+function now() {
+  const d = new Date();
+  const p = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+
+/** The report subcommand: write the HTML report and print one line of numbers. */
+function reportCmd(args, out) {
+  const results = readResults(args.files[0]);
+  writeText(args.output, buildReport(results, { title: args.title === undefined ? null : args.title, generated: now() }));
+  const s = summary(results);
+  out(`${args.output}: ${s.checked} page${s.checked === 1 ? "" : "s"}, ${s.usable} usable (${s.usable_percent}%)\n`);
+  return 0;
+}
+
+/** The badge subcommand: write the SVG badge and print the README line for it. */
+function badgeCmd(args, out) {
+  let checked = null;
+  let usable = null;
+  if (args.files.length) ({ checked, usable } = summary(readResults(args.files[0])));
+  writeText(args.output, badgeSvg(checked, usable));
+  out(`${badgeMarkdown(checked, usable, { image: args.output })}\n`);
+  return 0;
 }
 
 /** One result as the plain line the CLI prints (without the file name). */
@@ -447,8 +552,10 @@ function api(args, out, err) {
   return r.verdict === "ok" ? 0 : 1;
 }
 
-/** Run the command line on argv; returns the exit code. out/err write text (stdout/stderr by default). */
-function main(argv = process.argv.slice(2), out = (s) => process.stdout.write(s), err = (s) => process.stderr.write(s)) {
+/** Run the command line on argv; returns the exit code. out/err write text (stdout/stderr by default); tty says whether
+ * err is a terminal (the hint line is only printed there). */
+function main(argv = process.argv.slice(2), out = (s) => process.stdout.write(s), err = (s) => process.stderr.write(s),
+  tty = Boolean(process.stderr.isTTY)) {
   try {
     const cmd = argv.find((a) => !a.startsWith("-"));
     const at = cmd === undefined ? argv.length : argv.indexOf(cmd);
@@ -468,18 +575,27 @@ function main(argv = process.argv.slice(2), out = (s) => process.stdout.write(s)
       err(`falseok: ${PYTHON_ONLY[cmd]} is only in the Python package: pip install falseok\n`);
       return 2;
     }
-    if (cmd !== "page" && cmd !== "api") {
+    // name -> [parse, help, run]
+    const COMMANDS = {
+      page: [parsePage, PAGE_HELP, (a) => page(a, out, err, tty)],
+      api: [parseApi, API_HELP, (a) => api(a, out, err)],
+      report: [parseReport, REPORT_HELP, (a) => reportCmd(a, out)],
+      badge: [parseBadge, BADGE_HELP, (a) => badgeCmd(a, out)],
+    };
+    if (!Object.prototype.hasOwnProperty.call(COMMANDS, cmd)) {
       throw new UsageError(`argument cmd: invalid choice: '${cmd}' (choose from 'page', 'api', 'report', 'badge', 'data')`, USAGE);
     }
-    const args = cmd === "page" ? parsePage(argv.slice(at + 1)) : parseApi(argv.slice(at + 1));
+    const [parse, help, run] = COMMANDS[cmd];
+    const args = parse(argv.slice(at + 1));
     if (args.help) {
-      out(cmd === "page" ? PAGE_HELP : API_HELP);
+      out(help);
       return 0;
     }
-    return cmd === "page" ? page(args, out, err) : api(args, out, err);
+    return run(args);
   } catch (e) {
     if (e instanceof UsageError) {
-      const sub = e.usage === PAGE_USAGE ? " page" : e.usage === API_USAGE ? " api" : "";
+      const SUBS = { [PAGE_USAGE]: " page", [API_USAGE]: " api", [REPORT_USAGE]: " report", [BADGE_USAGE]: " badge" };
+      const sub = SUBS[e.usage] || "";
       err(`${e.usage}\nfalseok${sub}: error: ${e.message}\n`);
       return 2;
     }

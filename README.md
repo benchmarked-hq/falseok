@@ -19,7 +19,7 @@ falseok data today.json --vs yesterday.json
 Python and JavaScript (`npm install falseok`, the same page verdicts), zero dependencies, works with whatever fetches
 your pages. It recognises blocks. It never tries to get around them.
 
-Latest release: **0.5.1** (6 Dec 2026), fixes only. [What's new](#whats-new) · [Changelog](https://github.com/benchmarked-hq/falseok/blob/main/CHANGELOG.md)
+Latest release: **0.5.2** (6 Dec 2026): the report, the badge and the run hint in JavaScript too, and a new badge. [What's new](#whats-new) · [Changelog](https://github.com/benchmarked-hq/falseok/blob/main/CHANGELOG.md)
 
 We run it ourselves: every [Benchmarked scraper on the Apify Store](https://apify.com/benchmarked) passes each page
 and API answer it reads through falseok and saves the counts with the run.
@@ -74,7 +74,7 @@ Some of these tools were built for a narrower job (only Cloudflare challenges, o
 **Speed:** about 1.5 times faster than the most used JavaScript detector, level with the Rust classifier, about 31.9 times faster than the new Python classifier. The quickest checks (the Rust challenge detector, the proxy add-on's ban rule, the Cloudflare checks, status code, page size) are faster still, because they read almost nothing or stop at the first match. Next to a download of 500 ms or more, under 2 ms is noise.
 <!-- bench:end -->
 
-The table above was measured with 0.5.0, code frozen, on pages no version was tuned on; 0.4.0 scores the same in every column, and 0.5.1 gives the same verdicts as 0.5.0. All five versions on an earlier fresh set and its made-up addresses:
+The table above was measured with 0.5.0, code frozen, on pages no version was tuned on; 0.4.0 scores the same in every column, and 0.5.1 and 0.5.2 give the same verdicts as 0.5.0. All five versions on an earlier fresh set and its made-up addresses:
 
 <p align="center">
   <picture>
@@ -84,6 +84,17 @@ The table above was measured with 0.5.0, code frozen, on pages no version was tu
 </p>
 
 ## What's new
+
+### 0.5.2 (6 Dec 2026): share the results from JavaScript too, and a new badge
+
+Page verdicts, rules and signatures are unchanged.
+
+- JavaScript: `falseok report`, `falseok badge` and the one hint line after a long run, the same as in Python. The
+  report and the badge come out byte for byte the same from both packages.
+- A new badge in both languages, with the ghost. It uses only the reader's system fonts, so it looks the same on
+  GitHub, in a terminal preview and in a report.
+
+<p><img src="https://raw.githubusercontent.com/benchmarked-hq/falseok/main/assets/badge.svg" alt="falseok: checked" width="170" height="32"></p>
 
 ### 0.5.1 (6 Dec 2026): fixes only
 
@@ -338,7 +349,9 @@ falseok report results.json -o report.html   # one HTML file, loads nothing from
 falseok badge results.json                    # writes falseok-badge.svg and prints the README line
 ```
 
-Both are separate files you choose to make; nothing is written into your data. After a run of 100 pages or more on a
+<p><img src="https://raw.githubusercontent.com/benchmarked-hq/falseok/main/assets/badge.svg" alt="falseok: checked" width="170" height="32"></p>
+
+The same two commands exist in the JavaScript package. Both are separate files you choose to make; nothing is written into your data. After a run of 100 pages or more on a
 terminal, `falseok page` prints one line that points here; `FALSEOK_QUIET=1` hides it.
 [docs/sharing.md](https://github.com/benchmarked-hq/falseok/blob/main/docs/sharing.md)
 

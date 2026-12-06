@@ -3,8 +3,9 @@
 const { checkPage, loadSignatures, VERDICTS } = require("./lib/page");
 const { SiteMemory, checkPagesWithMemory } = require("./lib/memory");
 const { checkApi } = require("./lib/api");
+const { summary, buildReport, writeReport, badgeSvg, badgeMarkdown } = require("./lib/report");
 
-const version = "0.5.1";
+const version = "0.5.2";
 
 /** checkPage over a list of pages: each item is { html, ...options } or a bare html string/Buffer. */
 function checkPages(pages, options = {}) {
@@ -15,4 +16,7 @@ function checkPages(pages, options = {}) {
   });
 }
 
-module.exports = { checkPage, checkPages, checkApi, SiteMemory, checkPagesWithMemory, loadSignatures, VERDICTS, version };
+module.exports = {
+  checkPage, checkPages, checkApi, SiteMemory, checkPagesWithMemory, loadSignatures, VERDICTS, version,
+  summary, buildReport, writeReport, badgeSvg, badgeMarkdown,
+};

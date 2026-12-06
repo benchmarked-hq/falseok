@@ -1,0 +1,15 @@
+[
+ {"file": "<b>&'x\".html", "verdict": "challenge", "confidence": "high", "reason": "", "signals": [{"id": "a"}, {"id": ""}, "s", {"id": 7}, {"id": 2.5}]},
+ {"file": "missing.html", "verdict": null, "error": "No such file or directory"},
+ {"url": "https://example.com/café?a=1&b=2", "verdict": "login_wall", "confidence": "medium", "reason": "a login form", "signals": [], "action": "stop"},
+ {"file": "ok.html", "verdict": "ok", "confidence": "high", "reason": "real content", "signals": [], "action": "keep"},
+ {"file": "", "url": "", "verdict": "empty_shell", "confidence": "", "reason": "", "signals": {"id": "x"}, "action": ""},
+ {},
+ 5,
+ "text",
+ [],
+ {"file": 1.0, "verdict": true, "confidence": "high"},
+ {"file": NaN, "verdict": "10", "reason": 0, "error": "zero reason"},
+ {"file": 12345678901234567890, "verdict": "ok", "confidence": "low"},
+ {"file": "a", "file": "dup.html", "verdict": "rate_limited", "action": "backoff", "signals": [{"id": "rl-429"}, {"id": "retry"}]}
+]
