@@ -19,6 +19,9 @@ falseok data today.json --vs yesterday.json
 Pure Python, zero dependencies, works with whatever fetches your pages. Also for JavaScript: `npm install falseok`,
 the same page verdicts. It recognises blocks. It never tries to get around them.
 
+We run it ourselves: every [Benchmarked scraper on the Apify Store](https://apify.com/benchmarked) passes each page
+and API answer it reads through falseok and saves the counts with the run.
+
 ## Twelve tools, the same fresh pages
 
 <!-- bench:start -->
