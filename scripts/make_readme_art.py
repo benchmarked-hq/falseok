@@ -190,7 +190,7 @@ MORE = [  # (title, figure, unit, sentence)
 ]
 # bench:end
 
-# Version comparison, copied by hand from bench-date/rezultate/versiuni/comparatie.json (measured 5 Dec 2026 on test8;
+# Version comparison, copied by hand from bench-date/rezultate/versiuni/comparatie.json, -v04.json and -v05.json (measured 5 Dec 2026 on test8;
 # everyday pages re-scored with the hand-checked labels, speed kept); raw counts only, every percentage is computed below.
 # versions:start
 VERS_SET = {'pages': 40432, 'sites': 30066, 'date': '5 Dec 2026', 'speed_pages': 5071}
@@ -198,9 +198,11 @@ VERS = [  # (name, ms per page, fake 404s caught, all made-up caught, everyday p
     ('v0.1', 15.401, 149, 4865, 35),
     ('v0.2', 2.151, 162, 4897, 32),
     ('v0.3', 1.677, 173, 4910, 31),
+    ('v0.4', 1.697, 173, 4910, 31),
+    ('v0.5', 1.674, 174, 4911, 31),
 ]
-VERS_TOTALS = {'fake_404': 232, 'made_up': 5315, 'everyday': 982, 'made_up_with_url': 5158}
-VERS_JOBS = {'files': 2000, 'one_core_s': 6.4, 'all_cores_s': 1.8}
+VERS_TOTALS = {'fake_404': 232, 'made_up': 5315, 'everyday': 982, 'made_up_with_url': 5159}
+VERS_JOBS = {'files': 2000, 'one_core_s': 6.4, 'all_cores_s': 1.8, 'since': 'v0.3'}
 # versions:end
 NEW03 = [  # (title, one line, code hint lines)
     ('Where the request ended up', 'A redirect to a sign-in, consent, error or home page, a captcha address, '
@@ -322,7 +324,8 @@ def more(t):
 
 
 def versions(t):
-    # The three released versions side by side on the same fresh set: speed, fake 404s, made-up addresses, everyday pages.
+    count = {3: 'Three', 4: 'Four', 5: 'Five', 6: 'Six'}[len(VERS)]
+    # The versions side by side on the same fresh set: speed, fake 404s, made-up addresses, everyday pages.
     d = design(t)
     x0, x1, label_w, gap = 40, 840, 236, 12
     cw = (x1 - x0 - label_w - gap * len(VERS)) / len(VERS)
@@ -330,7 +333,7 @@ def versions(t):
     tot, (first, last) = VERS_TOTALS, (VERS[0], VERS[-1])
     pct = lambda n, of: 100 * n / of  # noqa: E731
     fast, was, now = round(first[1] / last[1]), round(pct(first[2], tot['fake_404'])), round(pct(last[2], tot['fake_404']))
-    b = text(x0, 72, "Three versions, the same fresh pages", 28, d["fg"], 700)
+    b = text(x0, 72, f"{count} versions, the same fresh pages", 28, d["fg"], 700)
     b += text(x0, 100, f"{tot['everyday']} labelled pages and {tot['made_up']:,} made-up addresses from {VERS_SET['sites']:,} "
                        f"sites none of them was tuned on.", 15, d["mut"])
     b += f'<rect x="{x0}" y="118" width="{x1 - x0}" height="3" fill="{CORNER}"/>\n'
@@ -344,7 +347,7 @@ def versions(t):
     rows = [("Speed per page", "one core, less is better"), ("Fake 404s caught", f"made-up addresses that answer 200 OK"),
             ("All made-up addresses caught", f"of {tot['made_up']:,}"),
             ("Everyday pages right", f"{tot['everyday']} random fresh pages"),
-            ("Many pages at once", f"{VERS_JOBS['files']:,} files, new --jobs")]
+            ("Many pages at once", f"{VERS_JOBS['files']:,} files, --jobs, since {VERS_JOBS['since']}")]
     for r, (title, sub) in enumerate(rows):
         rh = 62
         b += f'<rect x="{x0}" y="{y}" width="{x1 - x0}" height="1" fill="{d["rule"]}"/>\n'
@@ -368,24 +371,26 @@ def versions(t):
                 val = pct(v[3], tot['made_up']) if r == 2 else 100 - pct(v[4], tot['everyday'])
                 b += text(cx, cy + 3, pct_text(val), 20, ink, weight, MONO)
                 if r == 2 and ours:
-                    b += text(cx, cy + 22, f"{pct_text(pct(tot['made_up_with_url'], tot['made_up']))} with final_url",
-                              13, d["ok"], 600, MONO)
+                    b += text(round(cx + cw, 1), cy + 22, f"{pct_text(pct(tot['made_up_with_url'], tot['made_up']))} with final_url",
+                              13, d["ok"], 600, MONO, "end")
             elif ours:
                 j = VERS_JOBS
-                b += text(cx, cy + 3, f"{j['one_core_s']:g} s → {j['all_cores_s']:g} s", 18, ink, weight, MONO)
-                b += text(cx, cy + 22, f"{j['one_core_s'] / j['all_cores_s']:.1f}x more on all cores", 13, d["mut"])
+                b += text(round(cx + cw, 1), cy + 3, f"{j['one_core_s']:g} s → {j['all_cores_s']:g} s", 18, ink, weight, MONO, "end")
+                b += text(round(cx + cw, 1), cy + 22, f"{j['one_core_s'] / j['all_cores_s']:.1f}x more on all cores", 13, d["mut"], 400, SANS, "end")
+            elif v[0] >= VERS_JOBS['since']:
+                pass  # --jobs exists from that version on: one figure, drawn under the newest
             else:
                 b += text(cx, cy + 3, "–", 18, d["mut"], 400, MONO)
         y += rh
     b += f'<rect x="{x0}" y="{y}" width="{x1 - x0}" height="1" fill="{d["rule"]}"/>\n'
     right = [100 - pct(v[4], tot['everyday']) for v in VERS]
     for k, s in enumerate((
-            f"Everyday pages: all three get {pct_text(min(right))} to {pct_text(max(right))} right; the differences there are "
+            f"Everyday pages: all {count.lower()} get {pct_text(min(right))} to {pct_text(max(right))} right; the differences there are "
             f"small. Labels by three independent",
             f"reviewers, the hardest 144 re-checked by hand. Speed: verdict only, one core, {VERS_SET['speed_pages']:,} saved "
             f"pages. Measured {VERS_SET['date']}.")):
         b += text(x0, y + 28 + k * 19, s, 13, d["mut"])
-    label = (f"Three versions on the same fresh pages: {last[0]} is {fast}x faster than {first[0]} "
+    label = (f"{count} versions on the same fresh pages: {last[0]} is {fast}x faster than {first[0]} "
              f"({ms_text(first[1])} to {ms_text(last[1])} ms per page) and catches {now}% of fake 404s (was {was}%).")
     return svg(880, y + 28 + 19 + 26, label, b, d, rx=14)
 
