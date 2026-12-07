@@ -1,5 +1,55 @@
 # Changelog
 
+## 0.6.0 (2026-12-07)
+
+Without the new options, 1,047 of 44,244 stored results differ from 0.5.2: `action` alone in 1,043 (the two `action`
+changes below), and 4 pages newly `empty_shell` by the placeholder rule below. Every other result is the same, field
+for field, in both languages.
+
+- New option `expect` (both languages, and the command line): say what a good page must contain, as a text, a list
+  of texts (any of them), a compiled pattern, or `{"all", "any", "pattern", "keys"}` (`keys`: dotted paths that must
+  exist and not be null in a JSON body). An `ok` page without it becomes the new verdict `missing_content` (confidence
+  `high`, action `drop`, signal `expect-missing`); any other verdict stays. New result field `expected` (`True` /
+  `False`), present in `to_dict()` only when `expect` was given. Also in `check_api` / `checkApi`, `check_pages`,
+  `SiteMemory` (a `missing_content` page is not remembered as good). CLI: `falseok page --expect TEXT`,
+  `--expect-all TEXT`, `--expect-pattern REGEX`; `falseok api --expect TEXT`, `--expect-keys a.b,c`. Without
+  `expect` nothing changes. See `docs/expect.md`.
+- New probe in `SiteMemory` (both languages): `probe_url(url)` / `probeUrl` makes an address of the site that cannot
+  exist, the caller fetches it, `register_probe(...)` / `registerProbe` keeps the answer (`honest`, `soft`, `redirect`
+  or `unknown`). A later deep page the core calls `ok` that is the same "not found" page (the same fingerprint as the
+  probe's answer), or that ended where the probe was sent, becomes `soft_404` (confidence `high`, signal
+  `probe-not-found`); make the probe next to the pages you fetch. Saved with the memory (a new `probes` key, only
+  when used; 0.5 files load). falseok still never touches the network. Without a probe nothing changes. See
+  `docs/probe.md`.
+- Probe guards: a probe answered with the very page it was made next to (new kind `same-as-page`, or that page checked later) is dropped, and the page asked for at a stored redirect target is never flagged (new `anchor=` / `{ anchor }`).
+- New `RunStats` (both languages): ok / not-ok counts per site over the last pages and for the whole run, with
+  `tripped(limit)`. CLI: `falseok page ... --fail-rate 0.3 [--fail-rate-min 20]` prints one line per site over the
+  limit to stderr and exits with the new code 3. Without the flag nothing changes. See `docs/run-brake.md`.
+- New `check_response(resp)` (Python) and `checkResponse(res)` / `checkFetch(res)` (JavaScript), plus
+  `SiteMemory.check_response` / `checkResponse`: pass your HTTP client's response and the body, status, headers and
+  both addresses are filled in (requests, httpx, aiohttp, urllib, urllib3, scrapy; fetch, undici, axios, got). Same
+  result as `check_page` with the same values; no new dependency. See `docs/adapters.md`.
+- `action` for a site that is down for now: a `soft_block` page whose only `soft_block` signals are
+  `server-error-code`, `under-maintenance`, `php-fatal-error`, `something-went-wrong` or `unavailable-title` now says
+  `retry` (`backoff` when the server sent `Retry-After`) instead of `stop`. Any other `soft_block` signal on the page
+  (access denied, automated access, geo block, ...) keeps `stop`. Stored results: 58 of 44,244 (56 `retry`, 2
+  `backoff`).
+- `action` for an `empty_shell` page with no `<script>` at all: a browser would show the same page, so it no longer
+  says `render_js`. It says `retry` (`backoff` with `Retry-After`) when the status is 408, 425, 429 or 5xx, else
+  `drop` (an empty response included). Stored results: 901 `drop`, 84 `retry`. Pages with a script keep `render_js`.
+- One rule changed (both languages): a page under 3,000 characters of text, with 4 or more scripts, that shows two or
+  more unfilled `{{placeholders}}` is `empty_shell` (signal `not-rendered`, "unfilled {{template}} placeholders") when
+  the text left once the placeholders are taken out is under 500 characters. Before, the page's whole text had to be
+  under 500 characters, so a page made mostly of long unfilled placeholders passed as `ok`. Stored results: 4 of
+  44,244 change verdict.
+- JavaScript: `checkPage` is about a third faster on stored real pages, with the same result in every field (44,244
+  stored results compared).
+- Memory: a Python result that has not read `text_length` / `script_count` yet held the whole page several times
+  over (10,000 results of real pages: 6.9 GB). It now holds only the part of the page not read yet (1.6 GB); the
+  values are still measured only when read, and are the same.
+- Memory (JavaScript): `title`, `canonical_url` and `meta_refresh` were pieces cut from the page string, and in V8
+  such a piece keeps the whole page alive (10,000 results: 2.5 GB). They are now their own strings (42 MB).
+
 ## 0.5.2 (2026-12-06)
 
 Page verdicts, rules and signatures are unchanged. New are the sharing tools in JavaScript and a new badge.

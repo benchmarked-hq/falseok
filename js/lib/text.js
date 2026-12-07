@@ -3,9 +3,10 @@
 const { WS } = require("./pyre");
 const T = require("./tables.json");
 
-const WS_RX = new RegExp(`[${WS}]+`, "u");
-const WS_SPLIT = new RegExp(`[${WS}]+`, "gu");
-const SPACE_ONLY = new RegExp(`^[${WS}]+$`, "u");
+const WS_RX = new RegExp(`[${WS}]+`);
+const WS_SPLIT = new RegExp(`[${WS}]+`, "g");
+const WS_COLLAPSE = new RegExp(`[${WS}]{2,}|[${WS.replace(" ", "")}]`, "g");
+const SPACE_ONLY = new RegExp(`^[${WS}]+$`);
 
 const SURROGATE = /[\ud800-\udbff]/;
 
@@ -40,6 +41,11 @@ function cpAdvance(s, at, count) {
 
 /** s[at:at+count] in code points (at is a UTF-16 index). */
 function cpSlice(s, count, at = 0) {
+  if (at >= s.length || count <= 0) return "";
+  const end = at + count;
+  if (end >= s.length) return s.slice(at);
+  const chunk = s.slice(at, end);
+  if (!SURROGATE.test(chunk)) return chunk;
   return s.slice(at, cpAdvance(s, at, count));
 }
 
@@ -53,8 +59,11 @@ function split(s) {
 
 /** True for a UTF-16 unit in WS (Python's whitespace; all of it is in the BMP). */
 function isWs(c) {
-  return (c >= 0x09 && c <= 0x0d) || (c >= 0x1c && c <= 0x20) || c === 0x85 || c === 0xa0 || c === 0x1680
-    || (c >= 0x2000 && c <= 0x200a) || c === 0x2028 || c === 0x2029 || c === 0x202f || c === 0x205f || c === 0x3000;
+  if (c > 0x20 && c < 0x85) return false;
+  if (c === 0x20) return true;
+  if (c < 0x20) return (c >= 0x09 && c <= 0x0d) || c >= 0x1c;
+  return c === 0x85 || c === 0xa0 || c === 0x1680 || (c >= 0x2000 && c <= 0x200a)
+    || c === 0x2028 || c === 0x2029 || c === 0x202f || c === 0x205f || c === 0x3000;
 }
 
 /** str.strip() with no argument: index loops, linear even on long whitespace runs (a `\s+$` regex is quadratic). */
@@ -92,30 +101,107 @@ function isascii(s) {
   return !/[^\x00-\x7f]/.test(s);
 }
 
-const CHARREF = /&(#[0-9]+;?|#[xX][0-9a-fA-F]+;?|[^\t\n\f <&#;]{1,32};?)/gu;
+const HTML5 = Object.assign(Object.create(null), T.html5);
+const NOSEMI = Object.create(null);
+const NOSEMI_FIRST = new Uint8Array(128);
+let MAX_NOSEMI = 0;
+for (const [k, v] of Object.entries(T.html5)) {
+  if (!k.endsWith(";")) {
+    NOSEMI[k] = v;
+    NOSEMI_FIRST[k.charCodeAt(0)] = 1;
+    if (k.length > MAX_NOSEMI) MAX_NOSEMI = k.length;
+  }
+}
+const INVALID_REFS = Object.assign(Object.create(null), T.invalid_charrefs);
 const INVALID_POINTS = new Set(T.invalid_codepoints);
 
 /** html.unescape with the HTML5 entity table of Python's standard library. */
 function unescape(s) {
-  if (!s.includes("&")) return s;
-  return s.replace(CHARREF, (_, ref) => {
-    if (ref[0] === "#") {
-      const hex = ref[1] === "x" || ref[1] === "X";
-      const digits = ref.slice(hex ? 2 : 1).replace(/;$/, "").replace(/^0+(?=.)/, "");
-      const num = digits.length > 12 ? Infinity : parseInt(digits, hex ? 16 : 10);
-      if (Object.prototype.hasOwnProperty.call(T.invalid_charrefs, String(num))) return T.invalid_charrefs[String(num)];
-      if ((num >= 0xd800 && num <= 0xdfff) || num > 0x10ffff) return "�";
-      if (INVALID_POINTS.has(num)) return "";
-      return String.fromCodePoint(num);
+  let amp = s.indexOf("&");
+  if (amp < 0) return s;
+  const n = s.length;
+  let out = "";
+  let pos = 0;
+  while (amp >= 0) {
+    const i = amp + 1;
+    if (i >= n) break;
+    const c0 = s.charCodeAt(i);
+    if (c0 === 35) {
+      const c1 = i + 1 < n ? s.charCodeAt(i + 1) : 0;
+      const hex = c1 === 120 || c1 === 88;
+      let j = i + (hex ? 2 : 1);
+      const dStart = j;
+      if (hex) {
+        while (j < n) {
+          const ch = s.charCodeAt(j);
+          if ((ch >= 48 && ch <= 57) || (ch >= 65 && ch <= 70) || (ch >= 97 && ch <= 102)) j++;
+          else break;
+        }
+      } else {
+        while (j < n) {
+          const ch = s.charCodeAt(j);
+          if (ch >= 48 && ch <= 57) j++;
+          else break;
+        }
+      }
+      if (j > dStart) {
+        let start = dStart;
+        const dEnd = j;
+        if (j < n && s.charCodeAt(j) === 59) j++;
+        while (start < dEnd - 1 && s.charCodeAt(start) === 48) start++;
+        const num = dEnd - start > 12 ? Infinity : parseInt(s.slice(start, dEnd), hex ? 16 : 10);
+        let rep = INVALID_REFS[num];
+        if (rep === undefined) {
+          if ((num >= 0xd800 && num <= 0xdfff) || num > 0x10ffff) rep = "\ufffd";
+          else if (INVALID_POINTS.has(num)) rep = "";
+          else rep = String.fromCodePoint(num);
+        }
+        out += s.slice(pos, amp) + rep;
+        pos = j;
+        amp = s.indexOf("&", pos);
+        continue;
+      }
+      amp = s.indexOf("&", i);
+      continue;
     }
-    if (Object.prototype.hasOwnProperty.call(T.html5, ref)) return T.html5[ref];
-    const cps = Array.from(ref);
-    for (let x = cps.length - 1; x > 1; x--) {
-      const head = cps.slice(0, x).join("");
-      if (Object.prototype.hasOwnProperty.call(T.html5, head)) return T.html5[head] + cps.slice(x).join("");
+    if ((c0 >= 65 && c0 <= 90) || (c0 >= 97 && c0 <= 122)) {
+      let j = i + 1;
+      const max = Math.min(n, i + 32);
+      while (j < max) {
+        const ch = s.charCodeAt(j);
+        if (ch === 59 || ch === 32 || ch === 10 || ch === 9 || ch === 12 || ch === 60 || ch === 38 || ch === 35) break;
+        j++;
+      }
+      if (j < n && s.charCodeAt(j) === 59) j++;
+      const ref = s.slice(i, j);
+      const hit = HTML5[ref];
+      if (hit !== undefined) {
+        out += s.slice(pos, amp) + hit;
+        pos = j;
+        amp = s.indexOf("&", pos);
+        continue;
+      }
+      if (NOSEMI_FIRST[c0]) {
+        const lim = Math.min(ref.length - 1, MAX_NOSEMI);
+        let matched = false;
+        for (let x = lim; x > 1; x--) {
+          const v = NOSEMI[ref.slice(0, x)];
+          if (v !== undefined) {
+            out += s.slice(pos, amp) + v;
+            pos = i + x;
+            amp = s.indexOf("&", pos);
+            matched = true;
+            break;
+          }
+        }
+        if (matched) continue;
+      }
+      amp = s.indexOf("&", j);
+      continue;
     }
-    return "&" + ref;
-  });
+    amp = s.indexOf("&", i);
+  }
+  return pos === 0 ? s : out + s.slice(pos);
 }
 
 /** str.splitlines(). */
@@ -125,4 +211,4 @@ function splitlines(s) {
   return lines;
 }
 
-module.exports = { cpLen, cpSlice, cpAdvance, split, strip, stripChars, rstripChars, isspace, isascii, unescape, splitlines, WS_RX };
+module.exports = { cpLen, cpSlice, cpAdvance, split, strip, stripChars, rstripChars, isspace, isascii, isWs, unescape, splitlines, WS_RX, WS_COLLAPSE };

@@ -1,13 +1,13 @@
 "use strict";
 // Page check: is this "200 OK" page real content, or a block page in disguise? (port of the Python falseok.page)
 const zlib = require("zlib");
-const { rx, escape } = require("./pyre");
-const { cpLen, cpSlice, split, strip, stripChars, rstripChars, isspace, isascii, unescape, splitlines } = require("./text");
+const { rx, escape, lowPrefilter } = require("./pyre");
+const { cpLen, cpSlice, split, strip, stripChars, rstripChars, isspace, isascii, isWs, unescape, splitlines, WS_COLLAPSE } = require("./text");
 const { decode } = require("./decode");
 const { urlsplit, urljoin, unquote, parseQsl, hostname } = require("./url");
 
 const PRIORITY = ["challenge", "captcha", "rate_limited", "login_wall", "consent_wall", "soft_block", "soft_404", "empty_shell"];
-const VERDICTS = ["ok", "not_html", ...PRIORITY, "http_error"];
+const VERDICTS = ["ok", "not_html", ...PRIORITY, "http_error", "missing_content"];
 const DEFAULT_MAX_TEXT = 3000;
 // Title rules read only the first TITLE_SCAN characters (code points) of the title; the result's title stays whole.
 const TITLE_SCAN = 10000;
@@ -19,6 +19,7 @@ const LOGIN_SIDE_TEXT = 800;
 const MAIN_PAGE_TEXT = 3000;
 const SIDE_TEXT = 600;
 const FRAME_ONLY_TEXT = 25;
+const TEMPLATE_LEFT_TEXT = 500; // unfilled {{placeholders}}: under this much text once they are taken out
 const SURE_EMPTY_TEXT = 40;
 const SURE_TEXT = 1000;
 const SURE_PARAGRAPHS = 3;
@@ -44,23 +45,24 @@ function anycase(names) {
 function attrs(name) {
   return String.raw`[^>=]*(?:=[\t\n\r\f ]*(?=(?P<${name}>"[^"]*"|'[^']*'|))(?P=${name})[^>=]*)*`;
 }
+// When followed immediately by (?:>|$), attrs can never fail and never backtracks, so no atomic backreference is needed.
+const ATTRS_END = String.raw`[^>=]*(?:=[\t\n\r\f ]*(?:"[^"]*"|'[^']*'|)[^>=]*)*`;
 
 const NOT_FOUND_WORDS = new Set(["not-found-short", "not-found-text", "not-found-heading", "not-found-title", "not-found-title-long"]);
 const INPUT_NAME = rx(String.raw`\bname[\t\n\r\f ]*=[\t\n\r\f ]*["']?([\w-]+)`, "i", "");
 const INPUT_VALUE = rx(String.raw`\bvalue[\t\n\r\f ]*=[\t\n\r\f ]*(["'])(.*?)\1`, "is", "");
 const WAY_ON = rx(String.raw`<(?:img|a[\t\n\r\f ][^>]*href)\b`, "i", "");
 
-const RAW = ["script", "style", "xmp", "iframe", "noembed", "noframes", "textarea", "title"];
-const OPEN = rx(String.raw`<(?=[/!sStTiInNxX])(?:(?=[/nNtT])(?P<end>/?)(?=[nNtT])(?P<skip>${anycase("noscript|template")})(?=[\s/>])[^>]*(?:>|\Z)`
-  + String.raw`|(?=[sSxXiInNtT])(?P<raw>${anycase(String.raw`s(?:cript|tyle)|xmp|iframe|no(?:embed|frames)|t(?:extarea|itle)`)})(?=[\s/>])${attrs("a")}(?:>|\Z)|!--)`); // a comment's end is found by commentEnd: Python's !--(?:[^-]+|-(?!-!?>))*(?:--!?>|\Z) overflows V8's regex stack on MBs
-const CLOSE = {};
-for (const t of RAW) CLOSE[t] = rx(String.raw`</${anycase(t)}(?=[\s/>])[^>]*(?:>|\Z)`);
-const SVG = rx(String.raw`<${anycase("svg")}(?=[\s/>])(?:[^>]*(?<=/)>|(?=(?P<s>(?:[^<]+|<(?!/${anycase("svg")}|(?:${anycase("body|main|article|section|p|div|h1|h2|h3|ul|table|footer")})[\s/>]))*))(?P=s)(?:</${anycase("svg")}[^>]*(?:>|\Z))?)`);
-const BLOCK_TAG = rx(String.raw`</?(?=[dDlLpPtTiIhHbBuUsSfFaAnNoOmM])(?:${anycase(
+const SVG_WS = require("./pyre").WS;
+const SVG_OPEN = new RegExp(`<[sS][vV][gG](?=[${SVG_WS}/>])`, "g");
+const SVG_STOP = new RegExp(`<(?:\\/[sS][vV][gG]|(?:${anycase("body|main|article|section|p|div|h1|h2|h3|ul|table|footer")})(?=[${SVG_WS}/>]))`, "g");
+const BLOCK_PREFIX = `</?(?:${anycase(
   String.raw`d(?:iv|d|t|l|etails|ialog)|l(?:i|abel|egend)|p(?:re)?|t(?:d|r|h(?:ead)?|able|body|itle|foot|extarea)|i(?:mg|nput)`
   + String.raw`|h(?:[1-6]|eader|r|tml)|b(?:r|utton|ody|lockquote)|ul|s(?:ection|elect|ummary)|f(?:ooter|orm|ig(?:ure|caption)`
-  + String.raw`|ieldset)|a(?:rticle|side|ddress)|nav|o(?:ption|l)|main`)})(?:>|[\t\n\r\f /]${attrs("a")}(?:>|\Z))`);
-const ANY_TAG = rx(String.raw`<(?:/?[a-zA-Z]|[!?])${attrs("a")}(?:>|\Z)|</(?![a-zA-Z])[^>]*(?:>|\Z)`);
+  + String.raw`|ieldset)|a(?:rticle|side|ddress)|nav|o(?:ption|l)|main`)})`;
+const BLOCK_TAG = new RegExp(`${BLOCK_PREFIX}(?:>|[\\t\\n\\r\\f /]${ATTRS_END}(?:>|$))`, "g");
+const BLOCK_TEST = new RegExp(`${BLOCK_PREFIX}(?:>|[\\t\\n\\r\\f /])`);
+const ANY_TAG = new RegExp(`<(?:/?[a-zA-Z]|[!?])${ATTRS_END}(?:>|$)|</(?![a-zA-Z])[^>]*(?:>|$)`, "g");
 const INPUT_TAG = rx(String.raw`<${anycase("input")}(?=[\t\n\r\f />])(${attrs("a")})(?:>|\Z)`);
 const MAIN_OPEN = rx(String.raw`<${anycase("main")}(?=[\t\n\r\f />])${attrs("a")}(?:>|\Z)`);
 const MAIN_CLOSE = rx(String.raw`</${anycase("main")}(?=[\t\n\r\f />])[^>]*(?:>|\Z)`);
@@ -72,7 +74,7 @@ const ARTICLE_OPEN = rx(String.raw`<${anycase("article")}(?=[\t\n\r\f />])`);
 const ARTICLE_CLOSE = rx(String.raw`</${anycase("article")}(?=[\t\n\r\f />])[^>]*(?:>|\Z)`);
 const NOT_FIELD = ["hidden", "submit", "button", "checkbox", "radio", "file", "image", "reset"];
 const HEADING_OPEN = rx(String.raw`<[hH][12]${attrs("a")}>`, "", "y");
-const HEADING_END = rx(String.raw`</[hH][1-6](?=[\t\n\r\f />])`, "", "");
+const HEADING_END = /<\/[hH][1-6](?=[\t\n\r\f />])/;
 const LINK_TAG = rx(String.raw`<[aA](?=[\t\n\r\f />])(${attrs("a")})(?:>|\Z)`);
 const ATTR = rx(String.raw`([^\t\n\r\f />"'=][^\t\n\r\f /=>]*)(?:[\t\n\r\f ]*=[\t\n\r\f ]*("[^"]*"|'[^']*'|[^>\t\n\r\f ]*))?`);
 const MOUNT = rx(String.raw`id\s*=\s*["']?(?:root|app|__next|__nuxt|svelte|main-app)["'\s/>]`, "", "");
@@ -87,8 +89,12 @@ const NO_RESULTS = rx(String.raw`nothing matched your search|\bno (?:matching )?
 // one branch per tag instead of a \1 backreference: a backreference would need the JS "i" flag to close <A> with </a>
 const LABELS = rx(String.raw`<(?:a(?=[\t\n\r\f />])[^>]*>.*?</a[\t\n\r\f ]*>|button(?=[\t\n\r\f />])[^>]*>.*?</button[\t\n\r\f ]*>)`, "is");
 const JUMP_LINK = rx(String.raw`<a\b[^>]*\bhref\s*=\s*["']#[^"']*["'][^>]*>.{0,120}?</a\s*>`, "is");
+const JUMP_PRE = new RegExp(`href[${SVG_WS}]*=[${SVG_WS}]*["']#`, "i");
 const FORM = rx(String.raw`<${anycase("form")}(?=[\t\n\r\f />]).*?(?:</${anycase("form")}[^>]*>|\Z)`, "s");
-const PLAIN_ITEMS = [["’", "'"], ["‘", "'"], ["ʼ", "'"], ["“", '"'], ["”", '"'], ["…", "..."], ["​", ""]];
+const PLAIN_MAP = { "\u2019": "'", "\u2018": "'", "\u02bc": "'", "\u201c": '"', "\u201d": '"', "\u2026": "...", "\u200b": "" };
+const SQUASH_SPECIAL = /[\u2018\u2019\u02bc\u201c\u201d\u2026\u200b\u200c\u200d\ufeff\u2060]/;
+const PLAIN_RX = /[\u2018\u2019\u02bc\u201c\u201d\u2026\u200b]/g;
+const ZW_RX = /[\u200c\u200d\ufeff\u2060]/;
 const BAD_CHAR = /[\x00-\x08\x0b\x0e-\x1f�]/gu;
 
 const LOGIN_PATH = rx(String.raw`(?:^|/)(?:log-?in|sign-?in|sign_in|logon|auth|authenticate|sso|oauth2?|authorize|uyegirisi)(?:\.[a-z0-9]+)?(?:/|$)`, "", "");
@@ -100,7 +106,7 @@ const CONSENT_PATH = rx(String.raw`(?:^|/)(?:consent|cookie-consent|cookies|gdpr
 const ERROR_PATH = rx(String.raw`(?:^|/)(?:404|500|errors?|error[-_]?page|page_error|notfound|not-found|page-not-found|pagenotfound)(?:\.[a-z0-9]+)?(?:/|$)`, "", "");
 const HOME_PATH = rx(String.raw`^/(?:[a-z]{2}(?:[-_][a-z]{2,4})?(?:/|$))?(?:index\.[a-z0-9]+)?$`, "", "");
 const PARAGRAPH = rx(String.raw`<p\b[^>]*>(.{0,4000}?)</p>`, "si");
-const TAG = rx(String.raw`<[^>]*>`);
+const TAG = /<[^>]*>/g;
 const GOOGLE_HOST = rx(String.raw`(?:^|\.)google(?:\.[a-z]{2,3}){1,2}$`, "", "");
 const SEARCH_KEYS = ["q", "query", "search", "s", "k", "keyword", "keywords", "term", "text", "w"];
 const PATH_EXT = rx(String.raw`\.[a-z0-9]{1,5}$`);
@@ -115,6 +121,13 @@ const REDIRECT_TARGETS = [
   ["redirect-consent", "consent_wall", CONSENT_HOST, CONSENT_PATH],
   ["redirect-error", "soft_404", null, ERROR_PATH],
 ];
+// soft_block signals that say the site itself failed for now, not that it refused this client: retry, not stop.
+const TEMPORARY = new Set(["server-error-code", "under-maintenance", "php-fatal-error", "something-went-wrong",
+  "unavailable-title"]);
+/** The action for a failure that may pass: backoff when the server said when, else retry. */
+function later(retryAfter) {
+  return retryAfter !== null ? "backoff" : "retry";
+}
 const VERDICT_ACTION = {
   ok: "keep", empty_shell: "render_js", rate_limited: "backoff", challenge: "stop", captcha: "stop",
   soft_block: "stop", login_wall: "stop", consent_wall: "stop", soft_404: "drop",
@@ -162,20 +175,48 @@ function sub(re, repl, s) {
   return out.join("");
 }
 
-/** A hidden <svg> still breaks the line if it holds a block tag. */
-function hide(m, s) {
-  return search(BLOCK_TAG, s.slice(m.index, m.index + m[0].length)) ? " " : "";
+/** Remove <svg> blocks, keeping a space when a hidden <svg> holds a block tag. */
+function stripSvg(s) {
+  SVG_OPEN.lastIndex = 0;
+  let m = SVG_OPEN.exec(s);
+  if (!m) return s;
+  const parts = [];
+  let pos = 0;
+  while (m !== null) {
+    const start = m.index;
+    const after = start + 4;
+    let end;
+    const gt = s.indexOf(">", after);
+    if (gt > after && s.charCodeAt(gt - 1) === 47) {
+      end = gt + 1;
+    } else {
+      SVG_STOP.lastIndex = after;
+      const stop = SVG_STOP.exec(s);
+      if (!stop) end = s.length;
+      else if (s.charCodeAt(stop.index + 1) === 47) {
+        const cgt = s.indexOf(">", stop.index + 5);
+        end = cgt < 0 ? s.length : cgt + 1;
+      } else end = stop.index;
+    }
+    if (start > pos) parts.push(s.slice(pos, start));
+    if (BLOCK_TEST.test(s.slice(start, end))) parts.push(" ");
+    pos = end;
+    SVG_OPEN.lastIndex = pos;
+    m = SVG_OPEN.exec(s);
+  }
+  if (pos < s.length) parts.push(s.slice(pos));
+  return parts.join("");
 }
 
 /** Spaces squashed, curly quotes made plain, lone zero-width joiners dropped. */
 function squash(text) {
-  text = split(text).join(" ");
-  if (!isascii(text)) {
-    const gap = text.includes("​");
-    for (const [o, n] of PLAIN_ITEMS) if (text.includes(o)) text = text.split(o).join(n);
-    if (gap) text = split(text).join(" ");
-    if (text.includes("‌") || text.includes("‍") || text.includes("﻿") || text.includes("⁠")) {
-      text = split(text).filter((w) => stripChars(w, "‌‍﻿⁠")).join(" ");
+  text = strip(text).replace(WS_COLLAPSE, " ");
+  if (SQUASH_SPECIAL.test(text)) {
+    const gap = text.includes("\u200b");
+    text = text.replace(PLAIN_RX, (c) => PLAIN_MAP[c]);
+    if (gap) text = strip(text).replace(WS_COLLAPSE, " ");
+    if (ZW_RX.test(text)) {
+      text = split(text).filter((w) => stripChars(w, "\u200c\u200d\ufeff\u2060")).join(" ");
     }
   }
   return text;
@@ -183,7 +224,7 @@ function squash(text) {
 
 /** The visible text of some markup. */
 function visible(markup) {
-  return squash(unescape(sub(ANY_TAG, "", sub(BLOCK_TAG, " ", sub(SVG, hide, markup)))));
+  return squash(unescape(stripSvg(markup).replace(BLOCK_TAG, " ").replace(ANY_TAG, "")));
 }
 
 /** Attributes of a tag as {lowercase name: value with quotes stripped}, last one winning. */
@@ -202,6 +243,81 @@ function commentEnd(s, i) {
   return s.length;
 }
 
+function isOpenSep(c) {
+  return c === 62 || c === 47 || isWs(c);
+}
+
+function eqAsciiLower(s, at, word) {
+  for (let k = 0; k < word.length; k++) {
+    if ((s.charCodeAt(at + k) | 32) !== word.charCodeAt(k)) return false;
+  }
+  return true;
+}
+
+/** Scan attributes up to ">" or EOF (identical to attrs("a")(?:>|\Z)); monotonic quote flags keep hostile inputs O(n). */
+function scanAttrsEnd(s, p, n, st) {
+  let gt = s.indexOf(">", p);
+  let eq = s.indexOf("=", p);
+  if (eq < 0 || (gt >= 0 && eq > gt)) return gt < 0 ? n : gt + 1;
+  for (;;) {
+    p = eq + 1;
+    while (p < n) {
+      const w = s.charCodeAt(p);
+      if (w === 32 || w === 9 || w === 10 || w === 12 || w === 13) p++;
+      else break;
+    }
+    if (p < n) {
+      const q = s.charCodeAt(p);
+      if (q === 34) {
+        if (!st.noDQ) {
+          const cl = s.indexOf('"', p + 1);
+          if (cl >= 0) {
+            p = cl + 1;
+            if (gt >= 0 && p > gt) gt = s.indexOf(">", p);
+            eq = s.indexOf("=", p);
+            if (eq < 0 || (gt >= 0 && eq > gt)) return gt < 0 ? n : gt + 1;
+            continue;
+          }
+          st.noDQ = true;
+        }
+        p++;
+      } else if (q === 39) {
+        if (!st.noSQ) {
+          const cl = s.indexOf("'", p + 1);
+          if (cl >= 0) {
+            p = cl + 1;
+            if (gt >= 0 && p > gt) gt = s.indexOf(">", p);
+            eq = s.indexOf("=", p);
+            if (eq < 0 || (gt >= 0 && eq > gt)) return gt < 0 ? n : gt + 1;
+            continue;
+          }
+          st.noSQ = true;
+        }
+        p++;
+      }
+    }
+    if (gt >= 0 && p > gt) gt = s.indexOf(">", p);
+    eq = s.indexOf("=", p);
+    if (eq < 0 || (gt >= 0 && eq > gt)) return gt < 0 ? n : gt + 1;
+  }
+}
+
+/** Find closing </tag(?=[\s/>])[^>]*(?:>|\Z) from pos; returns [start, end] or null. */
+function findCloseTag(s, tag, pos) {
+  const n = s.length;
+  const tlen = tag.length;
+  let i = s.indexOf("</", pos);
+  while (i >= 0) {
+    const after = i + 2 + tlen;
+    if (after < n && isOpenSep(s.charCodeAt(after)) && eqAsciiLower(s, i + 2, tag)) {
+      const gt = s.charCodeAt(after) === 62 ? after : s.indexOf(">", after);
+      return [i, gt < 0 ? n : gt + 1];
+    }
+    i = s.indexOf("</", i + 2);
+  }
+  return null;
+}
+
 /** The page roughly as a browser shows it: title, visible text, a few counts (read whole). */
 class Page {
   /** Run the first pass over the whole page. */
@@ -215,74 +331,142 @@ class Page {
     let title = null;
     let scripts = 0;
     const n = raw.length;
-    for (;;) {
-      const m = search(OPEN, raw, pos);
-      if (!m) {
-        out.push(raw.slice(pos));
-        if (depth) hidden.push([first, out.length]);
-        break;
+    const st = { noDQ: false, noSQ: false };
+    let lt = raw.indexOf("<", 0);
+    while (lt >= 0) {
+      if (lt + 3 >= n) break;
+      const c1 = raw.charCodeAt(lt + 1);
+      let kind = 0; // 1=comment, 2=skip, 3=raw
+      let isEnd = false;
+      let tag = "";
+      let tagEnd = 0;
+      if (c1 === 33) {
+        if (raw.charCodeAt(lt + 2) === 45 && raw.charCodeAt(lt + 3) === 45) kind = 1;
+      } else if (c1 === 47) {
+        const c2 = raw.charCodeAt(lt + 2) | 32;
+        if (c2 === 110 && lt + 10 < n && isOpenSep(raw.charCodeAt(lt + 10)) && eqAsciiLower(raw, lt + 3, "oscript")) {
+          kind = 2; isEnd = true; tagEnd = lt + 10;
+        } else if (c2 === 116 && lt + 10 < n && isOpenSep(raw.charCodeAt(lt + 10)) && eqAsciiLower(raw, lt + 3, "emplate")) {
+          kind = 2; isEnd = true; tagEnd = lt + 10;
+        }
+      } else {
+        const lc = c1 | 32;
+        if (lc === 115) {
+          const c2 = raw.charCodeAt(lt + 2) | 32;
+          if (c2 === 99 && lt + 7 < n && isOpenSep(raw.charCodeAt(lt + 7)) && eqAsciiLower(raw, lt + 3, "ript")) {
+            kind = 3; tag = "script"; tagEnd = lt + 7;
+          } else if (c2 === 116 && lt + 6 < n && isOpenSep(raw.charCodeAt(lt + 6)) && eqAsciiLower(raw, lt + 3, "yle")) {
+            kind = 3; tag = "style"; tagEnd = lt + 6;
+          }
+        } else if (lc === 116) {
+          const c2 = raw.charCodeAt(lt + 2) | 32;
+          if (c2 === 105 && lt + 6 < n && isOpenSep(raw.charCodeAt(lt + 6)) && eqAsciiLower(raw, lt + 3, "tle")) {
+            kind = 3; tag = "title"; tagEnd = lt + 6;
+          } else if (c2 === 101) {
+            if (lt + 9 < n && isOpenSep(raw.charCodeAt(lt + 9)) && eqAsciiLower(raw, lt + 3, "mplate")) {
+              kind = 2; tagEnd = lt + 9;
+            } else if (lt + 9 < n && isOpenSep(raw.charCodeAt(lt + 9)) && eqAsciiLower(raw, lt + 3, "xtarea")) {
+              kind = 3; tag = "textarea"; tagEnd = lt + 9;
+            }
+          }
+        } else if (lc === 110) {
+          if ((raw.charCodeAt(lt + 2) | 32) === 111) {
+            const c3 = raw.charCodeAt(lt + 3) | 32;
+            if (c3 === 115 && lt + 9 < n && isOpenSep(raw.charCodeAt(lt + 9)) && eqAsciiLower(raw, lt + 4, "cript")) {
+              kind = 2; tagEnd = lt + 9;
+            } else if (c3 === 101 && lt + 8 < n && isOpenSep(raw.charCodeAt(lt + 8)) && eqAsciiLower(raw, lt + 4, "mbed")) {
+              kind = 3; tag = "noembed"; tagEnd = lt + 8;
+            } else if (c3 === 102 && lt + 9 < n && isOpenSep(raw.charCodeAt(lt + 9)) && eqAsciiLower(raw, lt + 4, "rames")) {
+              kind = 3; tag = "noframes"; tagEnd = lt + 9;
+            }
+          }
+        } else if (lc === 105) {
+          if (lt + 7 < n && isOpenSep(raw.charCodeAt(lt + 7)) && eqAsciiLower(raw, lt + 2, "frame")) {
+            kind = 3; tag = "iframe"; tagEnd = lt + 7;
+          }
+        } else if (lc === 120) {
+          if (lt + 4 < n && isOpenSep(raw.charCodeAt(lt + 4)) && eqAsciiLower(raw, lt + 2, "mp")) {
+            kind = 3; tag = "xmp"; tagEnd = lt + 4;
+          }
+        }
       }
-      const start = m.index;
-      const end = m[0] === "<!--" ? commentEnd(raw, start + 4) : start + m[0].length;
-      out.push(raw.slice(pos, start));
-      pos = end;
-      const g = m.groups;
-      if (g.skip !== undefined) {
-        if (!g.end) {
+      if (!kind) {
+        lt = raw.indexOf("<", lt + 1);
+        continue;
+      }
+      if (lt > pos) out.push(raw.slice(pos, lt));
+      if (kind === 1) {
+        pos = commentEnd(raw, lt + 4);
+        lt = raw.indexOf("<", pos);
+        continue;
+      }
+      if (kind === 2) {
+        const gt = raw.charCodeAt(tagEnd) === 62 ? tagEnd : raw.indexOf(">", tagEnd);
+        const end = gt < 0 ? n : gt + 1;
+        if (!isEnd) {
           if (!depth) first = out.length;
           depth++;
-          out.push(m[0]);
+          out.push(raw.slice(lt, end));
         } else {
-          out.push(m[0]);
+          out.push(raw.slice(lt, end));
           if (depth) {
             depth--;
             if (!depth) hidden.push([first, out.length]);
           }
         }
+        pos = end;
+        lt = raw.indexOf("<", pos);
         continue;
       }
-      if (g.raw === undefined) continue;
-      const tag = g.raw.toLowerCase();
+      const end = raw.charCodeAt(tagEnd) === 62 ? tagEnd + 1 : scanAttrsEnd(raw, tagEnd, n, st);
+      pos = end;
       let stop;
       if (tag === "script" && raw.startsWith("</script>", pos)) {
         stop = pos;
         pos += 9;
       } else {
-        const e = search(CLOSE[tag], raw, pos);
+        const e = findCloseTag(raw, tag, pos);
         if (e) {
-          stop = e.index;
-          pos = e.index + e[0].length;
+          stop = e[0];
+          pos = e[1];
         } else stop = pos = n;
       }
       if (tag === "script") {
         scripts++;
-        out.push(m[0] + "</script>");
+        out.push(raw.slice(lt, end), "</script>");
+        lt = raw.indexOf("<", pos);
         continue;
       }
-      let body = raw.slice(end, stop);
-      out.push(m[0]);
+      out.push(raw.slice(lt, end));
       if (tag === "title" && title === null) {
-        title = body;
+        title = raw.slice(end, stop);
         out.push(" ");
       } else if (tag === "iframe" || tag === "noembed" || tag === "noframes") {
         out.push(" ");
       } else if (tag !== "style") {
-        if (tag !== "textarea" && tag !== "title") body = body.split("&").join("&amp;");
-        out.push(body.split("<").join("&lt;"));
+        let body = raw.slice(end, stop);
+        if (tag !== "textarea" && tag !== "title" && body.includes("&")) body = body.replace(/&/g, "&amp;");
+        out.push(body.includes("<") ? body.replace(/</g, "&lt;") : body);
       }
       out.push(`</${tag}>`);
+      lt = raw.indexOf("<", pos);
     }
-    this.markup = out.join("");
-    if (!hidden.length) this.shown = this.markup;
-    else {
+    if (pos < n) out.push(raw.slice(pos));
+    if (depth) hidden.push([first, out.length]);
+    this._out = out;
+    if (!hidden.length) {
+      this._markup = out.join("");
+      this.shown = this._markup;
+    } else {
+      this._markup = null;
       const parts = [];
       let prev = 0;
       for (const [a, b] of hidden) {
-        parts.push(...out.slice(prev, a));
-        parts.push(search(BLOCK_TAG, out.slice(a, b).join("")) ? " " : "");
+        for (let k = prev; k < a; k++) parts.push(out[k]);
+        parts.push(BLOCK_TEST.test(out.slice(a, b).join("")) ? " " : "");
         prev = b;
       }
-      parts.push(...out.slice(prev));
+      for (let k = prev; k < out.length; k++) parts.push(out[k]);
       this.shown = parts.join("");
     }
     this.scripts = scripts;
@@ -291,11 +475,45 @@ class Page {
     this.textLength = cpLen(this.text);
   }
 
+  get markup() {
+    if (this._markup === null) this._markup = this._out.join("");
+    return this._markup;
+  }
+
   /** The markup before its first "<body" (or "<BODY"), all of it when neither. */
   head() {
-    let at = this.markup.indexOf("<body");
-    if (at < 0) at = this.markup.indexOf("<BODY");
-    return at >= 0 ? this.markup.slice(0, at) : this.markup;
+    if (this._markup !== null) {
+      let at = this._markup.indexOf("<body");
+      if (at < 0) at = this._markup.indexOf("<BODY");
+      return at >= 0 ? this._markup.slice(0, at) : this._markup;
+    }
+    const out = this._out;
+    let tail = "";
+    let totalLen = 0;
+    for (let i = 0; i < out.length; i++) {
+      const chunk = out[i];
+      if (!chunk) continue;
+      if (tail) {
+        const bridge = tail + chunk.slice(0, 4);
+        const b = bridge.indexOf("<body");
+        if (b >= 0) {
+          const cut = totalLen - tail.length + b;
+          return out.slice(0, i + 1).join("").slice(0, cut);
+        }
+      }
+      const idx = chunk.indexOf("<body");
+      if (idx >= 0) {
+        if (i === 0) return chunk.slice(0, idx);
+        const pre = out.slice(0, i);
+        pre.push(chunk.slice(0, idx));
+        return pre.join("");
+      }
+      totalLen += chunk.length;
+      tail = chunk.length >= 4 ? chunk.slice(-4) : (tail + chunk).slice(-4);
+    }
+    const m = this.markup;
+    const at = m.indexOf("<BODY");
+    return at >= 0 ? m.slice(0, at) : m;
   }
 
   /** The text of the page's first short <h1> and <h2> headings. */
@@ -313,7 +531,7 @@ class Page {
           tries++;
           let piece = cpSlice(shown, 700, at);
           if ((piece.includes("<svg") || piece.includes("<SVG")) && !search(HEADING_END, piece)) {
-            piece = cpSlice(sub(SVG, hide, cpSlice(shown, 20000, at)), 700);
+            piece = cpSlice(stripSvg(cpSlice(shown, 20000, at)), 700);
           }
           const opened = search(HEADING_OPEN, piece, 0);
           const start = opened ? opened.index + opened[0].length - 1 : -1;
@@ -360,7 +578,7 @@ class Page {
   frameOnly(tlen) {
     if (!search(FRAME_OPEN, this.shown)) return null;
     let un = unframed(this.shown);
-    if (un.includes("#")) un = sub(JUMP_LINK, " ", un);
+    if (un.includes("#") && JUMP_PRE.test(un)) un = sub(JUMP_LINK, " ", un);
     const outside = cpLen(visible(un));
     if (outside >= FRAME_ONLY_TEXT) return null;
     return 2 * cpLen(visible(sub(LABELS, " ", this.shown))) < tlen ? outside : null;
@@ -478,9 +696,11 @@ function unrendered(reader, tlen) {
   if (tlen < 3000 && reader.scripts >= FRAME_SCRIPTS && reader.text.includes("......") && search(DOT_ROWS, reader.text)) {
     return "rows of dot placeholders";
   }
-  if (tlen < 500 && reader.scripts >= FRAME_SCRIPTS && reader.text.includes("{{")
-      && Array.from(finditer(TEMPLATE, reader.text)).length >= 2) {
-    return "unfilled {{template}} placeholders";
+  if (tlen < MAIN_PAGE_TEXT && reader.scripts >= FRAME_SCRIPTS && reader.text.includes("{{")) {
+    // the 500-character cap counts the text left once the placeholders are taken out (as Python's _unrendered)
+    let n = 0, used = 0;
+    for (const m of finditer(TEMPLATE, reader.text)) { n++; used += cpLen(m[0]); }
+    if (n >= 2 && tlen - used < TEMPLATE_LEFT_TEXT) return "unfilled {{template}} placeholders";
   }
   return "";
 }
@@ -562,6 +782,23 @@ function latin1(b) {
 /** Response headers as {lowercase name: value}, from an object, a Map, a list of pairs or the raw text. */
 function headersOf(headers) {
   if (!headers) return new Map();
+  if (typeof headers === "object" && headers.constructor === Object
+      && !(typeof headers.entries === "function" && typeof headers.get === "function")) {
+    const out = new Map();
+    for (const key in headers) {
+      if (!Object.prototype.hasOwnProperty.call(headers, key)) continue;
+      let value = headers[key];
+      if (value === null || value === undefined) continue;
+      if (typeof value !== "string") {
+        const vb = asBytes(value);
+        value = vb ? latin1(vb) : String(value);
+      }
+      const name = strip(key).toLowerCase();
+      value = strip(value);
+      out.set(name, out.has(name) ? `${out.get(name)}, ${value}` : value);
+    }
+    return out;
+  }
   const mapLike = typeof headers === "object" && typeof headers.entries === "function" && typeof headers.get === "function";
   if (typeof headers === "object" && !Array.isArray(headers) && !mapLike && asBytes(headers) === null
       && Object.keys(headers).length === 0) return new Map();
@@ -844,10 +1081,11 @@ function signalConfidence(sig, tlen, signals) {
 
 /** True when the markup holds `need` paragraphs of SURE_PARAGRAPH_TEXT+ visible characters. */
 function showsContent(raw, need = SURE_PARAGRAPHS) {
+  if (!raw.includes("<p") && !raw.includes("<P")) return false;
   let found = 0;
   for (const m of finditer(PARAGRAPH, raw)) {
     const body = m[1];
-    if (cpLen(body) >= SURE_PARAGRAPH_TEXT && cpLen(strip(sub(TAG, "", body))) >= SURE_PARAGRAPH_TEXT) {
+    if (cpLen(body) >= SURE_PARAGRAPH_TEXT && cpLen(strip(body.replace(TAG, ""))) >= SURE_PARAGRAPH_TEXT) {
       found++;
       if (found >= need) return true;
     }
@@ -948,7 +1186,7 @@ function searchAnswered(signals, raw, title, reader, url, finalUrl) {
   return false;
 }
 
-function okDoubt(result, reader, raw, rawLen, url, finalUrl, content) {
+function okDoubt(result, reader, raw, url, finalUrl, content) {
   let was = null;
   let at = null;
   let asked = null;
@@ -979,15 +1217,33 @@ function okDoubt(result, reader, raw, rawLen, url, finalUrl, content) {
   }
   const least = result.text_length;
   if (content) return false;
-  if (least < SHELL_TEXT && rawLen >= SHELL_MARKUP && reader.scripts >= FRAME_SCRIPTS && !showsContent(raw, 1)) return true;
-  if (least >= HEAVY_TEXT || rawLen <= HEAVY_RATIO * least || reader.scripts < HEAVY_SCRIPTS) return false;
-  const tlen = result.text_length;
-  return tlen < HEAVY_TEXT && rawLen > HEAVY_RATIO * tlen && !showsContent(raw, 1);
+  let rawLen = -1;
+  if (least < SHELL_TEXT && reader.scripts >= FRAME_SCRIPTS && raw.length >= SHELL_MARKUP) {
+    const enough = raw.length >= 2 * SHELL_MARKUP || (rawLen = cpLen(raw)) >= SHELL_MARKUP;
+    if (enough && !showsContent(raw, 1)) return true;
+  }
+  if (least >= HEAVY_TEXT || reader.scripts < HEAVY_SCRIPTS) return false;
+  const heavyBound = HEAVY_RATIO * least;
+  if (raw.length <= heavyBound) return false;
+  if (raw.length <= 2 * heavyBound) {
+    if (rawLen < 0) rawLen = cpLen(raw);
+    if (rawLen <= heavyBound) return false;
+  }
+  return !showsContent(raw, 1);
+}
+
+/** A string copied out of the page: a piece cut from a long string keeps the whole string alive in V8 (a result held
+ * in a list held its page: 2.4 GB for 10,000 results); joining it to a space and cutting that off makes a copy of the
+ * piece only. null and short strings pass as they are. */
+function own(s) {
+  return typeof s === "string" && s.length > 12 ? (" " + s).slice(1) : s;
 }
 
 function finish(result, status, sent, packed, kind, facts, now) {
   result.content_kind = kind;
   [result.canonical_url, result.meta_refresh, result.script_count] = facts;
+  result.canonical_url = own(result.canonical_url);
+  result.meta_refresh = own(result.meta_refresh);
   result.retry_after = retryAfter(sent, now);
   const verdict = result.verdict;
   if (verdict === "not_html") {
@@ -997,13 +1253,16 @@ function finish(result, status, sent, packed, kind, facts, now) {
   }
   if (verdict === "http_error") {
     if ([401, 403, 407, 451].includes(status)) result.action = "stop";
-    else if ([408, 425, 429].includes(status) || (status || 0) >= 500) result.action = result.retry_after !== null ? "backoff" : "retry";
+    else if ([408, 425, 429].includes(status) || (status || 0) >= 500) result.action = later(result.retry_after);
     else result.action = "drop";
     const long5xx = (status || 0) >= 500 && result.text_length > DEFAULT_MAX_TEXT;
     result.confidence = long5xx ? "medium" : "high";
     return result;
   }
   result.action = VERDICT_ACTION[verdict];
+  if (verdict === "soft_block" && result.signals.every((x) => x.category !== "soft_block" || TEMPORARY.has(x.id))) {
+    result.action = later(result.retry_after); // down for now, not a refusal
+  }
   if (verdict === "ok") {
     result.confidence = result.text_length > DEFAULT_MAX_TEXT && result.title ? "high" : "medium";
     return result;
@@ -1039,7 +1298,9 @@ function checkRule(s, n, defaultId) {
     out._header = strip(s.header).toLowerCase();
   }
   try {
-    out._rx = rx(s.regex ? s.pattern : escape(s.pattern), "i", "");
+    const pat = s.regex ? s.pattern : escape(s.pattern);
+    out._rx = rx(pat, "i", "");
+    out._low = inn !== "html" && inn !== "header" ? lowPrefilter(pat, "i") : null;
   } catch (e) {
     throw new Error(`${where}: bad regex (${e.message})`);
   }
@@ -1106,10 +1367,12 @@ function checkOptions(opts) {
 /**
  * Return a verdict for one HTML page, as a plain object with the keys of Python's PageResult.to_dict().
  * html: a string, or the raw bytes (Buffer / Uint8Array). Options: status, headers, url, finalUrl, minText, signatures,
- * disableIds, allowCategories, now (epoch ms for Retry-After dates; default Date.now()).
+ * disableIds, allowCategories, now (epoch ms for Retry-After dates; default Date.now()), expect (what a good page must
+ * contain: a string, a list of strings, a RegExp, or { all, any, pattern, keys }; see docs/expect.md).
  */
 function checkPage(html, opts = {}) {
   checkOptions(opts);
+  const expect = opts.expect === undefined || opts.expect === null ? null : require("./expect").prepare(opts.expect);
   const minText = opts.minText === undefined ? 150 : opts.minText;
   const url = opts.url === undefined ? null : opts.url;
   const finalUrl = opts.finalUrl === undefined ? null : opts.finalUrl;
@@ -1142,7 +1405,6 @@ function checkPage(html, opts = {}) {
     html = decode(b, sent.has("content-type") ? sent.get("content-type") : null);
   }
   const raw = html || "";
-  const rawLen = cpLen(raw);
   const result = {
     verdict: "ok", reason: "no block signal found", vendor: null, title: "", text_length: 0, signals: [], action: "",
     confidence: "", retry_after: null, content_kind: "", canonical_url: null, meta_refresh: null, script_count: 0,
@@ -1151,12 +1413,13 @@ function checkPage(html, opts = {}) {
     result.reason = "a whole document (PDF or office file), not an HTML page";
     finish(result, status, sent, packed, "document", [null, null, 0], now);
     result.confidence = "high";
-    return result;
+    return expect === null ? result : require("./expect").apply(result, expect, raw);
   }
   if (looksBinary(raw)) {
     result.verdict = "not_html";
     result.reason = "binary or compressed data, not an HTML page";
-    return finish(result, status, sent, packed, packed ? "compressed" : "binary", [null, null, 0], now);
+    finish(result, status, sent, packed, packed ? "compressed" : "binary", [null, null, 0], now);
+    return expect === null ? result : require("./expect").apply(result, expect, raw);
   }
 
   const reader = new Page(raw);
@@ -1164,7 +1427,10 @@ function checkPage(html, opts = {}) {
   const tlen = reader.textLength;
   // cpSlice walks only as far as the cut, so a huge title is never fully scanned; shorter titles come back whole.
   const scanned = cpSlice(title, TITLE_SCAN);
-  const both = `${scanned} ${reader.text}`;
+  let both = null;
+  let scannedLow = null;
+  let bothLow = null;
+  let headsLow = null;
   let signals = [];
   let heads = null;
   for (const s of signatures) {
@@ -1180,15 +1446,41 @@ function checkPage(html, opts = {}) {
     if (tlen > maxText) continue;
     if (where === "heading") {
       if (heads === null) heads = reader.headings;
-      for (const head of heads) {
-        if (search(s._rx, head)) {
-          signals.push(signal(s.id, s.category, `heading: "${cpSlice(head, 80)}"`, s.vendor === undefined ? null : s.vendor));
-          break;
+      if (s._low) {
+        if (headsLow === null) headsLow = heads.map((h) => h.toLowerCase());
+        for (let i = 0; i < heads.length; i++) {
+          if (s._low.test(headsLow[i]) && search(s._rx, heads[i])) {
+            signals.push(signal(s.id, s.category, `heading: "${cpSlice(heads[i], 80)}"`, s.vendor === undefined ? null : s.vendor));
+            break;
+          }
+        }
+      } else {
+        for (const head of heads) {
+          if (search(s._rx, head)) {
+            signals.push(signal(s.id, s.category, `heading: "${cpSlice(head, 80)}"`, s.vendor === undefined ? null : s.vendor));
+            break;
+          }
         }
       }
       continue;
     }
-    const hay = where === "title" ? scanned : where === "text" ? both : raw;
+    let hay;
+    if (where === "title") {
+      if (s._low) {
+        if (scannedLow === null) scannedLow = scanned.toLowerCase();
+        if (!s._low.test(scannedLow)) continue;
+      }
+      hay = scanned;
+    } else if (where === "text") {
+      if (both === null) both = `${scanned} ${reader.text}`;
+      if (s._low) {
+        if (bothLow === null) bothLow = both.toLowerCase();
+        if (!s._low.test(bothLow)) continue;
+      }
+      hay = both;
+    } else {
+      hay = raw;
+    }
     const m = search(s._rx, hay);
     if (m) signals.push(signal(s.id, s.category, `${where}: "${cpSlice(m[0], 80)}"`, s.vendor === undefined ? null : s.vendor));
   }
@@ -1237,7 +1529,7 @@ function checkPage(html, opts = {}) {
     signals = signals.filter((x) => !off.has(x.id) && (!(allowed && allowed.size) || !allowed.has(x.category)));
   }
   result.signals = signals;
-  result.title = title;
+  result.title = own(title);
   result.text_length = tlen;
   if (signals.length) {
     const cats = new Set(signals.map((x) => x.category));
@@ -1278,14 +1570,19 @@ function checkPage(html, opts = {}) {
     content = true;
   }
   if (result.confidence === "high" && result.verdict === "ok"
-      && (result.signals.length || okDoubt(result, reader, raw, rawLen, url, finalUrl, content))) {
+      && (result.signals.length || okDoubt(result, reader, raw, url, finalUrl, content))) {
     result.confidence = "medium";
   } else if (result.verdict === "empty_shell" && result.confidence === "high" && tlen > 0 && tlen < SURE_EMPTY_TEXT
       && (status === null || status < 400) && result.signals.every((x) => x.id === "too-little-text") && search(WAY_ON, raw)) {
     result.confidence = "low";
   }
+  if (result.verdict === "empty_shell" && !reader.scripts) {
+    // No script at all: a browser would show the same page. A temporary status: try again later; else drop it.
+    const temporary = status !== null && ([408, 425, 429].includes(status) || status >= 500);
+    result.action = temporary ? later(result.retry_after) : "drop";
+  }
   if (opts._handover) opts._handover.reader = reader; // site memory reuses the text read here
-  return result;
+  return expect === null ? result : require("./expect").apply(result, expect, raw);
 }
 
 module.exports = {

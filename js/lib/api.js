@@ -298,9 +298,20 @@ function html(body, code, headers, url, finalUrl, ctype, now) {
  * Return a verdict for one response from a JSON endpoint, as a plain object with the keys of checkPage's result.
  * body: the response as bytes or text, or JSON already parsed (an object or an array). Options: status, headers, url,
  * finalUrl as for checkPage; emptyIsError: an empty answer is empty_shell (action "retry") instead of a low-confidence
- * "ok"; now (epoch ms for Retry-After dates).
+ * "ok"; now (epoch ms for Retry-After dates); expect: what a good answer must contain, as for checkPage
+ * ({ keys: ["data.items", "items.0.id"] } asks for dotted paths that exist and are not null in the parsed JSON).
  */
 function checkApi(body, opts = {}) {
+  if (opts.expect === undefined || opts.expect === null) return checkApiCore(body, opts, null);
+  const { prepare, apply } = require("./expect");
+  const rule = prepare(opts.expect);
+  const seen = {};
+  const result = checkApiCore(body, opts, seen);
+  return apply(result, rule, seen.text === undefined ? "" : seen.text, seen.data);
+}
+
+/** checkApi without expect; seen (an object, or null) receives the decoded text and the parsed JSON. */
+function checkApiCore(body, opts, seen) {
   const now = opts.now === undefined ? Date.now() : opts.now;
   const url = opts.url === undefined ? null : opts.url;
   const finalUrl = opts.finalUrl === undefined ? null : opts.finalUrl;
@@ -310,7 +321,12 @@ function checkApi(body, opts = {}) {
   const ctype = pyLower(sent.get("content-type") || "");
   let packed = !!search(PACKED_HEADER, sent.get("content-encoding") || "");
   if (body !== null && body !== undefined && typeof body === "object" && !asBytes(body)) {
-    return judge(toPy(body), code, sent, ctype, emptyIsError, 0, now);
+    const data = toPy(body);
+    if (seen !== null) {
+      seen.text = require("./pyjson").dumps(data, { ensureAscii: false });
+      seen.data = data;
+    }
+    return judge(data, code, sent, ctype, emptyIsError, 0, now);
   }
   if (body === null || body === undefined) body = Buffer.alloc(0);
   let text;
@@ -320,6 +336,7 @@ function checkApi(body, opts = {}) {
     text = decode(bytes, sent.has("content-type") ? sent.get("content-type") : null);
   } else text = String(body);
   text = text.replace(/^﻿+/, "");
+  if (seen !== null) seen.text = text;
   const stripped = strip(text);
   if (!stripped) {
     if (code === 204 || (code !== null && code < 300 && sent.get("content-length") === "0" && code !== 200)) {
@@ -365,6 +382,7 @@ function checkApi(body, opts = {}) {
       return result("not_html", `${sig.id} (${detail})`, [sig], sent, "data", cut ? "retry" : "drop", "medium", now);
     }
   }
+  if (seen !== null) seen.data = data;
   return judge(data, code, sent, ctype, emptyIsError, cpLen(text), now);
 }
 

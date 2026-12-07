@@ -11,6 +11,11 @@ What it can and cannot know:
 - Per site it keeps at most per_host records (200), so a check costs at most that many comparisons; past that the
   oldest are forgotten, and in a very large batch a page is compared only with the last per_host pages of its site.
 - It lives in one process: check_pages_with_memory runs both passes there (no worker pool); save()/load() share it.
+
+Probe (optional, the caller does the request; falseok never touches the network): probe_url() makes an address of the
+site that cannot exist, register_probe() keeps what the site answered to it ("not found" page, honest 404, or where it
+sent the visitor); check_page then calls a page that is the same "not found" page soft_404 with high confidence.
+Without a registered probe nothing changes.
 """
 from __future__ import annotations
 
@@ -21,8 +26,9 @@ from collections import OrderedDict
 from dataclasses import replace
 from hashlib import blake2b
 from typing import Dict, List, Optional
+from urllib.parse import urljoin, urlsplit
 
-from .page import _HANDOVER, _HOME_PATH, PageResult, Signal, _Page, _parts, check_page, decode_html
+from .page import _HANDOVER, _HOME_PATH, PageResult, Signal, _Page, _parts, _status, check_page, decode_html
 
 # Thresholds, set on half of ~1,200 real sites (home page vs real deep pages vs made-up addresses answered 200).
 # Two pages are "the same" only with the same title, a near simhash and a similar text length. Every natural copy
@@ -40,6 +46,8 @@ MIN_SHINGLES = 60
 OTHERS = 2
 SURE_BITS = 1  # a copy of the home page this close, title included, is called with high confidence
 PER_HOST = 200  # records kept per host, oldest dropped first
+PROBES = 3  # probe answers kept per host (fingerprints, targets and addresses each), oldest dropped first
+PENDING = 8  # probe_url addresses per host whose anchor is remembered until registered, oldest dropped first
 _TEXT_CAP = 8_000  # characters of visible text fingerprinted: what the core reads anyway (the whole page's length too)
 
 _WORD = re.compile(r"\w+")
@@ -70,18 +78,19 @@ def _simhash(text: str) -> tuple:
     Only a fixed eighth of the 3-grams (chosen by their crc32, so the same ones on every page) is hashed, for speed;
     all of them when that leaves fewer than 32."""
     words = _WORD.findall(text[:_TEXT_CAP].lower())
-    grams = [g.encode() for g in set(map(" ".join, zip(words, words[1:], words[2:])))]
+    grams = list(map(str.encode, set(map(" ".join, zip(words, words[1:], words[2:])))))
     if not grams:
         return 0, 0
-    crc = zlib.crc32
-    picked = [g for g in grams if not crc(g) & 7]
+    picked = [g for g, c in zip(grams, map(zlib.crc32, grams)) if not c & 7]
     if len(picked) < 32:
         picked = grams
-    bits = [format(int.from_bytes(blake2b(g, digest_size=8).digest(), "big"), "064b") for g in picked]
-    half = len(bits) / 2
+    n = len(picked)
+    # All 64-bit hashes as one string of 64 * n bits; bit column i is every 64th character from i, counted in C.
+    bits = format(int.from_bytes(b"".join([blake2b(g, digest_size=8).digest() for g in picked]), "big"), f"0{64 * n}b")
+    half = n / 2
     value = 0
-    for column in zip(*bits):  # one column per bit, counted in C
-        value = (value << 1) | (column.count("1") > half)
+    for i in range(64):
+        value = (value << 1) | (bits[i::64].count("1") > half)
     return value, len(grams)
 
 
@@ -109,6 +118,46 @@ def _same(a: dict, b: dict) -> int:
     return apart if apart <= NEAR else -1
 
 
+_ALNUM = "abcdefghijklmnopqrstuvwxyz0123456789"
+_LOWER, _UPPER, _DIGIT = _ALNUM[:26], _ALNUM[:26].upper(), _ALNUM[26:]
+
+
+def _draw(seed, url: str):
+    """pick(n) -> a number below n: a small fixed generator when seed is given (the same in the JavaScript package),
+    the system's random source otherwise."""
+    if seed is None:
+        import secrets
+        return secrets.randbelow
+    state = [zlib.crc32(f"{seed}\n{url}".encode("utf-8", "surrogatepass"))]
+
+    def pick(n: int) -> int:
+        state[0] = (state[0] * 1103515245 + 12345) & 0xFFFFFFFF
+        return (state[0] >> 16) % n
+    return pick
+
+
+def _made_up(segment: str, pick) -> str:
+    """A random path segment shaped like `segment`: letters for letters, digits for digits, - and _ kept, the same
+    extension; 16 random letters and digits when the name has fewer than 12 of them."""
+    dot = segment.rfind(".")
+    ext = segment[dot:] if dot > 0 and 1 <= len(segment) - dot - 1 <= 5 and all(
+        c in _ALNUM or c in _UPPER for c in segment[dot + 1:]) else ""
+    stem = segment[:len(segment) - len(ext)]
+    if sum(c in _ALNUM or c in _UPPER for c in stem) < 12:
+        return "".join(_ALNUM[pick(36)] for _ in range(16)) + ext
+    out = []
+    for c in stem[:64]:
+        if c in "-_":
+            out.append(c)
+        elif c in _DIGIT:
+            out.append(_DIGIT[pick(10)])
+        elif c in _UPPER:
+            out.append(_UPPER[pick(26)])
+        else:
+            out.append(_LOWER[pick(26)])
+    return "".join(out) + ext
+
+
 class SiteMemory:
     """Pages already judged "ok", per site; check_page here also asks whether a deep address shows one of them."""
 
@@ -119,6 +168,10 @@ class SiteMemory:
             raise ValueError("per_host must be at least 1")
         self.per_host = per_host
         self.hosts: Dict[str, "OrderedDict[str, dict]"] = {}
+        # host -> {"honest": bool, "p": [probe paths, lower-case], "f": [records], "to": [[host, key] redirect targets]}
+        self.probes: Dict[str, dict] = {}
+        # host -> {probe path: anchor key}: which page each probe_url address was made next to (not saved)
+        self.pending: Dict[str, "OrderedDict[str, str]"] = {}
 
     def __len__(self) -> int:
         return sum(len(v) for v in self.hosts.values())
@@ -182,7 +235,9 @@ class SiteMemory:
                        signals=[*result.signals, signal], vendor=None, confidence=self._confidence(signal, record, host))
 
     def _confidence(self, signal: Signal, record: dict, host: str) -> str:
-        """High for a near-exact copy of the home page with its title, medium otherwise."""
+        """High for a probe match or a near-exact copy of the home page with its title, medium otherwise."""
+        if signal.id == "probe-not-found":
+            return "high"
         if signal.id != "same-as-home":
             return "medium"
         homes = [r for r in self.hosts.get(host, {}).values() if r["r"] and r["t"] == record["t"]]
@@ -197,17 +252,151 @@ class SiteMemory:
             return result
         made = self._record(html, result, url, final_url, options.get("headers"), reader)
         if made is None:
-            return result
+            signal = self._probe_signal(url, final_url, None) if self.probes else None
+            return result if signal is None else self._judge(result, signal, None, None)
         host, record, grams, deep = made
-        signal = self._match(host, record, grams) if deep else None
-        if signal is None and learn:
+        if self.probes:
+            self._void(url, final_url, made)
+        signal = self._probe_signal(url, final_url, made) if self.probes else None
+        if signal is None and deep:
+            signal = self._match(host, record, grams)
+        if signal is None and learn and not (self.probes and self._is_probe(url)):
             self.learn(host, record)
         return self._judge(result, signal, record, host)
 
+    # --- probe: the site's own answer to an address that cannot exist ---
+
+    def probe_url(self, url, seed=None) -> str:
+        """A made-up sibling of url: same scheme, host and directory, the last path segment replaced by a random one
+        of similar shape (same extension), no query. seed (a number or text): the same address every time (tests);
+        without it a random one. ValueError when url cannot be read as an address with a scheme and a host."""
+        url = url.decode("utf-8", "replace") if isinstance(url, (bytes, bytearray)) else url  # bytes read as JS does
+        parts = _parts(str(url)) if url else None
+        split = urlsplit(str(url)) if parts else None
+        if not parts or not parts[0] or not split.scheme or not split.netloc:
+            raise ValueError(f"not an address with a scheme and a host: {(str(url) if url else '')[:80]!r}")
+        path = split.path or "/"
+        cut = path.rfind("/") + 1
+        made = f"{split.scheme}://{split.netloc}{path[:cut]}{_made_up(path[cut:], _draw(seed, str(url)))}"
+        probe = _parts(made)
+        if probe is not None and probe[0] == parts[0]:  # remembered so register_probe knows the anchor page
+            waiting = self.pending.setdefault(parts[0], OrderedDict())
+            waiting.pop(probe[1].rstrip("/"), None)
+            waiting[probe[1].rstrip("/")] = parts[1].rstrip("/")  # the anchor's own path, not folded with siblings
+            while len(waiting) > PENDING:
+                waiting.popitem(last=False)
+        return made
+
+    def register_probe(self, url, status=None, body=None, headers=None, final_url=None, anchor=None) -> dict:
+        """Remember what the site answered to a made-up address (from probe_url): {"host", "kind"} with kind
+        "honest" (404/410), "redirect" (ended on another address: that target is kept), "soft" (2xx with a page: its
+        fingerprint is kept), "same-as-page" (2xx with the very page the address was made next to, already checked
+        here: nothing kept, that site cannot be probed there) or "unknown" (anything else, or too little text to tell).
+        ValueError for an unreadable url. anchor: the address the probe was made next to (default: the one given to
+        probe_url on this memory); a soft fingerprint is dropped later when that page turns out to be the same.
+        The probe address is never learned as a page; at most PROBES answers of each sort are kept per host.
+        status is read as check_page reads it ("404", 404.0; out of range or unreadable = no status)."""
+        url, final_url, anchor = (v.decode("utf-8", "replace") if isinstance(v, (bytes, bytearray)) else v
+                                  for v in (url, final_url, anchor))
+        status = _status(status)
+        asked = _parts(str(url)) if url else None
+        if not asked or not asked[0]:
+            raise ValueError(f"not an address with a host: {(str(url) if url else '')[:80]!r}")
+        host, key = asked[0], _key(asked[1])
+        entry = self.probes.setdefault(host, {"honest": False, "p": [], "f": [], "to": []})
+        _keep(entry["p"], asked[1].rstrip("/"))  # as written (lower-case): a folded key could be the home page's
+        near = self.pending.get(host, {}).pop(asked[1].rstrip("/"), None)
+        given = _parts(str(anchor)) if anchor else None
+        if given is not None:
+            near = given[1].rstrip("/") if given[0] == host else None
+        kind = "unknown"
+        at = _joined(url, final_url) if final_url else None
+        if status in (404, 410):
+            kind = "honest"
+            entry["honest"] = True
+        elif at is not None and at[0] and (at[0], _key(at[1])) != (host, key):
+            kind = "redirect"
+            _keep(entry["to"], [at[0], _key(at[1])])
+        elif body is not None and (status is None or 200 <= status <= 299):
+            result, reader = _core(body, str(url), None, {"status": status, "headers": headers})
+            made = self._record(body, result, str(url), None, headers, reader)
+            if made is not None and made[1]["n"] >= MIN_TEXT and made[2] >= MIN_SHINGLES:
+                # A record is the anchor's only when folding its path merges it with no sibling (no page number etc.).
+                page = self.hosts.get(host, {}).get(near) if near is not None and _key(near) == near else None
+                if page is not None and _same(page, made[1]) >= 0:
+                    kind = "same-as-page"  # the site ignored the made-up segment: its answer is a real page
+                else:
+                    kind = "soft"
+                    _keep(entry["f"], made[1] if near is None else {**made[1], "a": near})
+        return {"host": host, "kind": kind}
+
+    def _void(self, url, final_url, made) -> None:
+        """Drop the stored "not found" fingerprints made next to this page that this page matches: the site answered
+        the made-up address with this real page, so that fingerprint is never used again."""
+        entry = self.probes.get(made[0])
+        if not entry or not any("a" in p for p in entry["f"]):
+            return
+        keys = set()
+        for address in (url, final_url):
+            at = _parts(str(address)) if address else None
+            if at is not None and at[0] == made[0]:
+                keys.add(at[1].rstrip("/"))
+        entry["f"] = [p for p in entry["f"] if not (p.get("a") in keys and _same(p, made[1]) >= 0)]
+
+    def _is_probe(self, url) -> bool:
+        """Whether url is an address registered as a probe."""
+        asked = _parts(str(url)) if url else None
+        entry = self.probes.get(asked[0]) if asked else None
+        return bool(entry) and asked[1].rstrip("/") in entry["p"]
+
+    def _probe_signal(self, url, final_url, made) -> Optional[Signal]:
+        """probe-not-found when the page is the site's stored "not found" page, or ended on the address the probe was
+        sent to while another one was asked; None otherwise."""
+        asked = _parts(str(url)) if url else None
+        entry = self.probes.get(asked[0] if asked and asked[0] else (made[0] if made else ""))
+        if not entry:
+            return None
+        # Never for the page asked for at a stored target (by url, or by final_url when no url says otherwise): that
+        # address is the page's own, only another address ending there is the site's "not found" answer.
+        owner = asked if asked and asked[0] else (_parts(str(final_url)) if final_url and not url else None)
+        if owner is not None and owner[0] and entry["to"] and [owner[0], _key(owner[1])] in entry["to"]:
+            return None
+        # Never for a home address: a site that sends every address (its home page too) to one place has moved or
+        # sits behind a gate; that place is not its "not found" answer.
+        if asked and final_url and entry["to"] and not (_HOME_PATH.match(asked[1]) or _key(asked[1]) == ""):
+            at = _joined(url, final_url)
+            if at is not None and at[0]:
+                target = [at[0], _key(at[1])]
+                if target != [asked[0], _key(asked[1])] and target in entry["to"]:
+                    return Signal("probe-not-found", "soft_404", f"ended on {_where(target, asked[0])}, where the "
+                                  "site sends an address that cannot exist")
+        if made is None or not made[3] or not entry["f"]:
+            return None
+        _, record, grams, _ = made
+        if record["n"] < MIN_TEXT or grams < MIN_SHINGLES:
+            return None
+        for probe in reversed(entry["f"]):
+            apart = _same(probe, record)
+            if apart >= 0:
+                return Signal("probe-not-found", "soft_404", f"the page is the site's answer to the made-up address "
+                              f"/{probe['k'].lstrip('/')} ({apart} of 64 bits apart)")
+        return None
+
+    def check_response(self, resp, body=None, **options) -> PageResult:
+        """check_page with the site's memory for an HTTP client's response: the same reading as
+        falseok.check_response (body, status, headers, url, final_url), the same options (learn= included)."""
+        from .adapters import response_values
+        html, kw = response_values(resp, body, **options)
+        return self.check_page(html, **kw)
+
     def to_dict(self) -> dict:
         """The memory as plain JSON-ready data."""
-        return {"version": 1, "per_host": self.per_host,
-                "hosts": {h: list(s.values()) for h, s in sorted(self.hosts.items())}}
+        out = {"version": 1, "per_host": self.per_host,
+               "hosts": {h: list(s.values()) for h, s in sorted(self.hosts.items())}}
+        if self.probes:  # only when used: a memory without probes is saved exactly as by 0.5
+            out["probes"] = {h: {"honest": e["honest"], "p": list(e["p"]), "f": list(e["f"]), "to": list(e["to"])}
+                             for h, e in sorted(self.probes.items())}
+        return out
 
     def save(self, path) -> None:
         """Write the memory to a JSON file."""
@@ -223,6 +412,8 @@ class SiteMemory:
                 for r in records:
                     mem.learn(host, {"k": str(r["k"]), "r": bool(r["r"]), "n": int(r["n"]), "h": int(r["h"]),
                                      "t": int(r["t"])})
+            if data.get("probes") is not None:
+                mem.probes = _probes_from(data["probes"])
         except (ValueError, RecursionError, OverflowError, KeyError, TypeError, AttributeError) as e:
             raise ValueError(f"not a falseok memory file ({type(e).__name__}: {str(e)[:60]})") from None
         return mem
@@ -238,6 +429,60 @@ class SiteMemory:
         return cls.from_dict(data)
 
 
+def _keep(items: list, item) -> None:
+    """Add item to a bounded list (moved to the end when already there), dropping the oldest past PROBES."""
+    if item in items:
+        items.remove(item)
+    items.append(item)
+    del items[:-PROBES]
+
+
+def _joined(url, final_url) -> Optional[tuple]:
+    """_parts of final_url read against url, or None when it cannot be read."""
+    try:
+        return _parts(urljoin(str(url), str(final_url)))
+    except ValueError:
+        return None
+
+
+def _where(target: list, host: str) -> str:
+    """A stored [host, key] address as a reason shows it: the path, with the host when it is another one."""
+    return (f"//{target[0]}" if target[0] != host else "") + "/" + target[1].lstrip("/")
+
+
+def _probes_from(data) -> dict:
+    """The "probes" part of a saved memory, checked strictly (it was written by falseok); ValueError otherwise."""
+    def whole(v):
+        return isinstance(v, int) and not isinstance(v, bool)
+
+    def bad():
+        return ValueError("bad probes")
+    if not isinstance(data, dict):
+        raise bad()
+    found = {}
+    for host, e in data.items():
+        if not isinstance(e, dict) or not isinstance(e.get("honest", False), bool):
+            raise bad()
+        p, f, to = e.get("p", []), e.get("f", []), e.get("to", [])
+        if not (isinstance(p, list) and isinstance(f, list) and isinstance(to, list)):
+            raise bad()
+        if not all(isinstance(k, str) for k in p):
+            raise bad()
+        if not all(isinstance(t, list) and len(t) == 2 and all(isinstance(x, str) for x in t) for t in to):
+            raise bad()
+        records = []
+        for r in f:
+            if not (isinstance(r, dict) and isinstance(r.get("k"), str) and isinstance(r.get("r"), bool)
+                    and all(whole(r.get(x)) for x in "nht")):
+                raise bad()
+            if "a" in r and not isinstance(r["a"], str):
+                raise bad()
+            records.append({"k": r["k"], "r": r["r"], "n": r["n"], "h": r["h"], "t": r["t"],
+                            **({"a": r["a"]} if "a" in r else {})})
+        found[host] = {"honest": e.get("honest", False), "p": p[-PROBES:], "f": records[-PROBES:], "to": to[-PROBES:]}
+    return found
+
+
 def check_pages_with_memory(items, memory: Optional[SiteMemory] = None, **common) -> List[PageResult]:
     """Check many pages so that their order does not matter: the first pass runs the core and remembers every "ok"
     page, the second judges each deep page against all the others. items: dicts of check_page arguments (html, url,
@@ -250,14 +495,19 @@ def check_pages_with_memory(items, memory: Optional[SiteMemory] = None, **common
         html, url, final_url = kw.pop("html"), kw.pop("url", None), kw.pop("final_url", None)
         result, reader = _core(html, url, final_url, kw)
         made = mem._record(html, result, url, final_url, kw.get("headers"), reader) if result.verdict == "ok" else None
-        if made is not None:
+        if made is not None and mem.probes:
+            mem._void(url, final_url, made)
+        if made is not None and not (mem.probes and mem._is_probe(url)):
             mem.learn(made[0], made[1])
-        done.append((result, made))
+        done.append((result, made, url, final_url))
     out = []
-    for result, made in done:
+    for result, made, url, final_url in done:
+        signal = mem._probe_signal(url, final_url, made) if mem.probes and result.verdict == "ok" else None
         if made is None:
-            out.append(result)
+            out.append(result if signal is None else mem._judge(result, signal, None, None))
             continue
         host, record, grams, deep = made
-        out.append(mem._judge(result, mem._match(host, record, grams) if deep else None, record, host))
+        if signal is None and deep:
+            signal = mem._match(host, record, grams)
+        out.append(mem._judge(result, signal, record, host))
     return out

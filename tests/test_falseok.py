@@ -891,6 +891,20 @@ class RoundFourTests(unittest.TestCase):
         page = (f"<html><body>{self.js * 5}<p>Price {{{{ price }}}} and {{{{ unit }}}}</p>{self.long}</body></html>")
         self.assertTrue(check_page(page).ok)
 
+    def test_unfilled_templates_counted_without_their_own_length(self):
+        # Over 500 characters only thanks to the placeholders: the text they leave is what counts.
+        cards = "".join(f"<div class='card'><h3>{{{{ item{i}.title | uppercase }}}}</h3><p>{{{{ item{i}.summary }}}}</p>"
+                        f"<span>{{{{ formatDate(item{i}.created) }}}}</span></div>" for i in range(8))
+        page = f"<html><body>{self.js * 5}<nav>Home News Contact</nav>{cards}<footer>Copyright</footer></body></html>"
+        r = check_page(page)
+        self.assertGreater(r.text_length, 500)
+        self.assertEqual((r.verdict, r.signals[-1].id), ("empty_shell", "not-rendered"))
+        # The same placeholders beside a real page's own text (over 500 characters of it): still a page.
+        prose = "<p>" + "Opening hours, prices and directions for the museum and its garden. " * 9 + "</p>"
+        self.assertTrue(check_page(page.replace("<footer>", prose + "<footer>")).ok)
+        # Without scripts nothing waits to fill them: a page as written.
+        self.assertTrue(check_page(page.replace(self.js * 5, "")).ok)
+
 
 class AddressTests(unittest.TestCase):
     # The address asked for and the one a redirect landed on. A real page, so only the address can raise a signal.
@@ -1023,7 +1037,7 @@ class NextStepTests(unittest.TestCase):
         self.assertEqual(check_page(self.page, url="https://x.ro/item/1", final_url="/login").confidence, "medium")
         # an invented address sent home is most often the real home page
         self.assertEqual(check_page(self.page, url="https://x.ro/item/1", final_url="/").confidence, "low")
-        self.assertEqual(self.step(""), ("empty_shell", "render_js", "high"))  # the response is empty
+        self.assertEqual(self.step(""), ("empty_shell", "drop", "high"))  # the response is empty (no script: 0.6)
         self.assertEqual(verdict("shell_js_app.html").confidence, "high")  # under SURE_EMPTY_TEXT characters
         self.assertEqual(verdict("shell_skeleton.html").confidence, "low")
         self.assertEqual(verdict("ok_short_contact.html").confidence, "medium")

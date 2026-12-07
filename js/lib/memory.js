@@ -2,7 +2,9 @@
 // Site memory: catch a dead deep address that answers 200 with another page of the same site (most often the home
 // page). Same thresholds, hashes and saved file as the Python package, so a memory moves between the two.
 const fs = require("fs");
-const { checkPage, Page, parts, pyStr, search, signal, asBytes, HOME_PATH } = require("./page");
+const crypto = require("crypto");
+const { urlsplit, urljoin } = require("./url");
+const { checkPage, Page, parts, pyStr, search, signal, asBytes, statusOf, HOME_PATH } = require("./page");
 const { decode, crc32 } = require("./decode");
 const { rx, WORD } = require("./pyre");
 const { cpSlice, split, strip } = require("./text");
@@ -17,6 +19,8 @@ const OTHERS = 2; // a page identical to this many pages seen under other paths 
 const SURE_BITS = 1; // a copy of the home page this close, title included, is called with high confidence
 const PER_HOST = 200; // records kept per host, oldest dropped first
 const TEXT_CAP = 8000; // characters of visible text fingerprinted
+const PROBES = 3; // probe answers kept per host (fingerprints, targets and addresses each), oldest dropped first
+const PENDING = 8; // probeUrl addresses per host whose anchor is remembered until registered, oldest dropped first
 
 const WORDS = new RegExp(`[${WORD}]+`, "gu");
 const LANG = rx(String.raw`^/[a-z]{2}(?:[-_][a-z]{2,4})?(?=/|$)`, "", "");
@@ -362,6 +366,100 @@ function core(html, opts) {
   return [result, handover.reader];
 }
 
+const ALNUM = "abcdefghijklmnopqrstuvwxyz0123456789";
+const LOWER = ALNUM.slice(0, 26);
+const UPPER = LOWER.toUpperCase();
+const DIGIT = ALNUM.slice(26);
+const isAlnum = (c) => c.length === 1 && (ALNUM.includes(c) || UPPER.includes(c));
+
+/** pick(n) -> a number below n: Python's small fixed generator when seed is given, the system's random source otherwise. */
+function draw(seed, url) {
+  if (seed === null || seed === undefined) return (n) => crypto.randomInt(n);
+  let state = crc32(Buffer.from(`${pyStr(seed)}\n${url}`, "utf8"));
+  return (n) => {
+    state = (Math.imul(state, 1103515245) + 12345) >>> 0;
+    return (state >>> 16) % n;
+  };
+}
+
+/** A random path segment shaped like `segment` (letters, digits, - and _ kept, same extension); 16 random letters and
+ * digits when the name has fewer than 12 of them. */
+function madeUp(segment, pick) {
+  const cps = Array.from(segment);
+  const dot = cps.lastIndexOf(".");
+  const tail = dot > 0 ? cps.slice(dot + 1) : [];
+  const ext = dot > 0 && tail.length >= 1 && tail.length <= 5 && tail.every(isAlnum) ? "." + tail.join("") : "";
+  const stem = ext ? cps.slice(0, dot) : cps;
+  if (stem.filter(isAlnum).length < 12) {
+    let out = "";
+    for (let i = 0; i < 16; i++) out += ALNUM[pick(36)];
+    return out + ext;
+  }
+  let out = "";
+  for (const c of stem.slice(0, 64)) {
+    if (c === "-" || c === "_") out += c;
+    else if (DIGIT.includes(c)) out += DIGIT[pick(10)];
+    else if (UPPER.includes(c)) out += UPPER[pick(26)];
+    else out += LOWER[pick(26)];
+  }
+  return out + ext;
+}
+
+/** Add item to a bounded list (moved to the end when already there), dropping the oldest past PROBES. */
+function keep(list, item, eq = (a, b) => a === b) {
+  const i = list.findIndex((x) => eq(x, item));
+  if (i >= 0) list.splice(i, 1);
+  list.push(item);
+  if (list.length > PROBES) list.splice(0, list.length - PROBES);
+}
+const samePair = (a, b) => a[0] === b[0] && a[1] === b[1];
+
+/** A stored [host, key] address as a reason shows it: the path, with the host when it is another one. */
+function where(target, host) {
+  return (target[0] !== host ? `//${target[0]}` : "") + "/" + target[1].replace(/^\/+/, "");
+}
+
+/** An address as text: bytes (Buffer, Uint8Array) decoded as UTF-8 as Python's probe_url does, anything else as str(). */
+function addrText(v) {
+  const b = asBytes(v);
+  return b ? b.toString("utf8") : pyStr(v);
+}
+
+/** obj[key] = value as an own property, even for a key such as "__proto__" (a host may be named so). */
+function own(obj, key, value) {
+  Object.defineProperty(obj, key, { value, writable: true, enumerable: true, configurable: true });
+}
+
+/** The "probes" part of a saved memory, checked strictly as Python's _probes_from does; ValueError("bad probes"). */
+function probesFrom(data) {
+  const bad = () => pyError("ValueError", "bad probes");
+  const whole = (v) => typeof v === "bigint";
+  const list = (v) => Array.isArray(v);
+  if (!isDict(data)) throw bad();
+  const found = new Map();
+  for (const [host, e] of data instanceof Map ? data.entries() : Object.entries(data)) {
+    if (!isDict(e)) throw bad();
+    const get = (k, d) => (dictGet(e, k) === undefined ? d : dictGet(e, k));
+    const honest = get("honest", false);
+    const p = get("p", []);
+    const f = get("f", []);
+    const to = get("to", []);
+    if (typeof honest !== "boolean" || !list(p) || !list(f) || !list(to)) throw bad();
+    if (!p.every((k) => typeof k === "string")) throw bad();
+    if (!to.every((t) => list(t) && t.length === 2 && t.every((x) => typeof x === "string"))) throw bad();
+    const records = f.map((r) => {
+      if (!isDict(r) || typeof dictGet(r, "k") !== "string" || typeof dictGet(r, "r") !== "boolean"
+        || !["n", "h", "t"].every((x) => whole(dictGet(r, x)))) throw bad();
+      const a = dictGet(r, "a");
+      if (a !== undefined && typeof a !== "string") throw bad();
+      const rec = { k: dictGet(r, "k"), r: dictGet(r, "r"), n: small(dictGet(r, "n")), h: dictGet(r, "h"), t: small(dictGet(r, "t")) };
+      return a === undefined ? rec : { ...rec, a };
+    });
+    found.set(host, { honest, p: p.slice(-PROBES), f: records.slice(-PROBES), to: to.slice(-PROBES).map((t) => [t[0], t[1]]) });
+  }
+  return found;
+}
+
 /** Pages already judged "ok", per site; checkPage here also asks whether a deep address shows one of them. */
 class SiteMemory {
   /** perHost: how many page records to keep for each site (the oldest go first); a whole number of at least 1. */
@@ -370,6 +468,8 @@ class SiteMemory {
     if (!whole || perHost < 1) throw new RangeError("per_host must be at least 1");
     this.perHost = perHost;
     this.hosts = new Map();
+    this.probes = new Map(); // host -> { honest, p: [probe paths, lower-case], f: [records], to: [[host, key]] }
+    this.pending = new Map(); // host -> Map(probe path -> anchor key): which page each probeUrl address was made next to
   }
 
   /** How many records are kept, all sites together. */
@@ -440,8 +540,9 @@ class SiteMemory {
       signals: [...result.signals, sig], vendor: null, confidence: this._confidence(sig, record, host) };
   }
 
-  /** High for a near-exact copy of the home page with its title, medium otherwise. */
+  /** High for a probe match or a near-exact copy of the home page with its title, medium otherwise. */
   _confidence(sig, record, host) {
+    if (sig.id === "probe-not-found") return "high";
     if (sig.id !== "same-as-home") return "medium";
     const seen = this.hosts.get(host);
     const homes = seen ? Array.from(seen.values()).filter((r) => r.r && r.t === record.t) : [];
@@ -449,26 +550,187 @@ class SiteMemory {
   }
 
   /**
-   * checkPage with the site's memory: same options (plus learn, default true); a deep address showing a page already
-   * seen elsewhere on the site becomes "soft_404" (signal same-as-home or same-as-other-pages). "ok" pages are kept.
+   * A made-up sibling of url: same scheme, host and directory, the last path segment replaced by a random one of similar
+   * shape (same extension), no query. seed (a number or text): the same address every time (tests); without it random.
+   * Throws (ValueError) when url cannot be read as an address with a scheme and a host.
    */
+  probeUrl(url, { seed = null } = {}) {
+    const text = url ? addrText(url) : "";
+    const at = text ? parts(text) : null;
+    let split = null;
+    if (at) split = urlsplit(text);
+    if (!at || !at[0] || !split[0] || !split[1]) {
+      throw pyError("ValueError", `not an address with a scheme and a host: ${reprStr(cpSlice(text, 80))}`);
+    }
+    const path = split[2] || "/";
+    const cut = path.lastIndexOf("/") + 1;
+    const made = `${split[0]}://${split[1]}${path.slice(0, cut)}${madeUp(path.slice(cut), draw(seed, text))}`;
+    const probe = parts(made);
+    if (probe !== null && probe[0] === at[0]) { // remembered so registerProbe knows the anchor page
+      let waiting = this.pending.get(at[0]);
+      if (!waiting) this.pending.set(at[0], (waiting = new Map()));
+      const key = probe[1].replace(/\/+$/, "");
+      waiting.delete(key);
+      waiting.set(key, at[1].replace(/\/+$/, "")); // the anchor's own path, not folded with siblings
+      while (waiting.size > PENDING) waiting.delete(waiting.keys().next().value);
+    }
+    return made;
+  }
+
+  /**
+   * Remember what the site answered to a made-up address (from probeUrl): { host, kind } with kind "honest" (404/410),
+   * "redirect" (ended on another address: kept), "soft" (2xx with a page: its fingerprint kept), "same-as-page" (2xx
+   * with the very page the address was made next to, already checked here: nothing kept) or "unknown".
+   * anchor: the address the probe was made next to (default: the one given to probeUrl on this memory).
+   * Throws (ValueError) for an unreadable url. The probe address is never learned as a page.
+   */
+  registerProbe(url, { status = null, body = null, headers = null, finalUrl = null, anchor = null } = {}) {
+    status = statusOf(status); // read as checkPage reads it: "404" counts, out of range or unreadable is no status
+    const text = url ? addrText(url) : "";
+    const asked = text ? parts(text) : null;
+    if (!asked || !asked[0]) throw pyError("ValueError", `not an address with a host: ${reprStr(cpSlice(text, 80))}`);
+    const host = asked[0];
+    const key = pathKey(asked[1]);
+    let entry = this.probes.get(host);
+    if (!entry) this.probes.set(host, (entry = { honest: false, p: [], f: [], to: [] }));
+    keep(entry.p, asked[1].replace(/\/+$/, "")); // as written (lower-case): a folded key could be the home page's
+    const waiting = this.pending.get(host);
+    const probeKey = asked[1].replace(/\/+$/, "");
+    let near = waiting && waiting.has(probeKey) ? waiting.get(probeKey) : null;
+    if (waiting) waiting.delete(probeKey);
+    const anchorText = anchor ? addrText(anchor) : "";
+    const given = anchorText ? parts(anchorText) : null;
+    if (given !== null) near = given[0] === host ? given[1].replace(/\/+$/, "") : null;
+    let kind = "unknown";
+    let at = null;
+    if (finalUrl) {
+      try {
+        at = parts(urljoin(text, addrText(finalUrl)));
+      } catch (e) {
+        at = null;
+      }
+    }
+    if (status === 404 || status === 410) {
+      kind = "honest";
+      entry.honest = true;
+    } else if (at !== null && at[0] && !(at[0] === host && pathKey(at[1]) === key)) {
+      kind = "redirect";
+      keep(entry.to, [at[0], pathKey(at[1])], samePair);
+    } else if (body !== null && body !== undefined && (status === null || (status >= 200 && status <= 299))) {
+      const [result, reader] = core(body, { status, headers, url: text });
+      const made = this._record(body, result, text, null, headers, reader);
+      if (made !== null && made[1].n >= MIN_TEXT && made[2] >= MIN_SHINGLES) {
+        // A record is the anchor's only when folding its path merges it with no sibling (no page number etc.).
+        const seen = near !== null && pathKey(near) === near ? this.hosts.get(host) : null;
+        const page = seen && seen.has(near) ? seen.get(near) : null;
+        if (page !== null && same(page, made[1]) >= 0) {
+          kind = "same-as-page"; // the site ignored the made-up segment: its answer is a real page
+        } else {
+          kind = "soft";
+          keep(entry.f, near === null ? made[1] : { ...made[1], a: near },
+            (a, b) => a.k === b.k && a.r === b.r && a.n === b.n && a.h === b.h && a.t === b.t && a.a === b.a);
+        }
+      }
+    }
+    return { host, kind };
+  }
+
+  /** Drop the stored "not found" fingerprints made next to this page that this page matches: the site answered the
+   * made-up address with this real page, so that fingerprint is never used again. */
+  _void(url, finalUrl, made) {
+    const entry = this.probes.get(made[0]);
+    if (!entry || !entry.f.some((p) => p.a !== undefined)) return;
+    const keys = [];
+    for (const address of [url, finalUrl]) {
+      const at = address ? parts(pyStr(address)) : null;
+      if (at && at[0] === made[0]) keys.push(at[1].replace(/\/+$/, ""));
+    }
+    entry.f = entry.f.filter((p) => !(p.a !== undefined && keys.includes(p.a) && same(p, made[1]) >= 0));
+  }
+
+  /** Whether url is an address registered as a probe. */
+  _isProbe(url) {
+    const asked = url ? parts(pyStr(url)) : null;
+    const entry = asked ? this.probes.get(asked[0]) : null;
+    return Boolean(entry) && entry.p.includes(asked[1].replace(/\/+$/, ""));
+  }
+
+  /** probe-not-found when the page is the site's stored "not found" page, or ended where the probe was sent. */
+  _probeSignal(url, finalUrl, made) {
+    const asked = url ? parts(pyStr(url)) : null;
+    const entry = this.probes.get(asked && asked[0] ? asked[0] : made ? made[0] : "");
+    if (!entry) return null;
+    // Never for the page asked for at a stored target (by url, or by finalUrl when no url says otherwise): that
+    // address is the page's own, only another address ending there is the site's "not found" answer.
+    const owner = asked && asked[0] ? asked : finalUrl && !url ? parts(pyStr(finalUrl)) : null;
+    if (owner && owner[0] && entry.to.length && entry.to.some((t) => samePair(t, [owner[0], pathKey(owner[1])]))) return null;
+    // Never for a home address: a site that sends every address (its home page too) to one place has moved or sits
+    // behind a gate; that place is not its "not found" answer.
+    if (asked && finalUrl && entry.to.length && !(search(HOME_PATH, asked[1]) || pathKey(asked[1]) === "")) {
+      let at = null;
+      try {
+        at = parts(urljoin(pyStr(url), pyStr(finalUrl)));
+      } catch (e) {
+        at = null;
+      }
+      if (at !== null && at[0]) {
+        const target = [at[0], pathKey(at[1])];
+        if (!samePair(target, [asked[0], pathKey(asked[1])]) && entry.to.some((t) => samePair(t, target))) {
+          return signal("probe-not-found", "soft_404", `ended on ${where(target, asked[0])}, where the site sends an address that cannot exist`);
+        }
+      }
+    }
+    if (made === null || !made[3] || !entry.f.length) return null;
+    const [, record, grams] = made;
+    if (record.n < MIN_TEXT || grams < MIN_SHINGLES) return null;
+    for (let i = entry.f.length - 1; i >= 0; i--) {
+      const probe = entry.f[i];
+      const apart = same(probe, record);
+      if (apart >= 0) {
+        return signal("probe-not-found", "soft_404", `the page is the site's answer to the made-up address /${probe.k.replace(/^\/+/, "")} (${apart} of 64 bits apart)`);
+      }
+    }
+    return null;
+  }
+
+  /** checkPage with the site's memory for an HTTP client's response, read as checkResponse does; options as
+   * checkPage's, learn included. */
+  checkResponse(res, body, opts) {
+    const [html, rest] = require("./adapters").responseValues(res, body, opts);
+    return this.checkPage(html, rest);
+  }
+
   checkPage(html, opts = {}) {
     const { learn = true, ...rest } = opts;
     const [result, reader] = core(html, rest);
     if (result.verdict !== "ok") return result;
     const made = this._record(html, result, rest.url, rest.finalUrl, rest.headers, reader);
-    if (made === null) return result;
+    const probing = this.probes.size > 0;
+    if (made === null) {
+      const s = probing ? this._probeSignal(rest.url, rest.finalUrl, null) : null;
+      return s === null ? result : this._judge(result, s, null, null);
+    }
     const [host, record, grams, deep] = made;
-    const sig = deep ? this._match(host, record, grams) : null;
-    if (sig === null && learn) this.learn(host, record);
+    if (probing) this._void(rest.url, rest.finalUrl, made);
+    let sig = probing ? this._probeSignal(rest.url, rest.finalUrl, made) : null;
+    if (sig === null && deep) sig = this._match(host, record, grams);
+    if (sig === null && learn && !(probing && this._isProbe(rest.url))) this.learn(host, record);
     return this._judge(result, sig, record, host);
   }
 
   /** The memory as plain data, Python's to_dict() (h as BigInt). */
   toDict() {
     const hosts = {};
-    for (const host of Array.from(this.hosts.keys()).sort(byCodePoint)) hosts[host] = Array.from(this.hosts.get(host).values());
-    return { version: 1, per_host: this.perHost, hosts };
+    for (const host of Array.from(this.hosts.keys()).sort(byCodePoint)) own(hosts, host, Array.from(this.hosts.get(host).values()));
+    const out = { version: 1, per_host: this.perHost, hosts };
+    if (this.probes.size) { // only when used: a memory without probes is saved exactly as by 0.5
+      out.probes = {};
+      for (const host of Array.from(this.probes.keys()).sort(byCodePoint)) {
+        const e = this.probes.get(host);
+        own(out.probes, host, { honest: e.honest, p: [...e.p], f: [...e.f], to: e.to.map((t) => [...t]) });
+      }
+    }
+    return out;
   }
 
   /** The memory as the JSON text Python's save() writes. */
@@ -499,6 +761,8 @@ class SiteMemory {
             h: pyInt(field(r, "h")), t: small(pyInt(field(r, "t"))) });
         }
       }
+      const probes = dictGet(data, "probes");
+      if (probes !== undefined && probes !== null) mem.probes = probesFrom(probes);
       return mem;
     } catch (e) {
       let type = e.name;
@@ -546,14 +810,17 @@ function checkPagesWithMemory(items, options = {}) {
     const { html, ...rest } = kw;
     const [result, reader] = core(html, rest);
     const made = result.verdict === "ok" ? mem._record(html, result, rest.url, rest.finalUrl, rest.headers, reader) : null;
-    if (made !== null) mem.learn(made[0], made[1]);
-    done.push([result, made]);
+    if (made !== null && mem.probes.size) mem._void(rest.url, rest.finalUrl, made);
+    if (made !== null && !(mem.probes.size && mem._isProbe(rest.url))) mem.learn(made[0], made[1]);
+    done.push([result, made, rest.url, rest.finalUrl]);
   }
-  return done.map(([result, made]) => {
-    if (made === null) return result;
+  return done.map(([result, made, url, finalUrl]) => {
+    let sig = mem.probes.size && result.verdict === "ok" ? mem._probeSignal(url, finalUrl, made) : null;
+    if (made === null) return sig === null ? result : mem._judge(result, sig, null, null);
     const [host, record, grams, deep] = made;
-    return mem._judge(result, deep ? mem._match(host, record, grams) : null, record, host);
+    if (sig === null && deep) sig = mem._match(host, record, grams);
+    return mem._judge(result, sig, record, host);
   });
 }
 
-module.exports = { SiteMemory, checkPagesWithMemory, simhash, pathKey, pyLower };
+module.exports = { SiteMemory, checkPagesWithMemory, simhash, pathKey, pyLower, own };

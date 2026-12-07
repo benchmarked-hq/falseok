@@ -1,0 +1,3288 @@
+{
+ "bodies": {
+  "nf": "<html><head><title>Example Shop</title></head><body><nav>Home Shop About</nav><main><p>nf0x0 nf1x7 nf2x1 nf3x8 nf4x2 nf5x9 nf6x3 nf7x10 nf8x4 nf9x11 nf10x5 nf11x12 nf12x6 nf13x0 nf14x7 nf15x1 nf16x8 nf17x2 nf18x9 nf19x3 nf20x10 nf21x4 nf22x11 nf23x5 nf24x12 nf25x6 nf26x0 nf27x7 nf28x1 nf29x8 nf30x2 nf31x9 nf32x3 nf33x10 nf34x4 nf35x11 nf36x5 nf37x12 nf38x6 nf39x0 nf40x7 nf41x1 nf42x8 nf43x2 nf44x9 nf45x3 nf46x10 nf47x4 nf48x11 nf49x5 nf50x12 nf51x6 nf52x0 nf53x7 nf54x1 nf55x8 nf56x2 nf57x9 nf58x3 nf59x10 nf60x4 nf61x11 nf62x5 nf63x12 nf64x6 nf65x0 nf66x7 nf67x1 nf68x8 nf69x2 nf70x9 nf71x3 nf72x10 nf73x4 nf74x11 nf75x5 nf76x12 nf77x6 nf78x0 nf79x7 nf80x1 nf81x8 nf82x2 nf83x9 nf84x3 nf85x10 nf86x4 nf87x11 nf88x5 nf89x12 nf90x6 nf91x0 nf92x7 nf93x1 nf94x8 nf95x2 nf96x9 nf0x3 nf1x10 nf2x4 nf3x11 nf4x5 nf5x12 nf6x6 nf7x0 nf8x7 nf9x1 nf10x8 nf11x2 nf12x9 nf13x3 nf14x10 nf15x4 nf16x11 nf17x5 nf18x12 nf19x6 nf20x0 nf21x7 nf22x1 nf23x8 nf24x2 nf25x9 nf26x3 nf27x10 nf28x4 nf29x11 nf30x5 nf31x12 nf32x6 nf33x0 nf34x7 nf35x1 nf36x8 nf37x2 nf38x9 nf39x3 nf40x10 nf41x4 nf42x11 nf43x5 nf44x12 nf45x6 nf46x0 nf47x7 nf48x1 nf49x8 nf50x2 nf51x9 nf52x3 nf53x10 nf54x4 nf55x11 nf56x5 nf57x12 nf58x6 nf59x0 nf60x7 nf61x1 nf62x8 nf63x2 nf64x9 nf65x3 nf66x10 nf67x4 nf68x11 nf69x5 nf70x12 nf71x6 nf72x0 nf73x7 nf74x1 nf75x8 nf76x2 nf77x9 nf78x3 nf79x10 nf80x4 nf81x11 nf82x5 nf83x12 nf84x6 nf85x0 nf86x7 nf87x1 nf88x8 nf89x2 nf90x9 nf91x3 nf92x10 nf93x4 nf94x11 nf95x5 nf96x12 nf0x6 nf1x0 nf2x7 nf3x1 nf4x8 nf5x2 nf6x9 nf7x3 nf8x10 nf9x4 nf10x11 nf11x5 nf12x12 nf13x6 nf14x0 nf15x7 nf16x1 nf17x8 nf18x2 nf19x9 nf20x3 nf21x10 nf22x4 nf23x11 nf24x5 nf25x12</p></main></body></html>",
+  "nf2": "<html><head><title>Example Shop</title></head><body><nav>Home Shop About</nav><main><p>nf0x0 nf1x7 nf2x1 nf3x8 nf4x2 nf5x9 nf6x3 nf7x10 nf8x4 nf9x11 nf10x5 nf11x12 nf12x6 nf13x0 nf14x7 nf15x1 nf16x8 nf17x2 nf18x9 nf19x3 nf20x10 nf21x4 nf22x11 nf23x5 nf24x12 nf25x6 nf26x0 nf27x7 nf28x1 nf29x8 nf30x2 nf31x9 nf32x3 nf33x10 nf34x4 nf35x11 nf36x5 nf37x12 nf38x6 nf39x0 nf40x7 nf41x1 nf42x8 nf43x2 nf44x9 nf45x3 nf46x10 nf47x4 nf48x11 nf49x5 nf50x12 nf51x6 nf52x0 nf53x7 nf54x1 nf55x8 nf56x2 nf57x9 nf58x3 nf59x10 nf60x4 nf61x11 nf62x5 nf63x12 nf64x6 nf65x0 nf66x7 nf67x1 nf68x8 nf69x2 nf70x9 nf71x3 nf72x10 nf73x4 nf74x11 nf75x5 nf76x12 nf77x6 nf78x0 nf79x7 nf80x1 nf81x8 nf82x2 nf83x9 nf84x3 nf85x10 nf86x4 nf87x11 nf88x5 nf89x12 nf90x6 nf91x0 nf92x7 nf93x1 nf94x8 nf95x2 nf96x9 nf0x3 nf1x10 nf2x4 nf3x11 nf4x5 nf5x12 nf6x6 nf7x0 nf8x7 nf9x1 nf10x8 nf11x2 nf12x9 nf13x3 nf14x10 nf15x4 nf16x11 nf17x5 nf18x12 nf19x6 nf20x0 nf21x7 nf22x1 nf23x8 nf24x2 nf25x9 nf26x3 nf27x10 nf28x4 nf29x11 nf30x5 nf31x12 nf32x6 nf33x0 nf34x7 nf35x1 nf36x8 nf37x2 nf38x9 nf39x3 nf40x10 nf41x4 nf42x11 nf43x5 nf44x12 nf45x6 nf46x0 nf47x7 nf48x1 nf49x8 nf50x2 nf51x9 nf52x3 nf53x10 nf54x4 nf55x11 nf56x5 nf57x12 nf58x6 nf59x0 nf60x7 nf61x1 nf62x8 nf63x2 nf64x9 nf65x3 nf66x10 nf67x4 nf68x11 nf69x5 nf70x12 nf71x6 nf72x0 nf73x7 nf74x1 nf75x8 nf76x2 nf77x9 nf78x3 nf79x10 nf80x4 nf81x11 nf82x5 nf83x12 nf84x6 nf85x0 nf86x7 nf87x1 nf88x8 nf89x2 nf90x9 nf91x3 nf92x10 nf93x4 nf94x11 nf95x5 nf96x12 nf0x6 nf1x0 nf2x7 nf3x1 nf4x8 nf5x2 nf6x9 nf7x3 nf8x10 nf9x4 nf10x11 nf11x5 nf12x12 nf13x6 nf14x0 nf15x7 nf16x1 nf17x8 nf18x2 nf19x9 nf20x3 nf21x10 nf22x4 nf23x11 nf24x5 nf25x12 visitors 1234</p></main></body></html>",
+  "nfB": "<html><head><title>Example Shop</title></head><body><nav>Home Shop About</nav><main><p>other0x0 other1x7 other2x1 other3x8 other4x2 other5x9 other6x3 other7x10 other8x4 other9x11 other10x5 other11x12 other12x6 other13x0 other14x7 other15x1 other16x8 other17x2 other18x9 other19x3 other20x10 other21x4 other22x11 other23x5 other24x12 other25x6 other26x0 other27x7 other28x1 other29x8 other30x2 other31x9 other32x3 other33x10 other34x4 other35x11 other36x5 other37x12 other38x6 other39x0 other40x7 other41x1 other42x8 other43x2 other44x9 other45x3 other46x10 other47x4 other48x11 other49x5 other50x12 other51x6 other52x0 other53x7 other54x1 other55x8 other56x2 other57x9 other58x3 other59x10 other60x4 other61x11 other62x5 other63x12 other64x6 other65x0 other66x7 other67x1 other68x8 other69x2 other70x9 other71x3 other72x10 other73x4 other74x11 other75x5 other76x12 other77x6 other78x0 other79x7 other80x1 other81x8 other82x2 other83x9 other84x3 other85x10 other86x4 other87x11 other88x5 other89x12 other90x6 other91x0 other92x7 other93x1 other94x8 other95x2 other96x9 other0x3 other1x10 other2x4 other3x11 other4x5 other5x12 other6x6 other7x0 other8x7 other9x1 other10x8 other11x2 other12x9 other13x3 other14x10 other15x4 other16x11 other17x5 other18x12 other19x6 other20x0 other21x7 other22x1 other23x8 other24x2 other25x9 other26x3 other27x10 other28x4 other29x11 other30x5 other31x12 other32x6 other33x0 other34x7 other35x1 other36x8 other37x2 other38x9 other39x3 other40x10 other41x4 other42x11 other43x5 other44x12 other45x6 other46x0 other47x7 other48x1 other49x8 other50x2 other51x9 other52x3 other53x10 other54x4 other55x11 other56x5 other57x12 other58x6 other59x0 other60x7 other61x1 other62x8 other63x2 other64x9 other65x3 other66x10 other67x4 other68x11 other69x5 other70x12 other71x6 other72x0 other73x7 other74x1 other75x8 other76x2 other77x9 other78x3 other79x10 other80x4 other81x11 other82x5 other83x12 other84x6 other85x0 other86x7 other87x1 other88x8 other89x2 other90x9 other91x3 other92x10 other93x4 other94x11 other95x5 other96x12 other0x6 other1x0 other2x7 other3x1 other4x8 other5x2 other6x9 other7x3 other8x10 other9x4 other10x11 other11x5 other12x12 other13x6 other14x0 other15x7 other16x1 other17x8 other18x2 other19x9 other20x3 other21x10 other22x4 other23x11 other24x5 other25x12</p></main></body></html>",
+  "real": "<html><head><title>Example Shop</title></head><body><nav>Home Shop About</nav><main><p>real0x0 real1x7 real2x1 real3x8 real4x2 real5x9 real6x3 real7x10 real8x4 real9x11 real10x5 real11x12 real12x6 real13x0 real14x7 real15x1 real16x8 real17x2 real18x9 real19x3 real20x10 real21x4 real22x11 real23x5 real24x12 real25x6 real26x0 real27x7 real28x1 real29x8 real30x2 real31x9 real32x3 real33x10 real34x4 real35x11 real36x5 real37x12 real38x6 real39x0 real40x7 real41x1 real42x8 real43x2 real44x9 real45x3 real46x10 real47x4 real48x11 real49x5 real50x12 real51x6 real52x0 real53x7 real54x1 real55x8 real56x2 real57x9 real58x3 real59x10 real60x4 real61x11 real62x5 real63x12 real64x6 real65x0 real66x7 real67x1 real68x8 real69x2 real70x9 real71x3 real72x10 real73x4 real74x11 real75x5 real76x12 real77x6 real78x0 real79x7 real80x1 real81x8 real82x2 real83x9 real84x3 real85x10 real86x4 real87x11 real88x5 real89x12 real90x6 real91x0 real92x7 real93x1 real94x8 real95x2 real96x9 real0x3 real1x10 real2x4 real3x11 real4x5 real5x12 real6x6 real7x0 real8x7 real9x1 real10x8 real11x2 real12x9 real13x3 real14x10 real15x4 real16x11 real17x5 real18x12 real19x6 real20x0 real21x7 real22x1 real23x8 real24x2 real25x9 real26x3 real27x10 real28x4 real29x11 real30x5 real31x12 real32x6 real33x0 real34x7 real35x1 real36x8 real37x2 real38x9 real39x3 real40x10 real41x4 real42x11 real43x5 real44x12 real45x6 real46x0 real47x7 real48x1 real49x8 real50x2 real51x9 real52x3 real53x10 real54x4 real55x11 real56x5 real57x12 real58x6 real59x0 real60x7 real61x1 real62x8 real63x2 real64x9 real65x3 real66x10 real67x4 real68x11 real69x5 real70x12 real71x6 real72x0 real73x7 real74x1 real75x8 real76x2 real77x9 real78x3 real79x10 real80x4 real81x11 real82x5 real83x12 real84x6 real85x0 real86x7 real87x1 real88x8 real89x2 real90x9 real91x3 real92x10 real93x4 real94x11 real95x5 real96x12 real0x6 real1x0 real2x7 real3x1 real4x8 real5x2 real6x9 real7x3 real8x10 real9x4 real10x11 real11x5 real12x12 real13x6 real14x0 real15x7 real16x1 real17x8 real18x2 real19x9 real20x3 real21x10 real22x4 real23x11 real24x5 real25x12</p></main></body></html>",
+  "real2": "<html><head><title>Widget Blue</title></head><body><nav>Home Shop About</nav><main><p>wid0x0 wid1x7 wid2x1 wid3x8 wid4x2 wid5x9 wid6x3 wid7x10 wid8x4 wid9x11 wid10x5 wid11x12 wid12x6 wid13x0 wid14x7 wid15x1 wid16x8 wid17x2 wid18x9 wid19x3 wid20x10 wid21x4 wid22x11 wid23x5 wid24x12 wid25x6 wid26x0 wid27x7 wid28x1 wid29x8 wid30x2 wid31x9 wid32x3 wid33x10 wid34x4 wid35x11 wid36x5 wid37x12 wid38x6 wid39x0 wid40x7 wid41x1 wid42x8 wid43x2 wid44x9 wid45x3 wid46x10 wid47x4 wid48x11 wid49x5 wid50x12 wid51x6 wid52x0 wid53x7 wid54x1 wid55x8 wid56x2 wid57x9 wid58x3 wid59x10 wid60x4 wid61x11 wid62x5 wid63x12 wid64x6 wid65x0 wid66x7 wid67x1 wid68x8 wid69x2 wid70x9 wid71x3 wid72x10 wid73x4 wid74x11 wid75x5 wid76x12 wid77x6 wid78x0 wid79x7 wid80x1 wid81x8 wid82x2 wid83x9 wid84x3 wid85x10 wid86x4 wid87x11 wid88x5 wid89x12 wid90x6 wid91x0 wid92x7 wid93x1 wid94x8 wid95x2 wid96x9 wid0x3 wid1x10 wid2x4 wid3x11 wid4x5 wid5x12 wid6x6 wid7x0 wid8x7 wid9x1 wid10x8 wid11x2 wid12x9 wid13x3 wid14x10 wid15x4 wid16x11 wid17x5 wid18x12 wid19x6 wid20x0 wid21x7 wid22x1 wid23x8 wid24x2 wid25x9 wid26x3 wid27x10 wid28x4 wid29x11 wid30x5 wid31x12 wid32x6 wid33x0 wid34x7 wid35x1 wid36x8 wid37x2 wid38x9 wid39x3 wid40x10 wid41x4 wid42x11 wid43x5 wid44x12 wid45x6 wid46x0 wid47x7 wid48x1 wid49x8 wid50x2 wid51x9 wid52x3 wid53x10 wid54x4 wid55x11 wid56x5 wid57x12 wid58x6 wid59x0 wid60x7 wid61x1 wid62x8 wid63x2 wid64x9 wid65x3 wid66x10 wid67x4 wid68x11 wid69x5 wid70x12 wid71x6 wid72x0 wid73x7 wid74x1 wid75x8 wid76x2 wid77x9 wid78x3 wid79x10 wid80x4 wid81x11 wid82x5 wid83x12 wid84x6 wid85x0 wid86x7 wid87x1 wid88x8 wid89x2 wid90x9 wid91x3 wid92x10 wid93x4 wid94x11 wid95x5 wid96x12 wid0x6 wid1x0 wid2x7 wid3x1 wid4x8 wid5x2 wid6x9 wid7x3 wid8x10 wid9x4 wid10x11 wid11x5 wid12x12 wid13x6 wid14x0 wid15x7 wid16x1 wid17x8 wid18x2 wid19x9 wid20x3 wid21x10 wid22x4 wid23x11 wid24x5 wid25x12 wid26x6 wid27x0 wid28x7 wid29x1 wid30x8 wid31x2 wid32x9 wid33x3 wid34x10 wid35x4 wid36x11 wid37x5 wid38x12 wid39x6 wid40x0 wid41x7 wid42x1 wid43x8 wid44x2 wid45x9</p></main></body></html>",
+  "short": "<html><title>Example Shop</title><body><p>Nothing here.</p></body></html>",
+  "home": "<html><head><title>Example Shop</title></head><body><nav>Home Shop About</nav><main><p>home0x0 home1x7 home2x1 home3x8 home4x2 home5x9 home6x3 home7x10 home8x4 home9x11 home10x5 home11x12 home12x6 home13x0 home14x7 home15x1 home16x8 home17x2 home18x9 home19x3 home20x10 home21x4 home22x11 home23x5 home24x12 home25x6 home26x0 home27x7 home28x1 home29x8 home30x2 home31x9 home32x3 home33x10 home34x4 home35x11 home36x5 home37x12 home38x6 home39x0 home40x7 home41x1 home42x8 home43x2 home44x9 home45x3 home46x10 home47x4 home48x11 home49x5 home50x12 home51x6 home52x0 home53x7 home54x1 home55x8 home56x2 home57x9 home58x3 home59x10 home60x4 home61x11 home62x5 home63x12 home64x6 home65x0 home66x7 home67x1 home68x8 home69x2 home70x9 home71x3 home72x10 home73x4 home74x11 home75x5 home76x12 home77x6 home78x0 home79x7 home80x1 home81x8 home82x2 home83x9 home84x3 home85x10 home86x4 home87x11 home88x5 home89x12 home90x6 home91x0 home92x7 home93x1 home94x8 home95x2 home96x9 home0x3 home1x10 home2x4 home3x11 home4x5 home5x12 home6x6 home7x0 home8x7 home9x1 home10x8 home11x2 home12x9 home13x3 home14x10 home15x4 home16x11 home17x5 home18x12 home19x6 home20x0 home21x7 home22x1 home23x8 home24x2 home25x9 home26x3 home27x10 home28x4 home29x11 home30x5 home31x12 home32x6 home33x0 home34x7 home35x1 home36x8 home37x2 home38x9 home39x3 home40x10 home41x4 home42x11 home43x5 home44x12 home45x6 home46x0 home47x7 home48x1 home49x8 home50x2 home51x9 home52x3 home53x10 home54x4 home55x11 home56x5 home57x12 home58x6 home59x0 home60x7 home61x1 home62x8 home63x2 home64x9 home65x3 home66x10 home67x4 home68x11 home69x5 home70x12 home71x6 home72x0 home73x7 home74x1 home75x8 home76x2 home77x9 home78x3 home79x10 home80x4 home81x11 home82x5 home83x12 home84x6 home85x0 home86x7 home87x1 home88x8 home89x2 home90x9 home91x3 home92x10 home93x4 home94x11 home95x5 home96x12 home0x6 home1x0 home2x7 home3x1 home4x8 home5x2 home6x9 home7x3 home8x10 home9x4 home10x11 home11x5 home12x12 home13x6 home14x0 home15x7 home16x1 home17x8 home18x2 home19x9 home20x3 home21x10 home22x4 home23x11 home24x5 home25x12 home26x6 home27x0 home28x7 home29x1 home30x8 home31x2 home32x9 home33x3 home34x10 home35x4 home36x11 home37x5 home38x12 home39x6 home40x0 home41x7 home42x1 home43x8 home44x2 home45x9 home46x3 home47x10 home48x4 home49x11 home50x5 home51x12 home52x6 home53x0 home54x7 home55x1 home56x8 home57x2 home58x9 home59x3 home60x10 home61x4 home62x11 home63x5 home64x12 home65x6</p></main></body></html>",
+  "v1": "<html><head><title>S</title></head><body><nav>Home Shop About</nav><main><p>va0x0 va1x7 va2x1 va3x8 va4x2 va5x9 va6x3 va7x10 va8x4 va9x11 va10x5 va11x12 va12x6 va13x0 va14x7 va15x1 va16x8 va17x2 va18x9 va19x3 va20x10 va21x4 va22x11 va23x5 va24x12 va25x6 va26x0 va27x7 va28x1 va29x8 va30x2 va31x9 va32x3 va33x10 va34x4 va35x11 va36x5 va37x12 va38x6 va39x0 va40x7 va41x1 va42x8 va43x2 va44x9 va45x3 va46x10 va47x4 va48x11 va49x5 va50x12 va51x6 va52x0 va53x7 va54x1 va55x8 va56x2 va57x9 va58x3 va59x10 va60x4 va61x11 va62x5 va63x12 va64x6 va65x0 va66x7 va67x1 va68x8 va69x2 va70x9 va71x3 va72x10 va73x4 va74x11 va75x5 va76x12 va77x6 va78x0 va79x7 va80x1 va81x8 va82x2 va83x9 va84x3 va85x10 va86x4 va87x11 va88x5 va89x12 va90x6 va91x0 va92x7 va93x1 va94x8 va95x2 va96x9 va0x3 va1x10 va2x4 va3x11 va4x5 va5x12 va6x6 va7x0 va8x7 va9x1 va10x8 va11x2 va12x9 va13x3 va14x10 va15x4 va16x11 va17x5 va18x12 va19x6 va20x0 va21x7 va22x1 va23x8 va24x2 va25x9 va26x3 va27x10 va28x4 va29x11 va30x5 va31x12 va32x6 va33x0 va34x7 va35x1 va36x8 va37x2 va38x9 va39x3 va40x10 va41x4 va42x11 va43x5 va44x12 va45x6 va46x0 va47x7 va48x1 va49x8 va50x2 va51x9 va52x3 va53x10 va54x4 va55x11 va56x5 va57x12 va58x6 va59x0 va60x7 va61x1 va62x8 va63x2 va64x9 va65x3 va66x10 va67x4 va68x11 va69x5 va70x12 va71x6 va72x0 va73x7 va74x1 va75x8 va76x2 va77x9 va78x3 va79x10 va80x4 va81x11 va82x5 va83x12 va84x6 va85x0 va86x7 va87x1 va88x8 va89x2 va90x9 va91x3 va92x10 va93x4 va94x11 va95x5 va96x12 va0x6 va1x0 va2x7 va3x1 va4x8 va5x2</p></main></body></html>",
+  "v2": "<html><head><title>S</title></head><body><nav>Home Shop About</nav><main><p>vb0x0 vb1x7 vb2x1 vb3x8 vb4x2 vb5x9 vb6x3 vb7x10 vb8x4 vb9x11 vb10x5 vb11x12 vb12x6 vb13x0 vb14x7 vb15x1 vb16x8 vb17x2 vb18x9 vb19x3 vb20x10 vb21x4 vb22x11 vb23x5 vb24x12 vb25x6 vb26x0 vb27x7 vb28x1 vb29x8 vb30x2 vb31x9 vb32x3 vb33x10 vb34x4 vb35x11 vb36x5 vb37x12 vb38x6 vb39x0 vb40x7 vb41x1 vb42x8 vb43x2 vb44x9 vb45x3 vb46x10 vb47x4 vb48x11 vb49x5 vb50x12 vb51x6 vb52x0 vb53x7 vb54x1 vb55x8 vb56x2 vb57x9 vb58x3 vb59x10 vb60x4 vb61x11 vb62x5 vb63x12 vb64x6 vb65x0 vb66x7 vb67x1 vb68x8 vb69x2 vb70x9 vb71x3 vb72x10 vb73x4 vb74x11 vb75x5 vb76x12 vb77x6 vb78x0 vb79x7 vb80x1 vb81x8 vb82x2 vb83x9 vb84x3 vb85x10 vb86x4 vb87x11 vb88x5 vb89x12 vb90x6 vb91x0 vb92x7 vb93x1 vb94x8 vb95x2 vb96x9 vb0x3 vb1x10 vb2x4 vb3x11 vb4x5 vb5x12 vb6x6 vb7x0 vb8x7 vb9x1 vb10x8 vb11x2 vb12x9 vb13x3 vb14x10 vb15x4 vb16x11 vb17x5 vb18x12 vb19x6 vb20x0 vb21x7 vb22x1 vb23x8 vb24x2 vb25x9 vb26x3 vb27x10 vb28x4 vb29x11 vb30x5 vb31x12 vb32x6 vb33x0 vb34x7 vb35x1 vb36x8 vb37x2 vb38x9 vb39x3 vb40x10 vb41x4 vb42x11 vb43x5 vb44x12 vb45x6 vb46x0 vb47x7 vb48x1 vb49x8 vb50x2 vb51x9 vb52x3 vb53x10 vb54x4 vb55x11 vb56x5 vb57x12 vb58x6 vb59x0 vb60x7 vb61x1 vb62x8 vb63x2 vb64x9 vb65x3 vb66x10 vb67x4 vb68x11 vb69x5 vb70x12 vb71x6 vb72x0 vb73x7 vb74x1 vb75x8 vb76x2 vb77x9 vb78x3 vb79x10 vb80x4 vb81x11 vb82x5 vb83x12 vb84x6 vb85x0 vb86x7 vb87x1 vb88x8 vb89x2 vb90x9 vb91x3 vb92x10 vb93x4 vb94x11 vb95x5 vb96x12 vb0x6 vb1x0 vb2x7 vb3x1 vb4x8 vb5x2</p></main></body></html>",
+  "v3": "<html><head><title>S</title></head><body><nav>Home Shop About</nav><main><p>vc0x0 vc1x7 vc2x1 vc3x8 vc4x2 vc5x9 vc6x3 vc7x10 vc8x4 vc9x11 vc10x5 vc11x12 vc12x6 vc13x0 vc14x7 vc15x1 vc16x8 vc17x2 vc18x9 vc19x3 vc20x10 vc21x4 vc22x11 vc23x5 vc24x12 vc25x6 vc26x0 vc27x7 vc28x1 vc29x8 vc30x2 vc31x9 vc32x3 vc33x10 vc34x4 vc35x11 vc36x5 vc37x12 vc38x6 vc39x0 vc40x7 vc41x1 vc42x8 vc43x2 vc44x9 vc45x3 vc46x10 vc47x4 vc48x11 vc49x5 vc50x12 vc51x6 vc52x0 vc53x7 vc54x1 vc55x8 vc56x2 vc57x9 vc58x3 vc59x10 vc60x4 vc61x11 vc62x5 vc63x12 vc64x6 vc65x0 vc66x7 vc67x1 vc68x8 vc69x2 vc70x9 vc71x3 vc72x10 vc73x4 vc74x11 vc75x5 vc76x12 vc77x6 vc78x0 vc79x7 vc80x1 vc81x8 vc82x2 vc83x9 vc84x3 vc85x10 vc86x4 vc87x11 vc88x5 vc89x12 vc90x6 vc91x0 vc92x7 vc93x1 vc94x8 vc95x2 vc96x9 vc0x3 vc1x10 vc2x4 vc3x11 vc4x5 vc5x12 vc6x6 vc7x0 vc8x7 vc9x1 vc10x8 vc11x2 vc12x9 vc13x3 vc14x10 vc15x4 vc16x11 vc17x5 vc18x12 vc19x6 vc20x0 vc21x7 vc22x1 vc23x8 vc24x2 vc25x9 vc26x3 vc27x10 vc28x4 vc29x11 vc30x5 vc31x12 vc32x6 vc33x0 vc34x7 vc35x1 vc36x8 vc37x2 vc38x9 vc39x3 vc40x10 vc41x4 vc42x11 vc43x5 vc44x12 vc45x6 vc46x0 vc47x7 vc48x1 vc49x8 vc50x2 vc51x9 vc52x3 vc53x10 vc54x4 vc55x11 vc56x5 vc57x12 vc58x6 vc59x0 vc60x7 vc61x1 vc62x8 vc63x2 vc64x9 vc65x3 vc66x10 vc67x4 vc68x11 vc69x5 vc70x12 vc71x6 vc72x0 vc73x7 vc74x1 vc75x8 vc76x2 vc77x9 vc78x3 vc79x10 vc80x4 vc81x11 vc82x5 vc83x12 vc84x6 vc85x0 vc86x7 vc87x1 vc88x8 vc89x2 vc90x9 vc91x3 vc92x10 vc93x4 vc94x11 vc95x5 vc96x12 vc0x6 vc1x0 vc2x7 vc3x1 vc4x8 vc5x2</p></main></body></html>",
+  "v4": "<html><head><title>S</title></head><body><nav>Home Shop About</nav><main><p>vd0x0 vd1x7 vd2x1 vd3x8 vd4x2 vd5x9 vd6x3 vd7x10 vd8x4 vd9x11 vd10x5 vd11x12 vd12x6 vd13x0 vd14x7 vd15x1 vd16x8 vd17x2 vd18x9 vd19x3 vd20x10 vd21x4 vd22x11 vd23x5 vd24x12 vd25x6 vd26x0 vd27x7 vd28x1 vd29x8 vd30x2 vd31x9 vd32x3 vd33x10 vd34x4 vd35x11 vd36x5 vd37x12 vd38x6 vd39x0 vd40x7 vd41x1 vd42x8 vd43x2 vd44x9 vd45x3 vd46x10 vd47x4 vd48x11 vd49x5 vd50x12 vd51x6 vd52x0 vd53x7 vd54x1 vd55x8 vd56x2 vd57x9 vd58x3 vd59x10 vd60x4 vd61x11 vd62x5 vd63x12 vd64x6 vd65x0 vd66x7 vd67x1 vd68x8 vd69x2 vd70x9 vd71x3 vd72x10 vd73x4 vd74x11 vd75x5 vd76x12 vd77x6 vd78x0 vd79x7 vd80x1 vd81x8 vd82x2 vd83x9 vd84x3 vd85x10 vd86x4 vd87x11 vd88x5 vd89x12 vd90x6 vd91x0 vd92x7 vd93x1 vd94x8 vd95x2 vd96x9 vd0x3 vd1x10 vd2x4 vd3x11 vd4x5 vd5x12 vd6x6 vd7x0 vd8x7 vd9x1 vd10x8 vd11x2 vd12x9 vd13x3 vd14x10 vd15x4 vd16x11 vd17x5 vd18x12 vd19x6 vd20x0 vd21x7 vd22x1 vd23x8 vd24x2 vd25x9 vd26x3 vd27x10 vd28x4 vd29x11 vd30x5 vd31x12 vd32x6 vd33x0 vd34x7 vd35x1 vd36x8 vd37x2 vd38x9 vd39x3 vd40x10 vd41x4 vd42x11 vd43x5 vd44x12 vd45x6 vd46x0 vd47x7 vd48x1 vd49x8 vd50x2 vd51x9 vd52x3 vd53x10 vd54x4 vd55x11 vd56x5 vd57x12 vd58x6 vd59x0 vd60x7 vd61x1 vd62x8 vd63x2 vd64x9 vd65x3 vd66x10 vd67x4 vd68x11 vd69x5 vd70x12 vd71x6 vd72x0 vd73x7 vd74x1 vd75x8 vd76x2 vd77x9 vd78x3 vd79x10 vd80x4 vd81x11 vd82x5 vd83x12 vd84x6 vd85x0 vd86x7 vd87x1 vd88x8 vd89x2 vd90x9 vd91x3 vd92x10 vd93x4 vd94x11 vd95x5 vd96x12 vd0x6 vd1x0 vd2x7 vd3x1 vd4x8 vd5x2</p></main></body></html>",
+  "v5": "<html><head><title>S</title></head><body><nav>Home Shop About</nav><main><p>ve0x0 ve1x7 ve2x1 ve3x8 ve4x2 ve5x9 ve6x3 ve7x10 ve8x4 ve9x11 ve10x5 ve11x12 ve12x6 ve13x0 ve14x7 ve15x1 ve16x8 ve17x2 ve18x9 ve19x3 ve20x10 ve21x4 ve22x11 ve23x5 ve24x12 ve25x6 ve26x0 ve27x7 ve28x1 ve29x8 ve30x2 ve31x9 ve32x3 ve33x10 ve34x4 ve35x11 ve36x5 ve37x12 ve38x6 ve39x0 ve40x7 ve41x1 ve42x8 ve43x2 ve44x9 ve45x3 ve46x10 ve47x4 ve48x11 ve49x5 ve50x12 ve51x6 ve52x0 ve53x7 ve54x1 ve55x8 ve56x2 ve57x9 ve58x3 ve59x10 ve60x4 ve61x11 ve62x5 ve63x12 ve64x6 ve65x0 ve66x7 ve67x1 ve68x8 ve69x2 ve70x9 ve71x3 ve72x10 ve73x4 ve74x11 ve75x5 ve76x12 ve77x6 ve78x0 ve79x7 ve80x1 ve81x8 ve82x2 ve83x9 ve84x3 ve85x10 ve86x4 ve87x11 ve88x5 ve89x12 ve90x6 ve91x0 ve92x7 ve93x1 ve94x8 ve95x2 ve96x9 ve0x3 ve1x10 ve2x4 ve3x11 ve4x5 ve5x12 ve6x6 ve7x0 ve8x7 ve9x1 ve10x8 ve11x2 ve12x9 ve13x3 ve14x10 ve15x4 ve16x11 ve17x5 ve18x12 ve19x6 ve20x0 ve21x7 ve22x1 ve23x8 ve24x2 ve25x9 ve26x3 ve27x10 ve28x4 ve29x11 ve30x5 ve31x12 ve32x6 ve33x0 ve34x7 ve35x1 ve36x8 ve37x2 ve38x9 ve39x3 ve40x10 ve41x4 ve42x11 ve43x5 ve44x12 ve45x6 ve46x0 ve47x7 ve48x1 ve49x8 ve50x2 ve51x9 ve52x3 ve53x10 ve54x4 ve55x11 ve56x5 ve57x12 ve58x6 ve59x0 ve60x7 ve61x1 ve62x8 ve63x2 ve64x9 ve65x3 ve66x10 ve67x4 ve68x11 ve69x5 ve70x12 ve71x6 ve72x0 ve73x7 ve74x1 ve75x8 ve76x2 ve77x9 ve78x3 ve79x10 ve80x4 ve81x11 ve82x5 ve83x12 ve84x6 ve85x0 ve86x7 ve87x1 ve88x8 ve89x2 ve90x9 ve91x3 ve92x10 ve93x4 ve94x11 ve95x5 ve96x12 ve0x6 ve1x0 ve2x7 ve3x1 ve4x8 ve5x2</p></main></body></html>",
+  "denied": "<html><head><title>Access denied</title></head><body><nav>Home Shop About</nav><main><p>dn0x0 dn1x7 dn2x1 dn3x8 dn4x2 dn5x9 dn6x3 dn7x10 dn8x4 dn9x11 dn10x5 dn11x12 dn12x6 dn13x0 dn14x7 dn15x1 dn16x8 dn17x2 dn18x9 dn19x3 dn20x10 dn21x4 dn22x11 dn23x5 dn24x12 dn25x6 dn26x0 dn27x7 dn28x1 dn29x8 dn30x2 dn31x9 dn32x3 dn33x10 dn34x4 dn35x11 dn36x5 dn37x12 dn38x6 dn39x0 dn40x7 dn41x1 dn42x8 dn43x2 dn44x9 dn45x3 dn46x10 dn47x4 dn48x11 dn49x5 dn50x12 dn51x6 dn52x0 dn53x7 dn54x1 dn55x8 dn56x2 dn57x9 dn58x3 dn59x10 dn60x4 dn61x11 dn62x5 dn63x12 dn64x6 dn65x0 dn66x7 dn67x1 dn68x8 dn69x2 dn70x9 dn71x3 dn72x10 dn73x4 dn74x11 dn75x5 dn76x12 dn77x6 dn78x0 dn79x7 dn80x1 dn81x8 dn82x2 dn83x9 dn84x3 dn85x10 dn86x4 dn87x11 dn88x5 dn89x12 dn90x6 dn91x0 dn92x7 dn93x1 dn94x8 dn95x2 dn96x9 dn0x3 dn1x10 dn2x4 dn3x11 dn4x5 dn5x12 dn6x6 dn7x0 dn8x7 dn9x1 dn10x8 dn11x2 dn12x9 dn13x3 dn14x10 dn15x4 dn16x11 dn17x5 dn18x12 dn19x6 dn20x0 dn21x7 dn22x1 dn23x8 dn24x2 dn25x9 dn26x3 dn27x10 dn28x4 dn29x11 dn30x5 dn31x12 dn32x6 dn33x0 dn34x7 dn35x1 dn36x8 dn37x2 dn38x9 dn39x3 dn40x10 dn41x4 dn42x11 dn43x5 dn44x12 dn45x6 dn46x0 dn47x7 dn48x1 dn49x8 dn50x2 dn51x9 dn52x3 dn53x10 dn54x4 dn55x11 dn56x5 dn57x12 dn58x6 dn59x0 dn60x7 dn61x1 dn62x8 dn63x2 dn64x9 dn65x3 dn66x10 dn67x4 dn68x11 dn69x5 dn70x12 dn71x6 dn72x0 dn73x7 dn74x1 dn75x8 dn76x2 dn77x9 dn78x3 dn79x10 dn80x4 dn81x11 dn82x5 dn83x12 dn84x6 dn85x0 dn86x7 dn87x1 dn88x8 dn89x2 dn90x9 dn91x3 dn92x10 dn93x4 dn94x11 dn95x5 dn96x12 dn0x6 dn1x0 dn2x7 dn3x1 dn4x8 dn5x2 dn6x9 dn7x3 dn8x10 dn9x4 dn10x11 dn11x5 dn12x12 dn13x6 dn14x0 dn15x7 dn16x1 dn17x8 dn18x2 dn19x9 dn20x3 dn21x10 dn22x4 dn23x11 dn24x5 dn25x12 Access denied. You don't have permission to access this page.</p></main></body></html>"
+ },
+ "cases": [
+  {
+   "name": "probe_url 0",
+   "per_host": 200,
+   "steps": [
+    {
+     "op": "probe_url",
+     "url": "https://shop.example/blog/my-first-post-2024.html?x=1",
+     "seed": 0
+    },
+    {
+     "op": "probe_url",
+     "url": "https://shop.example/blog/my-first-post-2024.html?x=1",
+     "seed": "s"
+    }
+   ],
+   "expect": [
+    "https://shop.example/blog/oa-tjwdk-srar-6300.html",
+    "https://shop.example/blog/bh-qsknt-wacp-6145.html"
+   ]
+  },
+  {
+   "name": "probe_url 1",
+   "per_host": 200,
+   "steps": [
+    {
+     "op": "probe_url",
+     "url": "https://a.example",
+     "seed": 1
+    },
+    {
+     "op": "probe_url",
+     "url": "https://a.example",
+     "seed": "s"
+    }
+   ],
+   "expect": [
+    "https://a.example/kpdhjgbyphe7f3kb",
+    "https://a.example/00xikdfv8xyw8trq"
+   ]
+  },
+  {
+   "name": "probe_url 2",
+   "per_host": 200,
+   "steps": [
+    {
+     "op": "probe_url",
+     "url": "https://a.example/x/",
+     "seed": 2
+    },
+    {
+     "op": "probe_url",
+     "url": "https://a.example/x/",
+     "seed": "s"
+    }
+   ],
+   "expect": [
+    "https://a.example/x/mu79d13hjb38ztx5",
+    "https://a.example/x/evyo28zh8istr82z"
+   ]
+  },
+  {
+   "name": "probe_url 3",
+   "per_host": 200,
+   "steps": [
+    {
+     "op": "probe_url",
+     "url": "http://a.example:8080/p/IMG_1234.JPEG",
+     "seed": 3
+    },
+    {
+     "op": "probe_url",
+     "url": "http://a.example:8080/p/IMG_1234.JPEG",
+     "seed": "s"
+    }
+   ],
+   "expect": [
+    "http://a.example:8080/p/mcfuie8n0verzfnx.JPEG",
+    "http://a.example:8080/p/qezftziymuwps9dm.JPEG"
+   ]
+  },
+  {
+   "name": "probe_url 4",
+   "per_host": 200,
+   "steps": [
+    {
+     "op": "probe_url",
+     "url": "https://a.example/über-uns-und-mehr-heute",
+     "seed": 4
+    },
+    {
+     "op": "probe_url",
+     "url": "https://a.example/über-uns-und-mehr-heute",
+     "seed": "s"
+    }
+   ],
+   "expect": [
+    "https://a.example/sazt-tuv-jpd-ejjb-pyhgy",
+    "https://a.example/maov-shf-qwz-udhp-tvhmo"
+   ]
+  },
+  {
+   "name": "probe_url 5",
+   "per_host": 200,
+   "steps": [
+    {
+     "op": "probe_url",
+     "url": "HTTPS://WWW.A.EXAMPLE/Products/Item-ABC-12345-red",
+     "seed": 5
+    },
+    {
+     "op": "probe_url",
+     "url": "HTTPS://WWW.A.EXAMPLE/Products/Item-ABC-12345-red",
+     "seed": "s"
+    }
+   ],
+   "expect": [
+    "https://WWW.A.EXAMPLE/Products/Rciy-AFH-33267-ijb",
+    "https://WWW.A.EXAMPLE/Products/Mhsx-WQU-09983-iem"
+   ]
+  },
+  {
+   "name": "probe_url 6",
+   "per_host": 200,
+   "steps": [
+    {
+     "op": "probe_url",
+     "url": "https://u:p@a.example/a/b/c.tar.gz",
+     "seed": 6
+    },
+    {
+     "op": "probe_url",
+     "url": "https://u:p@a.example/a/b/c.tar.gz",
+     "seed": "s"
+    }
+   ],
+   "expect": [
+    "https://u:p@a.example/a/b/gofk39za6kbp10zg.gz",
+    "https://u:p@a.example/a/b/6d2nc7ffd5r6gu41.gz"
+   ]
+  },
+  {
+   "name": "probe_url 7",
+   "per_host": 200,
+   "steps": [
+    {
+     "op": "probe_url",
+     "url": "https://a.example/search?q=shoes",
+     "seed": 7
+    },
+    {
+     "op": "probe_url",
+     "url": "https://a.example/search?q=shoes",
+     "seed": "s"
+    }
+   ],
+   "expect": [
+    "https://a.example/qybkogvlt8yb7coi",
+    "https://a.example/a2s7ohutvgk9fklx"
+   ]
+  },
+  {
+   "name": "probe_url 8",
+   "per_host": 200,
+   "steps": [
+    {
+     "op": "probe_url",
+     "url": "https://a.example/a/b/1234567890123456789",
+     "seed": 8
+    },
+    {
+     "op": "probe_url",
+     "url": "https://a.example/a/b/1234567890123456789",
+     "seed": "s"
+    }
+   ],
+   "expect": [
+    "https://a.example/a/b/8187460116266486256",
+    "https://a.example/a/b/7692647507944254224"
+   ]
+  },
+  {
+   "name": "probe_url 9",
+   "per_host": 200,
+   "steps": [
+    {
+     "op": "probe_url",
+     "url": "https://a.example/file.toolongext",
+     "seed": 9
+    },
+    {
+     "op": "probe_url",
+     "url": "https://a.example/file.toolongext",
+     "seed": "s"
+    }
+   ],
+   "expect": [
+    "https://a.example/wfnbjnyxcsqwmyv",
+    "https://a.example/xgwwvfbloegbimn"
+   ]
+  },
+  {
+   "name": "probe_url unreadable",
+   "per_host": 200,
+   "steps": [
+    {
+     "op": "probe_url",
+     "url": "",
+     "seed": 1
+    },
+    {
+     "op": "probe_url",
+     "url": "nope",
+     "seed": 1
+    },
+    {
+     "op": "probe_url",
+     "url": "/rel/path",
+     "seed": 1
+    },
+    {
+     "op": "probe_url",
+     "url": "http://[zz]/",
+     "seed": 1
+    },
+    {
+     "op": "probe_url",
+     "url": "mailto:x@y",
+     "seed": 1
+    },
+    {
+     "op": "probe_url",
+     "url": null,
+     "seed": 1
+    }
+   ],
+   "expect": [
+    {
+     "error": "ValueError"
+    },
+    {
+     "error": "ValueError"
+    },
+    {
+     "error": "ValueError"
+    },
+    {
+     "error": "ValueError"
+    },
+    {
+     "error": "ValueError"
+    },
+    {
+     "error": "ValueError"
+    }
+   ]
+  },
+  {
+   "name": "honest 404",
+   "per_host": 200,
+   "steps": [
+    {
+     "op": "register",
+     "url": "https://shop.example/zz1",
+     "status": 404
+    },
+    {
+     "op": "check",
+     "html": "@nf",
+     "url": "https://shop.example/a"
+    },
+    {
+     "op": "check",
+     "html": "@nf",
+     "url": "https://shop.example/b"
+    },
+    {
+     "op": "dict"
+    }
+   ],
+   "expect": [
+    {
+     "host": "shop.example",
+     "kind": "honest"
+    },
+    {
+     "verdict": "ok",
+     "confidence": "medium",
+     "action": "keep",
+     "reason": "no block signal found",
+     "signals": []
+    },
+    {
+     "verdict": "ok",
+     "confidence": "medium",
+     "action": "keep",
+     "reason": "no block signal found",
+     "signals": []
+    },
+    {
+     "version": 1,
+     "per_host": 200,
+     "hosts": {
+      "shop.example": [
+       {
+        "k": "/a",
+        "r": false,
+        "n": 1576,
+        "h": "1363048049583202440",
+        "t": 3898405422
+       },
+       {
+        "k": "/b",
+        "r": false,
+        "n": 1576,
+        "h": "1363048049583202440",
+        "t": 3898405422
+       }
+      ]
+     },
+     "probes": {
+      "shop.example": {
+       "honest": true,
+       "p": [
+        "/zz1"
+       ],
+       "f": [],
+       "to": []
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "honest 410",
+   "per_host": 200,
+   "steps": [
+    {
+     "op": "register",
+     "url": "https://shop.example/zz1",
+     "status": 410,
+     "body": "@nf"
+    },
+    {
+     "op": "dict"
+    }
+   ],
+   "expect": [
+    {
+     "host": "shop.example",
+     "kind": "honest"
+    },
+    {
+     "version": 1,
+     "per_host": 200,
+     "hosts": {},
+     "probes": {
+      "shop.example": {
+       "honest": true,
+       "p": [
+        "/zz1"
+       ],
+       "f": [],
+       "to": []
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "soft caught",
+   "per_host": 200,
+   "steps": [
+    {
+     "op": "register",
+     "url": "https://shop.example/zz1",
+     "status": 200,
+     "body": "@nf"
+    },
+    {
+     "op": "check",
+     "html": "@nf",
+     "url": "https://shop.example/item/2"
+    },
+    {
+     "op": "check",
+     "html": "@real",
+     "url": "https://shop.example/item/3"
+    },
+    {
+     "op": "dict"
+    }
+   ],
+   "expect": [
+    {
+     "host": "shop.example",
+     "kind": "soft"
+    },
+    {
+     "verdict": "soft_404",
+     "confidence": "high",
+     "action": "drop",
+     "reason": "probe-not-found (the page is the site's answer to the made-up address /zz1 (0 of 64 bits apart))",
+     "signals": [
+      "probe-not-found"
+     ]
+    },
+    {
+     "verdict": "ok",
+     "confidence": "medium",
+     "action": "keep",
+     "reason": "no block signal found",
+     "signals": []
+    },
+    {
+     "version": 1,
+     "per_host": 200,
+     "hosts": {
+      "shop.example": [
+       {
+        "k": "/item",
+        "r": false,
+        "n": 2016,
+        "h": "14092049170584213694",
+        "t": 3898405422
+       }
+      ]
+     },
+     "probes": {
+      "shop.example": {
+       "honest": false,
+       "p": [
+        "/zz1"
+       ],
+       "f": [
+        {
+         "k": "/zz1",
+         "r": false,
+         "n": 1576,
+         "h": "1363048049583202440",
+         "t": 3898405422
+        }
+       ],
+       "to": []
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "soft near copy",
+   "per_host": 200,
+   "steps": [
+    {
+     "op": "register",
+     "url": "https://shop.example/zz1",
+     "body": "@nf"
+    },
+    {
+     "op": "check",
+     "html": "@nf2",
+     "url": "https://shop.example/item/2"
+    }
+   ],
+   "expect": [
+    {
+     "host": "shop.example",
+     "kind": "soft"
+    },
+    {
+     "verdict": "soft_404",
+     "confidence": "high",
+     "action": "drop",
+     "reason": "probe-not-found (the page is the site's answer to the made-up address /zz1 (0 of 64 bits apart))",
+     "signals": [
+      "probe-not-found"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "soft other body",
+   "per_host": 200,
+   "steps": [
+    {
+     "op": "register",
+     "url": "https://shop.example/zz1",
+     "body": "@nf"
+    },
+    {
+     "op": "check",
+     "html": "@nfB",
+     "url": "https://shop.example/item/2"
+    }
+   ],
+   "expect": [
+    {
+     "host": "shop.example",
+     "kind": "soft"
+    },
+    {
+     "verdict": "ok",
+     "confidence": "medium",
+     "action": "keep",
+     "reason": "no block signal found",
+     "signals": []
+    }
+   ]
+  },
+  {
+   "name": "home not caught",
+   "per_host": 200,
+   "steps": [
+    {
+     "op": "register",
+     "url": "https://shop.example/zz1",
+     "body": "@nf"
+    },
+    {
+     "op": "check",
+     "html": "@nf",
+     "url": "https://shop.example/"
+    },
+    {
+     "op": "check",
+     "html": "@nf",
+     "url": "https://shop.example/index.html"
+    },
+    {
+     "op": "dict"
+    }
+   ],
+   "expect": [
+    {
+     "host": "shop.example",
+     "kind": "soft"
+    },
+    {
+     "verdict": "ok",
+     "confidence": "medium",
+     "action": "keep",
+     "reason": "no block signal found",
+     "signals": []
+    },
+    {
+     "verdict": "ok",
+     "confidence": "medium",
+     "action": "keep",
+     "reason": "no block signal found",
+     "signals": []
+    },
+    {
+     "version": 1,
+     "per_host": 200,
+     "hosts": {
+      "shop.example": [
+       {
+        "k": "",
+        "r": true,
+        "n": 1576,
+        "h": "1363048049583202440",
+        "t": 3898405422
+       }
+      ]
+     },
+     "probes": {
+      "shop.example": {
+       "honest": false,
+       "p": [
+        "/zz1"
+       ],
+       "f": [
+        {
+         "k": "/zz1",
+         "r": false,
+         "n": 1576,
+         "h": "1363048049583202440",
+         "t": 3898405422
+        }
+       ],
+       "to": []
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "short body unknown",
+   "per_host": 200,
+   "steps": [
+    {
+     "op": "register",
+     "url": "https://shop.example/zz1",
+     "status": 200,
+     "body": "@short"
+    },
+    {
+     "op": "check",
+     "html": "@short",
+     "url": "https://shop.example/zz1"
+    },
+    {
+     "op": "check",
+     "html": "@short",
+     "url": "https://shop.example/q"
+    },
+    {
+     "op": "dict"
+    }
+   ],
+   "expect": [
+    {
+     "host": "shop.example",
+     "kind": "unknown"
+    },
+    {
+     "verdict": "empty_shell",
+     "confidence": "high",
+     "action": "drop",
+     "reason": "too-little-text (only 13 chars of visible text)",
+     "signals": [
+      "too-little-text"
+     ]
+    },
+    {
+     "verdict": "empty_shell",
+     "confidence": "high",
+     "action": "drop",
+     "reason": "too-little-text (only 13 chars of visible text)",
+     "signals": [
+      "too-little-text"
+     ]
+    },
+    {
+     "version": 1,
+     "per_host": 200,
+     "hosts": {},
+     "probes": {
+      "shop.example": {
+       "honest": false,
+       "p": [
+        "/zz1"
+       ],
+       "f": [],
+       "to": []
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "redirect target",
+   "per_host": 200,
+   "steps": [
+    {
+     "op": "register",
+     "url": "https://shop.example/zz1",
+     "status": 200,
+     "body": "@real",
+     "final_url": "https://shop.example/oops"
+    },
+    {
+     "op": "check",
+     "html": "@real2",
+     "url": "https://shop.example/item/9",
+     "final_url": "https://shop.example/oops"
+    },
+    {
+     "op": "check",
+     "html": "@real2",
+     "url": "https://shop.example/oops"
+    },
+    {
+     "op": "check",
+     "html": "@real2",
+     "url": "https://shop.example/oops/",
+     "final_url": "https://shop.example/oops"
+    },
+    {
+     "op": "dict"
+    }
+   ],
+   "expect": [
+    {
+     "host": "shop.example",
+     "kind": "redirect"
+    },
+    {
+     "verdict": "soft_404",
+     "confidence": "high",
+     "action": "drop",
+     "reason": "probe-not-found (ended on /oops, where the site sends an address that cannot exist)",
+     "signals": [
+      "probe-not-found"
+     ]
+    },
+    {
+     "verdict": "ok",
+     "confidence": "medium",
+     "action": "keep",
+     "reason": "no block signal found",
+     "signals": []
+    },
+    {
+     "verdict": "ok",
+     "confidence": "medium",
+     "action": "keep",
+     "reason": "no block signal found",
+     "signals": []
+    },
+    {
+     "version": 1,
+     "per_host": 200,
+     "hosts": {
+      "shop.example": [
+       {
+        "k": "/oops",
+        "r": false,
+        "n": 1959,
+        "h": "6927697321190962837",
+        "t": 2101589525
+       }
+      ]
+     },
+     "probes": {
+      "shop.example": {
+       "honest": false,
+       "p": [
+        "/zz1"
+       ],
+       "f": [],
+       "to": [
+        [
+         "shop.example",
+         "/oops"
+        ]
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "redirect relative",
+   "per_host": 200,
+   "steps": [
+    {
+     "op": "register",
+     "url": "https://shop.example/zz1",
+     "final_url": "/lost"
+    },
+    {
+     "op": "check",
+     "html": "@real",
+     "url": "https://shop.example/x",
+     "final_url": "/lost"
+    }
+   ],
+   "expect": [
+    {
+     "host": "shop.example",
+     "kind": "redirect"
+    },
+    {
+     "verdict": "soft_404",
+     "confidence": "high",
+     "action": "drop",
+     "reason": "probe-not-found (ended on /lost, where the site sends an address that cannot exist)",
+     "signals": [
+      "probe-not-found"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "redirect other host",
+   "per_host": 200,
+   "steps": [
+    {
+     "op": "register",
+     "url": "https://shop.example/zz1",
+     "final_url": "https://help.example/missing"
+    },
+    {
+     "op": "check",
+     "html": "@real",
+     "url": "https://shop.example/x",
+     "final_url": "https://help.example/missing"
+    },
+    {
+     "op": "dict"
+    }
+   ],
+   "expect": [
+    {
+     "host": "shop.example",
+     "kind": "redirect"
+    },
+    {
+     "verdict": "soft_404",
+     "confidence": "high",
+     "action": "drop",
+     "reason": "probe-not-found (ended on //help.example/missing, where the site sends an address that cannot exist)",
+     "signals": [
+      "probe-not-found"
+     ]
+    },
+    {
+     "version": 1,
+     "per_host": 200,
+     "hosts": {},
+     "probes": {
+      "shop.example": {
+       "honest": false,
+       "p": [
+        "/zz1"
+       ],
+       "f": [],
+       "to": [
+        [
+         "help.example",
+         "/missing"
+        ]
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "redirect: never for a home address",
+   "per_host": 200,
+   "steps": [
+    {
+     "op": "register",
+     "url": "https://shop.example/zz1",
+     "final_url": "https://moved.example/"
+    },
+    {
+     "op": "check",
+     "html": "@home",
+     "url": "https://shop.example/",
+     "final_url": "https://moved.example/"
+    },
+    {
+     "op": "check",
+     "html": "@home",
+     "url": "https://shop.example/index.php",
+     "final_url": "https://moved.example/"
+    },
+    {
+     "op": "check",
+     "html": "@real",
+     "url": "https://shop.example/x",
+     "final_url": "https://moved.example/"
+    }
+   ],
+   "expect": [
+    {
+     "host": "shop.example",
+     "kind": "redirect"
+    },
+    {
+     "verdict": "ok",
+     "confidence": "medium",
+     "action": "keep",
+     "reason": "no block signal found",
+     "signals": []
+    },
+    {
+     "verdict": "ok",
+     "confidence": "medium",
+     "action": "keep",
+     "reason": "no block signal found",
+     "signals": []
+    },
+    {
+     "verdict": "soft_404",
+     "confidence": "low",
+     "action": "drop",
+     "reason": "redirect-home (redirect: \"//shop.example/x\" -> \"//moved.example/\")",
+     "signals": [
+      "redirect-home"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "redirect home",
+   "per_host": 200,
+   "steps": [
+    {
+     "op": "register",
+     "url": "https://shop.example/zz1",
+     "final_url": "https://shop.example/"
+    },
+    {
+     "op": "check",
+     "html": "@real",
+     "url": "https://shop.example/x",
+     "final_url": "https://shop.example/"
+    }
+   ],
+   "expect": [
+    {
+     "host": "shop.example",
+     "kind": "redirect"
+    },
+    {
+     "verdict": "soft_404",
+     "confidence": "low",
+     "action": "drop",
+     "reason": "redirect-home (redirect: \"/x\" -> \"/\")",
+     "signals": [
+      "redirect-home"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "unknown kinds",
+   "per_host": 200,
+   "steps": [
+    {
+     "op": "register",
+     "url": "https://shop.example/zz1",
+     "status": 500,
+     "body": "@nf"
+    },
+    {
+     "op": "register",
+     "url": "https://shop.example/zz2",
+     "status": 302
+    },
+    {
+     "op": "register",
+     "url": "https://shop.example/zz3",
+     "status": 200
+    },
+    {
+     "op": "register",
+     "url": "https://shop.example/zz4"
+    },
+    {
+     "op": "check",
+     "html": "@nf",
+     "url": "https://shop.example/a"
+    },
+    {
+     "op": "dict"
+    }
+   ],
+   "expect": [
+    {
+     "host": "shop.example",
+     "kind": "unknown"
+    },
+    {
+     "host": "shop.example",
+     "kind": "unknown"
+    },
+    {
+     "host": "shop.example",
+     "kind": "unknown"
+    },
+    {
+     "host": "shop.example",
+     "kind": "unknown"
+    },
+    {
+     "verdict": "ok",
+     "confidence": "medium",
+     "action": "keep",
+     "reason": "no block signal found",
+     "signals": []
+    },
+    {
+     "version": 1,
+     "per_host": 200,
+     "hosts": {
+      "shop.example": [
+       {
+        "k": "/a",
+        "r": false,
+        "n": 1576,
+        "h": "1363048049583202440",
+        "t": 3898405422
+       }
+      ]
+     },
+     "probes": {
+      "shop.example": {
+       "honest": false,
+       "p": [
+        "/zz2",
+        "/zz3",
+        "/zz4"
+       ],
+       "f": [],
+       "to": []
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "register unreadable",
+   "per_host": 200,
+   "steps": [
+    {
+     "op": "register",
+     "url": "nope",
+     "body": "@nf"
+    },
+    {
+     "op": "register",
+     "url": "",
+     "status": 404
+    },
+    {
+     "op": "register",
+     "url": "http://[zz]/x",
+     "status": 404
+    },
+    {
+     "op": "dict"
+    }
+   ],
+   "expect": [
+    {
+     "error": "ValueError"
+    },
+    {
+     "error": "ValueError"
+    },
+    {
+     "error": "ValueError"
+    },
+    {
+     "version": 1,
+     "per_host": 200,
+     "hosts": {}
+    }
+   ]
+  },
+  {
+   "name": "probe address checked",
+   "per_host": 200,
+   "steps": [
+    {
+     "op": "register",
+     "url": "https://shop.example/zz1",
+     "body": "@nf"
+    },
+    {
+     "op": "check",
+     "html": "@nf",
+     "url": "https://shop.example/zz1"
+    },
+    {
+     "op": "dict"
+    }
+   ],
+   "expect": [
+    {
+     "host": "shop.example",
+     "kind": "soft"
+    },
+    {
+     "verdict": "soft_404",
+     "confidence": "high",
+     "action": "drop",
+     "reason": "probe-not-found (the page is the site's answer to the made-up address /zz1 (0 of 64 bits apart))",
+     "signals": [
+      "probe-not-found"
+     ]
+    },
+    {
+     "version": 1,
+     "per_host": 200,
+     "hosts": {},
+     "probes": {
+      "shop.example": {
+       "honest": false,
+       "p": [
+        "/zz1"
+       ],
+       "f": [
+        {
+         "k": "/zz1",
+         "r": false,
+         "n": 1576,
+         "h": "1363048049583202440",
+         "t": 3898405422
+        }
+       ],
+       "to": []
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "probe address never learned",
+   "per_host": 200,
+   "steps": [
+    {
+     "op": "register",
+     "url": "https://shop.example/zz1",
+     "body": "@short"
+    },
+    {
+     "op": "check",
+     "html": "@real",
+     "url": "https://shop.example/zz1"
+    },
+    {
+     "op": "check",
+     "html": "@real",
+     "url": "https://shop.example/ok"
+    },
+    {
+     "op": "dict"
+    }
+   ],
+   "expect": [
+    {
+     "host": "shop.example",
+     "kind": "unknown"
+    },
+    {
+     "verdict": "ok",
+     "confidence": "medium",
+     "action": "keep",
+     "reason": "no block signal found",
+     "signals": []
+    },
+    {
+     "verdict": "ok",
+     "confidence": "medium",
+     "action": "keep",
+     "reason": "no block signal found",
+     "signals": []
+    },
+    {
+     "version": 1,
+     "per_host": 200,
+     "hosts": {
+      "shop.example": [
+       {
+        "k": "",
+        "r": true,
+        "n": 2016,
+        "h": "14092049170584213694",
+        "t": 3898405422
+       }
+      ]
+     },
+     "probes": {
+      "shop.example": {
+       "honest": false,
+       "p": [
+        "/zz1"
+       ],
+       "f": [],
+       "to": []
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "bounded",
+   "per_host": 200,
+   "steps": [
+    {
+     "op": "register",
+     "url": "https://shop.example/p1",
+     "body": "@v1"
+    },
+    {
+     "op": "register",
+     "url": "https://shop.example/p2",
+     "body": "@v2"
+    },
+    {
+     "op": "register",
+     "url": "https://shop.example/p3",
+     "body": "@v3"
+    },
+    {
+     "op": "register",
+     "url": "https://shop.example/p4",
+     "body": "@v4"
+    },
+    {
+     "op": "register",
+     "url": "https://shop.example/p5",
+     "body": "@v5"
+    },
+    {
+     "op": "check",
+     "html": "@v1",
+     "url": "https://shop.example/x1"
+    },
+    {
+     "op": "check",
+     "html": "@v5",
+     "url": "https://shop.example/x5"
+    },
+    {
+     "op": "check",
+     "html": "@home",
+     "url": "https://shop.example/"
+    },
+    {
+     "op": "check",
+     "html": "@home",
+     "url": "https://shop.example/deep"
+    },
+    {
+     "op": "dict"
+    }
+   ],
+   "expect": [
+    {
+     "host": "shop.example",
+     "kind": "soft"
+    },
+    {
+     "host": "shop.example",
+     "kind": "soft"
+    },
+    {
+     "host": "shop.example",
+     "kind": "soft"
+    },
+    {
+     "host": "shop.example",
+     "kind": "soft"
+    },
+    {
+     "host": "shop.example",
+     "kind": "soft"
+    },
+    {
+     "verdict": "ok",
+     "confidence": "medium",
+     "action": "keep",
+     "reason": "no block signal found",
+     "signals": []
+    },
+    {
+     "verdict": "soft_404",
+     "confidence": "high",
+     "action": "drop",
+     "reason": "probe-not-found (the page is the site's answer to the made-up address / (0 of 64 bits apart))",
+     "signals": [
+      "probe-not-found"
+     ]
+    },
+    {
+     "verdict": "ok",
+     "confidence": "medium",
+     "action": "keep",
+     "reason": "no block signal found",
+     "signals": []
+    },
+    {
+     "verdict": "soft_404",
+     "confidence": "high",
+     "action": "drop",
+     "reason": "same-as-home (the page is the site's home page (0 of 64 bits apart))",
+     "signals": [
+      "same-as-home"
+     ]
+    },
+    {
+     "version": 1,
+     "per_host": 200,
+     "hosts": {
+      "shop.example": [
+       {
+        "k": "/x1",
+        "r": false,
+        "n": 1434,
+        "h": "3227019379451354553",
+        "t": 453955339
+       },
+       {
+        "k": "",
+        "r": true,
+        "n": 2385,
+        "h": "11763082291034094483",
+        "t": 3898405422
+       }
+      ]
+     },
+     "probes": {
+      "shop.example": {
+       "honest": false,
+       "p": [
+        "/p3",
+        "/p4",
+        "/p5"
+       ],
+       "f": [
+        {
+         "k": "",
+         "r": true,
+         "n": 1434,
+         "h": "9375595551265066428",
+         "t": 453955339
+        },
+        {
+         "k": "",
+         "r": true,
+         "n": 1434,
+         "h": "8015396147088453742",
+         "t": 453955339
+        },
+        {
+         "k": "",
+         "r": true,
+         "n": 1434,
+         "h": "17030855234304324153",
+         "t": 453955339
+        }
+       ],
+       "to": []
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "roundtrip",
+   "per_host": 200,
+   "steps": [
+    {
+     "op": "register",
+     "url": "https://shop.example/zz1",
+     "body": "@nf"
+    },
+    {
+     "op": "register",
+     "url": "https://shop.example/zz2",
+     "status": 404
+    },
+    {
+     "op": "register",
+     "url": "https://shop.example/zz3",
+     "final_url": "/gone"
+    },
+    {
+     "op": "roundtrip"
+    },
+    {
+     "op": "check",
+     "html": "@nf",
+     "url": "https://shop.example/q"
+    },
+    {
+     "op": "check",
+     "html": "@real",
+     "url": "https://shop.example/r",
+     "final_url": "/gone"
+    },
+    {
+     "op": "dict"
+    }
+   ],
+   "expect": [
+    {
+     "host": "shop.example",
+     "kind": "soft"
+    },
+    {
+     "host": "shop.example",
+     "kind": "honest"
+    },
+    {
+     "host": "shop.example",
+     "kind": "redirect"
+    },
+    0,
+    {
+     "verdict": "soft_404",
+     "confidence": "high",
+     "action": "drop",
+     "reason": "probe-not-found (the page is the site's answer to the made-up address /zz1 (0 of 64 bits apart))",
+     "signals": [
+      "probe-not-found"
+     ]
+    },
+    {
+     "verdict": "soft_404",
+     "confidence": "high",
+     "action": "drop",
+     "reason": "probe-not-found (ended on /gone, where the site sends an address that cannot exist)",
+     "signals": [
+      "probe-not-found"
+     ]
+    },
+    {
+     "version": 1,
+     "per_host": 200,
+     "hosts": {},
+     "probes": {
+      "shop.example": {
+       "honest": true,
+       "p": [
+        "/zz1",
+        "/zz2",
+        "/zz3"
+       ],
+       "f": [
+        {
+         "k": "/zz1",
+         "r": false,
+         "n": 1576,
+         "h": "1363048049583202440",
+         "t": 3898405422
+        }
+       ],
+       "to": [
+        [
+         "shop.example",
+         "/gone"
+        ]
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "0.5.2 file",
+   "per_host": 200,
+   "steps": [
+    {
+     "op": "load",
+     "text": "{\"version\": 1, \"per_host\": 200, \"hosts\": {\"shop.example\": [{\"k\": \"/x\", \"r\": false, \"n\": 900, \"h\": 12345678901234567890, \"t\": 1}]}}"
+    },
+    {
+     "op": "dict"
+    }
+   ],
+   "expect": [
+    1,
+    {
+     "version": 1,
+     "per_host": 200,
+     "hosts": {
+      "shop.example": [
+       {
+        "k": "/x",
+        "r": false,
+        "n": 900,
+        "h": "12345678901234567890",
+        "t": 1
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "bad probes 0",
+   "per_host": 200,
+   "steps": [
+    {
+     "op": "load",
+     "text": "{\"version\": 1, \"per_host\": 200, \"hosts\": {\"shop.example\": [{\"k\": \"/x\", \"r\": false, \"n\": 900, \"h\": 12345678901234567890, \"t\": 1}]}, \"probes\": []}"
+    }
+   ],
+   "expect": [
+    {
+     "error": "ValueError"
+    }
+   ]
+  },
+  {
+   "name": "bad probes 1",
+   "per_host": 200,
+   "steps": [
+    {
+     "op": "load",
+     "text": "{\"version\": 1, \"per_host\": 200, \"hosts\": {\"shop.example\": [{\"k\": \"/x\", \"r\": false, \"n\": 900, \"h\": 12345678901234567890, \"t\": 1}]}, \"probes\": {\"h\": {\"honest\": 1}}}"
+    }
+   ],
+   "expect": [
+    {
+     "error": "ValueError"
+    }
+   ]
+  },
+  {
+   "name": "bad probes 2",
+   "per_host": 200,
+   "steps": [
+    {
+     "op": "load",
+     "text": "{\"version\": 1, \"per_host\": 200, \"hosts\": {\"shop.example\": [{\"k\": \"/x\", \"r\": false, \"n\": 900, \"h\": 12345678901234567890, \"t\": 1}]}, \"probes\": {\"h\": {\"p\": \"x\"}}}"
+    }
+   ],
+   "expect": [
+    {
+     "error": "ValueError"
+    }
+   ]
+  },
+  {
+   "name": "bad probes 3",
+   "per_host": 200,
+   "steps": [
+    {
+     "op": "load",
+     "text": "{\"version\": 1, \"per_host\": 200, \"hosts\": {\"shop.example\": [{\"k\": \"/x\", \"r\": false, \"n\": 900, \"h\": 12345678901234567890, \"t\": 1}]}, \"probes\": {\"h\": {\"to\": [[\"a\"]]}}}"
+    }
+   ],
+   "expect": [
+    {
+     "error": "ValueError"
+    }
+   ]
+  },
+  {
+   "name": "bad probes 4",
+   "per_host": 200,
+   "steps": [
+    {
+     "op": "load",
+     "text": "{\"version\": 1, \"per_host\": 200, \"hosts\": {\"shop.example\": [{\"k\": \"/x\", \"r\": false, \"n\": 900, \"h\": 12345678901234567890, \"t\": 1}]}, \"probes\": {\"h\": {\"f\": [{\"k\": \"/a\", \"r\": false, \"n\": 1.5, \"h\": 1, \"t\": 1}]}}}"
+    }
+   ],
+   "expect": [
+    {
+     "error": "ValueError"
+    }
+   ]
+  },
+  {
+   "name": "bad probes 5",
+   "per_host": 200,
+   "steps": [
+    {
+     "op": "load",
+     "text": "{\"version\": 1, \"per_host\": 200, \"hosts\": {\"shop.example\": [{\"k\": \"/x\", \"r\": false, \"n\": 900, \"h\": 12345678901234567890, \"t\": 1}]}, \"probes\": {\"h\": []}}"
+    }
+   ],
+   "expect": [
+    {
+     "error": "ValueError"
+    }
+   ]
+  },
+  {
+   "name": "probes null",
+   "per_host": 200,
+   "steps": [
+    {
+     "op": "load",
+     "text": "{\"version\": 1, \"per_host\": 200, \"hosts\": {\"shop.example\": [{\"k\": \"/x\", \"r\": false, \"n\": 900, \"h\": 12345678901234567890, \"t\": 1}]}, \"probes\": null}"
+    },
+    {
+     "op": "dict"
+    }
+   ],
+   "expect": [
+    1,
+    {
+     "version": 1,
+     "per_host": 200,
+     "hosts": {
+      "shop.example": [
+       {
+        "k": "/x",
+        "r": false,
+        "n": 900,
+        "h": "12345678901234567890",
+        "t": 1
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "batch",
+   "per_host": 200,
+   "steps": [
+    {
+     "op": "register",
+     "url": "https://shop.example/zz1",
+     "body": "@nf"
+    },
+    {
+     "op": "batch",
+     "items": [
+      {
+       "html": "@nf",
+       "url": "https://shop.example/zz1"
+      },
+      {
+       "html": "@nf",
+       "url": "https://shop.example/b"
+      },
+      {
+       "html": "@real",
+       "url": "https://shop.example/c"
+      },
+      {
+       "html": "@nf",
+       "url": "https://shop.example/"
+      },
+      {
+       "html": "@home",
+       "url": "https://shop.example/"
+      },
+      {
+       "html": "@home",
+       "url": "https://shop.example/d"
+      }
+     ]
+    },
+    {
+     "op": "dict"
+    }
+   ],
+   "expect": [
+    {
+     "host": "shop.example",
+     "kind": "soft"
+    },
+    [
+     {
+      "verdict": "soft_404",
+      "confidence": "high",
+      "action": "drop",
+      "reason": "probe-not-found (the page is the site's answer to the made-up address /zz1 (0 of 64 bits apart))",
+      "signals": [
+       "probe-not-found"
+      ]
+     },
+     {
+      "verdict": "soft_404",
+      "confidence": "high",
+      "action": "drop",
+      "reason": "probe-not-found (the page is the site's answer to the made-up address /zz1 (0 of 64 bits apart))",
+      "signals": [
+       "probe-not-found"
+      ]
+     },
+     {
+      "verdict": "ok",
+      "confidence": "medium",
+      "action": "keep",
+      "reason": "no block signal found",
+      "signals": []
+     },
+     {
+      "verdict": "ok",
+      "confidence": "medium",
+      "action": "keep",
+      "reason": "no block signal found",
+      "signals": []
+     },
+     {
+      "verdict": "ok",
+      "confidence": "medium",
+      "action": "keep",
+      "reason": "no block signal found",
+      "signals": []
+     },
+     {
+      "verdict": "soft_404",
+      "confidence": "high",
+      "action": "drop",
+      "reason": "same-as-home (the page is the site's home page (0 of 64 bits apart))",
+      "signals": [
+       "same-as-home"
+      ]
+     }
+    ],
+    {
+     "version": 1,
+     "per_host": 200,
+     "hosts": {
+      "shop.example": [
+       {
+        "k": "/b",
+        "r": false,
+        "n": 1576,
+        "h": "1363048049583202440",
+        "t": 3898405422
+       },
+       {
+        "k": "/c",
+        "r": false,
+        "n": 2016,
+        "h": "14092049170584213694",
+        "t": 3898405422
+       },
+       {
+        "k": "",
+        "r": true,
+        "n": 2385,
+        "h": "11763082291034094483",
+        "t": 3898405422
+       },
+       {
+        "k": "/d",
+        "r": false,
+        "n": 2385,
+        "h": "11763082291034094483",
+        "t": 3898405422
+       }
+      ]
+     },
+     "probes": {
+      "shop.example": {
+       "honest": false,
+       "p": [
+        "/zz1"
+       ],
+       "f": [
+        {
+         "k": "/zz1",
+         "r": false,
+         "n": 1576,
+         "h": "1363048049583202440",
+         "t": 3898405422
+        }
+       ],
+       "to": []
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "hosts apart",
+   "per_host": 200,
+   "steps": [
+    {
+     "op": "register",
+     "url": "https://shop.example/zz1",
+     "body": "@nf"
+    },
+    {
+     "op": "check",
+     "html": "@nf",
+     "url": "https://other.example/a"
+    }
+   ],
+   "expect": [
+    {
+     "host": "shop.example",
+     "kind": "soft"
+    },
+    {
+     "verdict": "ok",
+     "confidence": "medium",
+     "action": "keep",
+     "reason": "no block signal found",
+     "signals": []
+    }
+   ]
+  },
+  {
+   "name": "www same host",
+   "per_host": 200,
+   "steps": [
+    {
+     "op": "register",
+     "url": "https://www.shop.example/zz1",
+     "body": "@nf"
+    },
+    {
+     "op": "check",
+     "html": "@nf",
+     "url": "https://shop.example/a"
+    },
+    {
+     "op": "check",
+     "html": "@nf",
+     "url": "https://WWW.shop.example/b"
+    }
+   ],
+   "expect": [
+    {
+     "host": "shop.example",
+     "kind": "soft"
+    },
+    {
+     "verdict": "soft_404",
+     "confidence": "high",
+     "action": "drop",
+     "reason": "probe-not-found (the page is the site's answer to the made-up address /zz1 (0 of 64 bits apart))",
+     "signals": [
+      "probe-not-found"
+     ]
+    },
+    {
+     "verdict": "soft_404",
+     "confidence": "high",
+     "action": "drop",
+     "reason": "probe-not-found (the page is the site's answer to the made-up address /zz1 (0 of 64 bits apart))",
+     "signals": [
+      "probe-not-found"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "learn false",
+   "per_host": 200,
+   "steps": [
+    {
+     "op": "register",
+     "url": "https://shop.example/zz1",
+     "body": "@nf"
+    },
+    {
+     "op": "check",
+     "html": "@real",
+     "url": "https://shop.example/a",
+     "learn": false
+    },
+    {
+     "op": "check",
+     "html": "@nf",
+     "url": "https://shop.example/b",
+     "learn": false
+    },
+    {
+     "op": "dict"
+    }
+   ],
+   "expect": [
+    {
+     "host": "shop.example",
+     "kind": "soft"
+    },
+    {
+     "verdict": "ok",
+     "confidence": "medium",
+     "action": "keep",
+     "reason": "no block signal found",
+     "signals": []
+    },
+    {
+     "verdict": "soft_404",
+     "confidence": "high",
+     "action": "drop",
+     "reason": "probe-not-found (the page is the site's answer to the made-up address /zz1 (0 of 64 bits apart))",
+     "signals": [
+      "probe-not-found"
+     ]
+    },
+    {
+     "version": 1,
+     "per_host": 200,
+     "hosts": {},
+     "probes": {
+      "shop.example": {
+       "honest": false,
+       "p": [
+        "/zz1"
+       ],
+       "f": [
+        {
+         "k": "/zz1",
+         "r": false,
+         "n": 1576,
+         "h": "1363048049583202440",
+         "t": 3898405422
+        }
+       ],
+       "to": []
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "home memory still works",
+   "per_host": 200,
+   "steps": [
+    {
+     "op": "register",
+     "url": "https://shop.example/zz1",
+     "body": "@nf"
+    },
+    {
+     "op": "check",
+     "html": "@home",
+     "url": "https://shop.example/"
+    },
+    {
+     "op": "check",
+     "html": "@home",
+     "url": "https://shop.example/deep"
+    },
+    {
+     "op": "check",
+     "html": "@nf",
+     "url": "https://shop.example/deep2"
+    }
+   ],
+   "expect": [
+    {
+     "host": "shop.example",
+     "kind": "soft"
+    },
+    {
+     "verdict": "ok",
+     "confidence": "medium",
+     "action": "keep",
+     "reason": "no block signal found",
+     "signals": []
+    },
+    {
+     "verdict": "soft_404",
+     "confidence": "high",
+     "action": "drop",
+     "reason": "same-as-home (the page is the site's home page (0 of 64 bits apart))",
+     "signals": [
+      "same-as-home"
+     ]
+    },
+    {
+     "verdict": "soft_404",
+     "confidence": "high",
+     "action": "drop",
+     "reason": "probe-not-found (the page is the site's answer to the made-up address /zz1 (0 of 64 bits apart))",
+     "signals": [
+      "probe-not-found"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "core not ok first",
+   "per_host": 200,
+   "steps": [
+    {
+     "op": "register",
+     "url": "https://shop.example/zz1",
+     "body": "@denied"
+    },
+    {
+     "op": "check",
+     "html": "@denied",
+     "url": "https://shop.example/a"
+    },
+    {
+     "op": "check",
+     "html": "@nf",
+     "url": "https://shop.example/b"
+    }
+   ],
+   "expect": [
+    {
+     "host": "shop.example",
+     "kind": "soft"
+    },
+    {
+     "verdict": "soft_404",
+     "confidence": "high",
+     "action": "drop",
+     "reason": "probe-not-found (the page is the site's answer to the made-up address /zz1 (0 of 64 bits apart))",
+     "signals": [
+      "probe-not-found"
+     ]
+    },
+    {
+     "verdict": "ok",
+     "confidence": "medium",
+     "action": "keep",
+     "reason": "no block signal found",
+     "signals": []
+    }
+   ]
+  },
+  {
+   "name": "final only",
+   "per_host": 200,
+   "steps": [
+    {
+     "op": "register",
+     "url": "https://shop.example/zz1",
+     "body": "@nf"
+    },
+    {
+     "op": "check",
+     "html": "@nf",
+     "url": null,
+     "final_url": "https://shop.example/a"
+    }
+   ],
+   "expect": [
+    {
+     "host": "shop.example",
+     "kind": "soft"
+    },
+    {
+     "verdict": "soft_404",
+     "confidence": "high",
+     "action": "drop",
+     "reason": "probe-not-found (the page is the site's answer to the made-up address /zz1 (0 of 64 bits apart))",
+     "signals": [
+      "probe-not-found"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "honest then soft",
+   "per_host": 200,
+   "steps": [
+    {
+     "op": "register",
+     "url": "https://shop.example/zz1",
+     "status": 404
+    },
+    {
+     "op": "register",
+     "url": "https://shop.example/zz2",
+     "body": "@nf"
+    },
+    {
+     "op": "check",
+     "html": "@nf",
+     "url": "https://shop.example/c"
+    },
+    {
+     "op": "dict"
+    }
+   ],
+   "expect": [
+    {
+     "host": "shop.example",
+     "kind": "honest"
+    },
+    {
+     "host": "shop.example",
+     "kind": "soft"
+    },
+    {
+     "verdict": "soft_404",
+     "confidence": "high",
+     "action": "drop",
+     "reason": "probe-not-found (the page is the site's answer to the made-up address /zz2 (0 of 64 bits apart))",
+     "signals": [
+      "probe-not-found"
+     ]
+    },
+    {
+     "version": 1,
+     "per_host": 200,
+     "hosts": {},
+     "probes": {
+      "shop.example": {
+       "honest": true,
+       "p": [
+        "/zz1",
+        "/zz2"
+       ],
+       "f": [
+        {
+         "k": "/zz2",
+         "r": false,
+         "n": 1576,
+         "h": "1363048049583202440",
+         "t": 3898405422
+        }
+       ],
+       "to": []
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "status on check",
+   "per_host": 200,
+   "steps": [
+    {
+     "op": "register",
+     "url": "https://shop.example/zz1",
+     "body": "@nf"
+    },
+    {
+     "op": "check",
+     "html": "@nf",
+     "url": "https://shop.example/a",
+     "status": 200,
+     "headers": {
+      "Content-Type": "text/html"
+     }
+    }
+   ],
+   "expect": [
+    {
+     "host": "shop.example",
+     "kind": "soft"
+    },
+    {
+     "verdict": "soft_404",
+     "confidence": "high",
+     "action": "drop",
+     "reason": "probe-not-found (the page is the site's answer to the made-up address /zz1 (0 of 64 bits apart))",
+     "signals": [
+      "probe-not-found"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "per_host 1",
+   "per_host": 1,
+   "steps": [
+    {
+     "op": "register",
+     "url": "https://shop.example/zz1",
+     "body": "@nf"
+    },
+    {
+     "op": "check",
+     "html": "@real",
+     "url": "https://shop.example/a"
+    },
+    {
+     "op": "check",
+     "html": "@real2",
+     "url": "https://shop.example/b"
+    },
+    {
+     "op": "check",
+     "html": "@nf",
+     "url": "https://shop.example/c"
+    },
+    {
+     "op": "dict"
+    }
+   ],
+   "expect": [
+    {
+     "host": "shop.example",
+     "kind": "soft"
+    },
+    {
+     "verdict": "ok",
+     "confidence": "medium",
+     "action": "keep",
+     "reason": "no block signal found",
+     "signals": []
+    },
+    {
+     "verdict": "ok",
+     "confidence": "medium",
+     "action": "keep",
+     "reason": "no block signal found",
+     "signals": []
+    },
+    {
+     "verdict": "soft_404",
+     "confidence": "high",
+     "action": "drop",
+     "reason": "probe-not-found (the page is the site's answer to the made-up address /zz1 (0 of 64 bits apart))",
+     "signals": [
+      "probe-not-found"
+     ]
+    },
+    {
+     "version": 1,
+     "per_host": 1,
+     "hosts": {
+      "shop.example": [
+       {
+        "k": "/b",
+        "r": false,
+        "n": 1959,
+        "h": "6927697321190962837",
+        "t": 2101589525
+       }
+      ]
+     },
+     "probes": {
+      "shop.example": {
+       "honest": false,
+       "p": [
+        "/zz1"
+       ],
+       "f": [
+        {
+         "k": "/zz1",
+         "r": false,
+         "n": 1576,
+         "h": "1363048049583202440",
+         "t": 3898405422
+        }
+       ],
+       "to": []
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "same probe twice",
+   "per_host": 200,
+   "steps": [
+    {
+     "op": "register",
+     "url": "https://shop.example/zz1",
+     "body": "@nf"
+    },
+    {
+     "op": "register",
+     "url": "https://shop.example/zz1",
+     "body": "@nf"
+    },
+    {
+     "op": "register",
+     "url": "https://shop.example/ZZ1/",
+     "status": 404
+    },
+    {
+     "op": "dict"
+    }
+   ],
+   "expect": [
+    {
+     "host": "shop.example",
+     "kind": "soft"
+    },
+    {
+     "host": "shop.example",
+     "kind": "soft"
+    },
+    {
+     "host": "shop.example",
+     "kind": "honest"
+    },
+    {
+     "version": 1,
+     "per_host": 200,
+     "hosts": {},
+     "probes": {
+      "shop.example": {
+       "honest": true,
+       "p": [
+        "/zz1"
+       ],
+       "f": [
+        {
+         "k": "/zz1",
+         "r": false,
+         "n": 1576,
+         "h": "1363048049583202440",
+         "t": 3898405422
+        }
+       ],
+       "to": []
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "anchor same page at register (given)",
+   "per_host": 200,
+   "steps": [
+    {
+     "op": "check",
+     "html": "@real",
+     "url": "https://shop.example/item/blue-widget"
+    },
+    {
+     "op": "register",
+     "url": "https://shop.example/item/zz1",
+     "body": "@real",
+     "anchor": "https://shop.example/item/blue-widget"
+    },
+    {
+     "op": "check",
+     "html": "@real",
+     "url": "https://shop.example/item/w2"
+    },
+    {
+     "op": "dict"
+    }
+   ],
+   "expect": [
+    {
+     "verdict": "ok",
+     "confidence": "medium",
+     "action": "keep",
+     "reason": "no block signal found",
+     "signals": []
+    },
+    {
+     "host": "shop.example",
+     "kind": "same-as-page"
+    },
+    {
+     "verdict": "ok",
+     "confidence": "medium",
+     "action": "keep",
+     "reason": "no block signal found",
+     "signals": []
+    },
+    {
+     "version": 1,
+     "per_host": 200,
+     "hosts": {
+      "shop.example": [
+       {
+        "k": "/item/blue-widget",
+        "r": false,
+        "n": 2016,
+        "h": "14092049170584213694",
+        "t": 3898405422
+       },
+       {
+        "k": "/item/w2",
+        "r": false,
+        "n": 2016,
+        "h": "14092049170584213694",
+        "t": 3898405422
+       }
+      ]
+     },
+     "probes": {
+      "shop.example": {
+       "honest": false,
+       "p": [
+        "/item/zz1"
+       ],
+       "f": [],
+       "to": []
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "anchor same page at register (probe_url)",
+   "per_host": 200,
+   "steps": [
+    {
+     "op": "check",
+     "html": "@real",
+     "url": "https://shop.example/item/blue-widget/"
+    },
+    {
+     "op": "probe_url",
+     "url": "https://shop.example/item/blue-widget/",
+     "seed": 1
+    },
+    {
+     "op": "register",
+     "url": "https://shop.example/item/blue-widget/63yrli1mwijcjzwk",
+     "body": "@real"
+    },
+    {
+     "op": "check",
+     "html": "@real",
+     "url": "https://shop.example/item/w3"
+    },
+    {
+     "op": "dict"
+    }
+   ],
+   "expect": [
+    {
+     "verdict": "ok",
+     "confidence": "medium",
+     "action": "keep",
+     "reason": "no block signal found",
+     "signals": []
+    },
+    "https://shop.example/item/blue-widget/63yrli1mwijcjzwk",
+    {
+     "host": "shop.example",
+     "kind": "same-as-page"
+    },
+    {
+     "verdict": "ok",
+     "confidence": "medium",
+     "action": "keep",
+     "reason": "no block signal found",
+     "signals": []
+    },
+    {
+     "version": 1,
+     "per_host": 200,
+     "hosts": {
+      "shop.example": [
+       {
+        "k": "/item/blue-widget",
+        "r": false,
+        "n": 2016,
+        "h": "14092049170584213694",
+        "t": 3898405422
+       },
+       {
+        "k": "/item/w3",
+        "r": false,
+        "n": 2016,
+        "h": "14092049170584213694",
+        "t": 3898405422
+       }
+      ]
+     },
+     "probes": {
+      "shop.example": {
+       "honest": false,
+       "p": [
+        "/item/blue-widget/63yrli1mwijcjzwk"
+       ],
+       "f": [],
+       "to": []
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "anchor checked later voids",
+   "per_host": 200,
+   "steps": [
+    {
+     "op": "probe_url",
+     "url": "https://shop.example/item/blue-widget",
+     "seed": 2
+    },
+    {
+     "op": "register",
+     "url": "https://shop.example/item/6tz49neanntx291u",
+     "body": "@real"
+    },
+    {
+     "op": "dict"
+    },
+    {
+     "op": "check",
+     "html": "@real",
+     "url": "https://shop.example/item/blue-widget/"
+    },
+    {
+     "op": "dict"
+    },
+    {
+     "op": "check",
+     "html": "@real",
+     "url": "https://shop.example/item/w4"
+    }
+   ],
+   "expect": [
+    "https://shop.example/item/6tz49neanntx291u",
+    {
+     "host": "shop.example",
+     "kind": "soft"
+    },
+    {
+     "version": 1,
+     "per_host": 200,
+     "hosts": {},
+     "probes": {
+      "shop.example": {
+       "honest": false,
+       "p": [
+        "/item/6tz49neanntx291u"
+       ],
+       "f": [
+        {
+         "k": "/item/6tz49neanntx291u",
+         "r": false,
+         "n": 2016,
+         "h": "14092049170584213694",
+         "t": 3898405422,
+         "a": "/item/blue-widget"
+        }
+       ],
+       "to": []
+      }
+     }
+    },
+    {
+     "verdict": "ok",
+     "confidence": "medium",
+     "action": "keep",
+     "reason": "no block signal found",
+     "signals": []
+    },
+    {
+     "version": 1,
+     "per_host": 200,
+     "hosts": {
+      "shop.example": [
+       {
+        "k": "/item/blue-widget",
+        "r": false,
+        "n": 2016,
+        "h": "14092049170584213694",
+        "t": 3898405422
+       }
+      ]
+     },
+     "probes": {
+      "shop.example": {
+       "honest": false,
+       "p": [
+        "/item/6tz49neanntx291u"
+       ],
+       "f": [],
+       "to": []
+      }
+     }
+    },
+    {
+     "verdict": "ok",
+     "confidence": "medium",
+     "action": "keep",
+     "reason": "no block signal found",
+     "signals": []
+    }
+   ]
+  },
+  {
+   "name": "anchor other page still caught",
+   "per_host": 200,
+   "steps": [
+    {
+     "op": "probe_url",
+     "url": "https://shop.example/item/blue-widget",
+     "seed": 3
+    },
+    {
+     "op": "register",
+     "url": "https://shop.example/item/xkbnuk07k2acrf33",
+     "body": "@nf"
+    },
+    {
+     "op": "check",
+     "html": "@real",
+     "url": "https://shop.example/item/blue-widget"
+    },
+    {
+     "op": "check",
+     "html": "@nf",
+     "url": "https://shop.example/item/w5"
+    },
+    {
+     "op": "roundtrip"
+    },
+    {
+     "op": "check",
+     "html": "@nf",
+     "url": "https://shop.example/item/w6"
+    },
+    {
+     "op": "dict"
+    }
+   ],
+   "expect": [
+    "https://shop.example/item/xkbnuk07k2acrf33",
+    {
+     "host": "shop.example",
+     "kind": "soft"
+    },
+    {
+     "verdict": "ok",
+     "confidence": "medium",
+     "action": "keep",
+     "reason": "no block signal found",
+     "signals": []
+    },
+    {
+     "verdict": "soft_404",
+     "confidence": "high",
+     "action": "drop",
+     "reason": "probe-not-found (the page is the site's answer to the made-up address /item/xkbnuk07k2acrf33 (0 of 64 bits apart))",
+     "signals": [
+      "probe-not-found"
+     ]
+    },
+    1,
+    {
+     "verdict": "soft_404",
+     "confidence": "high",
+     "action": "drop",
+     "reason": "probe-not-found (the page is the site's answer to the made-up address /item/xkbnuk07k2acrf33 (0 of 64 bits apart))",
+     "signals": [
+      "probe-not-found"
+     ]
+    },
+    {
+     "version": 1,
+     "per_host": 200,
+     "hosts": {
+      "shop.example": [
+       {
+        "k": "/item/blue-widget",
+        "r": false,
+        "n": 2016,
+        "h": "14092049170584213694",
+        "t": 3898405422
+       }
+      ]
+     },
+     "probes": {
+      "shop.example": {
+       "honest": false,
+       "p": [
+        "/item/xkbnuk07k2acrf33"
+       ],
+       "f": [
+        {
+         "k": "/item/xkbnuk07k2acrf33",
+         "r": false,
+         "n": 1576,
+         "h": "1363048049583202440",
+         "t": 3898405422,
+         "a": "/item/blue-widget"
+        }
+       ],
+       "to": []
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "anchor after roundtrip voids",
+   "per_host": 200,
+   "steps": [
+    {
+     "op": "probe_url",
+     "url": "https://shop.example/item/blue-widget",
+     "seed": 4
+    },
+    {
+     "op": "register",
+     "url": "https://shop.example/item/zo4ag4mhy04aucvr",
+     "body": "@real"
+    },
+    {
+     "op": "roundtrip"
+    },
+    {
+     "op": "check",
+     "html": "@real",
+     "url": "https://shop.example/item/blue-widget",
+     "final_url": "https://shop.example/item/blue-widget?ref=x"
+    },
+    {
+     "op": "check",
+     "html": "@real",
+     "url": "https://shop.example/item/w7"
+    },
+    {
+     "op": "dict"
+    }
+   ],
+   "expect": [
+    "https://shop.example/item/zo4ag4mhy04aucvr",
+    {
+     "host": "shop.example",
+     "kind": "soft"
+    },
+    0,
+    {
+     "verdict": "ok",
+     "confidence": "medium",
+     "action": "keep",
+     "reason": "no block signal found",
+     "signals": []
+    },
+    {
+     "verdict": "ok",
+     "confidence": "medium",
+     "action": "keep",
+     "reason": "no block signal found",
+     "signals": []
+    },
+    {
+     "version": 1,
+     "per_host": 200,
+     "hosts": {
+      "shop.example": [
+       {
+        "k": "/item/blue-widget",
+        "r": false,
+        "n": 2016,
+        "h": "14092049170584213694",
+        "t": 3898405422
+       },
+       {
+        "k": "/item/w7",
+        "r": false,
+        "n": 2016,
+        "h": "14092049170584213694",
+        "t": 3898405422
+       }
+      ]
+     },
+     "probes": {
+      "shop.example": {
+       "honest": false,
+       "p": [
+        "/item/zo4ag4mhy04aucvr"
+       ],
+       "f": [],
+       "to": []
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "anchor other host ignored",
+   "per_host": 200,
+   "steps": [
+    {
+     "op": "register",
+     "url": "https://shop.example/zz1",
+     "body": "@real",
+     "anchor": "https://other.example/x"
+    },
+    {
+     "op": "check",
+     "html": "@real",
+     "url": "https://shop.example/x"
+    },
+    {
+     "op": "dict"
+    }
+   ],
+   "expect": [
+    {
+     "host": "shop.example",
+     "kind": "soft"
+    },
+    {
+     "verdict": "soft_404",
+     "confidence": "high",
+     "action": "drop",
+     "reason": "probe-not-found (the page is the site's answer to the made-up address /zz1 (0 of 64 bits apart))",
+     "signals": [
+      "probe-not-found"
+     ]
+    },
+    {
+     "version": 1,
+     "per_host": 200,
+     "hosts": {},
+     "probes": {
+      "shop.example": {
+       "honest": false,
+       "p": [
+        "/zz1"
+       ],
+       "f": [
+        {
+         "k": "/zz1",
+         "r": false,
+         "n": 2016,
+         "h": "14092049170584213694",
+         "t": 3898405422
+        }
+       ],
+       "to": []
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "anchor given wins",
+   "per_host": 200,
+   "steps": [
+    {
+     "op": "probe_url",
+     "url": "https://shop.example/item/blue-widget",
+     "seed": 5
+    },
+    {
+     "op": "register",
+     "url": "https://shop.example/item/sz8i3u3mcw7rnmkq",
+     "body": "@real",
+     "anchor": "https://shop.example/item/w8"
+    },
+    {
+     "op": "check",
+     "html": "@real",
+     "url": "https://shop.example/item/blue-widget"
+    },
+    {
+     "op": "check",
+     "html": "@real",
+     "url": "https://shop.example/item/w8"
+    },
+    {
+     "op": "dict"
+    }
+   ],
+   "expect": [
+    "https://shop.example/item/sz8i3u3mcw7rnmkq",
+    {
+     "host": "shop.example",
+     "kind": "soft"
+    },
+    {
+     "verdict": "soft_404",
+     "confidence": "high",
+     "action": "drop",
+     "reason": "probe-not-found (the page is the site's answer to the made-up address /item/sz8i3u3mcw7rnmkq (0 of 64 bits apart))",
+     "signals": [
+      "probe-not-found"
+     ]
+    },
+    {
+     "verdict": "ok",
+     "confidence": "medium",
+     "action": "keep",
+     "reason": "no block signal found",
+     "signals": []
+    },
+    {
+     "version": 1,
+     "per_host": 200,
+     "hosts": {
+      "shop.example": [
+       {
+        "k": "/item/w8",
+        "r": false,
+        "n": 2016,
+        "h": "14092049170584213694",
+        "t": 3898405422
+       }
+      ]
+     },
+     "probes": {
+      "shop.example": {
+       "honest": false,
+       "p": [
+        "/item/sz8i3u3mcw7rnmkq"
+       ],
+       "f": [],
+       "to": []
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "anchor batch voids in any order",
+   "per_host": 200,
+   "steps": [
+    {
+     "op": "probe_url",
+     "url": "https://shop.example/item/blue-widget",
+     "seed": 6
+    },
+    {
+     "op": "register",
+     "url": "https://shop.example/item/f5h7dgnmu9u77by3",
+     "body": "@real"
+    },
+    {
+     "op": "batch",
+     "items": [
+      {
+       "html": "@real",
+       "url": "https://shop.example/item/w2"
+      },
+      {
+       "html": "@real",
+       "url": "https://shop.example/item/blue-widget"
+      }
+     ]
+    },
+    {
+     "op": "dict"
+    }
+   ],
+   "expect": [
+    "https://shop.example/item/f5h7dgnmu9u77by3",
+    {
+     "host": "shop.example",
+     "kind": "soft"
+    },
+    [
+     {
+      "verdict": "ok",
+      "confidence": "medium",
+      "action": "keep",
+      "reason": "no block signal found",
+      "signals": []
+     },
+     {
+      "verdict": "ok",
+      "confidence": "medium",
+      "action": "keep",
+      "reason": "no block signal found",
+      "signals": []
+     }
+    ],
+    {
+     "version": 1,
+     "per_host": 200,
+     "hosts": {
+      "shop.example": [
+       {
+        "k": "/item/w2",
+        "r": false,
+        "n": 2016,
+        "h": "14092049170584213694",
+        "t": 3898405422
+       },
+       {
+        "k": "/item/blue-widget",
+        "r": false,
+        "n": 2016,
+        "h": "14092049170584213694",
+        "t": 3898405422
+       }
+      ]
+     },
+     "probes": {
+      "shop.example": {
+       "honest": false,
+       "p": [
+        "/item/f5h7dgnmu9u77by3"
+       ],
+       "f": [],
+       "to": []
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "anchor pending bounded",
+   "per_host": 200,
+   "steps": [
+    {
+     "op": "probe_url",
+     "url": "https://shop.example/d0/page",
+     "seed": 0
+    },
+    {
+     "op": "probe_url",
+     "url": "https://shop.example/d1/page",
+     "seed": 1
+    },
+    {
+     "op": "probe_url",
+     "url": "https://shop.example/d2/page",
+     "seed": 2
+    },
+    {
+     "op": "probe_url",
+     "url": "https://shop.example/d3/page",
+     "seed": 3
+    },
+    {
+     "op": "probe_url",
+     "url": "https://shop.example/d4/page",
+     "seed": 4
+    },
+    {
+     "op": "probe_url",
+     "url": "https://shop.example/d5/page",
+     "seed": 5
+    },
+    {
+     "op": "probe_url",
+     "url": "https://shop.example/d6/page",
+     "seed": 6
+    },
+    {
+     "op": "probe_url",
+     "url": "https://shop.example/d7/page",
+     "seed": 7
+    },
+    {
+     "op": "probe_url",
+     "url": "https://shop.example/d8/page",
+     "seed": 8
+    },
+    {
+     "op": "register",
+     "url": "https://shop.example/d0/dhay9zdcdxy3gbnf",
+     "body": "@real"
+    },
+    {
+     "op": "register",
+     "url": "https://shop.example/d1/bdqg1x2ln0h2bcdp",
+     "body": "@nf"
+    },
+    {
+     "op": "dict"
+    }
+   ],
+   "expect": [
+    "https://shop.example/d0/dhay9zdcdxy3gbnf",
+    "https://shop.example/d1/bdqg1x2ln0h2bcdp",
+    "https://shop.example/d2/muc3i7jzayr98azk",
+    "https://shop.example/d3/zniuyx3thalxbhtr",
+    "https://shop.example/d4/pi94j36j6t5l00tn",
+    "https://shop.example/d5/tomqrkm0bxn3jrme",
+    "https://shop.example/d6/tfk79l5r7in0rxd4",
+    "https://shop.example/d7/iqfuwi722z9fbmyk",
+    "https://shop.example/d8/2iqvpy8h7sdtgytv",
+    {
+     "host": "shop.example",
+     "kind": "soft"
+    },
+    {
+     "host": "shop.example",
+     "kind": "soft"
+    },
+    {
+     "version": 1,
+     "per_host": 200,
+     "hosts": {},
+     "probes": {
+      "shop.example": {
+       "honest": false,
+       "p": [
+        "/d0/dhay9zdcdxy3gbnf",
+        "/d1/bdqg1x2ln0h2bcdp"
+       ],
+       "f": [
+        {
+         "k": "/d0/dhay9zdcdxy3gbnf",
+         "r": false,
+         "n": 2016,
+         "h": "14092049170584213694",
+         "t": 3898405422
+        },
+        {
+         "k": "/d1/bdqg1x2ln0h2bcdp",
+         "r": false,
+         "n": 1576,
+         "h": "1363048049583202440",
+         "t": 3898405422,
+         "a": "/d1/page"
+        }
+       ],
+       "to": []
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "redirect owner never flagged",
+   "per_host": 200,
+   "steps": [
+    {
+     "op": "register",
+     "url": "https://shop.example/zz1",
+     "final_url": "https://shop.example/oops"
+    },
+    {
+     "op": "check",
+     "html": "@real2",
+     "url": "https://shop.example/oops",
+     "final_url": "https://shop.example/oops/"
+    },
+    {
+     "op": "check",
+     "html": "@real2",
+     "url": null,
+     "final_url": "https://shop.example/oops"
+    },
+    {
+     "op": "check",
+     "html": "@real2",
+     "url": "https://shop.example/item/9",
+     "final_url": "https://shop.example/oops"
+    },
+    {
+     "op": "dict"
+    }
+   ],
+   "expect": [
+    {
+     "host": "shop.example",
+     "kind": "redirect"
+    },
+    {
+     "verdict": "ok",
+     "confidence": "medium",
+     "action": "keep",
+     "reason": "no block signal found",
+     "signals": []
+    },
+    {
+     "verdict": "ok",
+     "confidence": "medium",
+     "action": "keep",
+     "reason": "no block signal found",
+     "signals": []
+    },
+    {
+     "verdict": "soft_404",
+     "confidence": "high",
+     "action": "drop",
+     "reason": "probe-not-found (ended on /oops, where the site sends an address that cannot exist)",
+     "signals": [
+      "probe-not-found"
+     ]
+    },
+    {
+     "version": 1,
+     "per_host": 200,
+     "hosts": {
+      "shop.example": [
+       {
+        "k": "/oops",
+        "r": false,
+        "n": 1959,
+        "h": "6927697321190962837",
+        "t": 2101589525
+       }
+      ]
+     },
+     "probes": {
+      "shop.example": {
+       "honest": false,
+       "p": [
+        "/zz1"
+       ],
+       "f": [],
+       "to": [
+        [
+         "shop.example",
+         "/oops"
+        ]
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "redirect owner of one target ending on another",
+   "per_host": 200,
+   "steps": [
+    {
+     "op": "register",
+     "url": "https://shop.example/zz1",
+     "final_url": "https://shop.example/a1"
+    },
+    {
+     "op": "register",
+     "url": "https://shop.example/zz2",
+     "final_url": "https://shop.example/a2"
+    },
+    {
+     "op": "check",
+     "html": "@real",
+     "url": "https://shop.example/a1",
+     "final_url": "https://shop.example/a2"
+    },
+    {
+     "op": "check",
+     "html": "@real",
+     "url": "https://shop.example/x",
+     "final_url": "https://shop.example/a2"
+    }
+   ],
+   "expect": [
+    {
+     "host": "shop.example",
+     "kind": "redirect"
+    },
+    {
+     "host": "shop.example",
+     "kind": "redirect"
+    },
+    {
+     "verdict": "ok",
+     "confidence": "medium",
+     "action": "keep",
+     "reason": "no block signal found",
+     "signals": []
+    },
+    {
+     "verdict": "soft_404",
+     "confidence": "high",
+     "action": "drop",
+     "reason": "probe-not-found (ended on /a2, where the site sends an address that cannot exist)",
+     "signals": [
+      "probe-not-found"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "saved anchor loads",
+   "per_host": 200,
+   "steps": [
+    {
+     "op": "load",
+     "text": "{\"version\": 1, \"per_host\": 200, \"hosts\": {\"shop.example\": [{\"k\": \"/x\", \"r\": false, \"n\": 900, \"h\": 12345678901234567890, \"t\": 1}]}, \"probes\": {\"shop.example\": {\"f\": [{\"k\": \"/a\", \"r\": false, \"n\": 900, \"h\": 1, \"t\": 1, \"a\": \"/item/blue-widget\"}]}}}"
+    },
+    {
+     "op": "dict"
+    }
+   ],
+   "expect": [
+    1,
+    {
+     "version": 1,
+     "per_host": 200,
+     "hosts": {
+      "shop.example": [
+       {
+        "k": "/x",
+        "r": false,
+        "n": 900,
+        "h": "12345678901234567890",
+        "t": 1
+       }
+      ]
+     },
+     "probes": {
+      "shop.example": {
+       "honest": false,
+       "p": [],
+       "f": [
+        {
+         "k": "/a",
+         "r": false,
+         "n": 900,
+         "h": "1",
+         "t": 1,
+         "a": "/item/blue-widget"
+        }
+       ],
+       "to": []
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "bad saved anchor",
+   "per_host": 200,
+   "steps": [
+    {
+     "op": "load",
+     "text": "{\"version\": 1, \"per_host\": 200, \"hosts\": {\"shop.example\": [{\"k\": \"/x\", \"r\": false, \"n\": 900, \"h\": 12345678901234567890, \"t\": 1}]}, \"probes\": {\"shop.example\": {\"f\": [{\"k\": \"/a\", \"r\": false, \"n\": 900, \"h\": 1, \"t\": 1, \"a\": 5}]}}}"
+    }
+   ],
+   "expect": [
+    {
+     "error": "ValueError"
+    }
+   ]
+  }
+ ]
+}

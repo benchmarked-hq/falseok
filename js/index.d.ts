@@ -5,7 +5,7 @@ export type Category =
   | "challenge" | "captcha" | "rate_limited" | "login_wall" | "consent_wall" | "soft_block" | "soft_404" | "empty_shell";
 
 /** Every verdict checkPage can return (the values of VERDICTS). */
-export type Verdict = "ok" | "not_html" | Category | "http_error";
+export type Verdict = "ok" | "not_html" | Category | "http_error" | "missing_content";
 
 /** What to do with the page. */
 export type Action = "keep" | "render_js" | "backoff" | "retry" | "stop" | "drop" | "decompress";
@@ -18,7 +18,8 @@ export type ContentKind = "html" | "empty" | "data" | "document" | "binary" | "c
 /** One piece of evidence behind a verdict. */
 export interface Signal {
   id: string;
-  category: Category;
+  /** "missing_content" only for the signal expect-missing (the `expect` option). */
+  category: Category | "missing_content";
   /** Where it matched and what, e.g. `title: "Just a moment..."`. */
   detail: string;
   /** The anti-bot vendor this signal belongs to, when known. */
@@ -41,7 +42,29 @@ export interface PageResult {
   canonical_url: string | null;
   meta_refresh: string | null;
   script_count: number;
+  /** Present only when the `expect` option was given: whether the page holds what the caller said it must. */
+  expected?: boolean;
 }
+
+/**
+ * What a good page must contain (docs/expect.md): a text, any of several texts, a pattern that must match, or an
+ * object whose given parts must all hold. Texts are searched case-insensitively in the page source, a run of
+ * whitespace counting as one space. A string `pattern` is read as a Python regular expression.
+ */
+export type Expect =
+  | string
+  | readonly string[]
+  | ReadonlySet<string>
+  | RegExp
+  | {
+    /** Every one of these texts. */
+    all?: string | readonly string[] | ReadonlySet<string>;
+    /** At least one of these texts. */
+    any?: string | readonly string[] | ReadonlySet<string>;
+    pattern?: RegExp | string;
+    /** Dotted paths ("data.items", "items.0.id") that must exist and not be null in a JSON body. */
+    keys?: string | readonly string[];
+  };
 
 /** One rule of signatures.json. */
 export interface SignatureRule {
@@ -89,12 +112,28 @@ export interface CheckOptions {
   allowCategories?: Category | Iterable<Category> | null;
   /** The current time in epoch milliseconds, for Retry-After dates (default Date.now()). */
   now?: number;
+  /** What a good page must contain; an "ok" page without it becomes missing_content. Throws on a value that cannot be one. */
+  expect?: Expect | null;
 }
 
 export type PageInput = string | Uint8Array;
 
 /** The verdict on one page: a string, or the raw bytes (the charset is read from the headers and the page). */
 export function checkPage(html: PageInput, options?: CheckOptions): PageResult;
+
+/** A response object from fetch, undici.request, axios or got (read by duck typing, no client is loaded). */
+export type HttpResponseLike = object;
+
+/** A body checkResponse accepts besides a page: an ArrayBuffer or typed array (bytes) or, as axios gives it, parsed JSON. */
+export type ResponseBody = PageInput | ArrayBuffer | ArrayBufferView;
+
+/** checkPage for an HTTP client's response: body, status, headers, url (first asked for) and finalUrl (after
+ * redirects) are read from it. Options given here win; undefined or null means "read it". A fetch Response or an
+ * undici result needs the body passed (or use checkFetch). TypeError when no body can be found. */
+export function checkResponse(res: HttpResponseLike, body?: ResponseBody | null, options?: CheckOptions): PageResult;
+
+/** checkResponse for a fetch Response: reads a clone, so the body can still be read afterwards. */
+export function checkFetch(res: { clone(): { arrayBuffer(): Promise<ArrayBuffer> } }, options?: CheckOptions): Promise<PageResult>;
 
 /** checkPage over a list; an item is the page itself or `{ html, ...options }` overriding the shared options. */
 export function checkPages(
@@ -119,6 +158,8 @@ export interface CheckApiOptions {
   emptyIsError?: boolean;
   /** The current time in epoch milliseconds, for Retry-After dates (default Date.now()). */
   now?: number;
+  /** What a good page must contain; an "ok" page without it becomes missing_content. Throws on a value that cannot be one. */
+  expect?: Expect | null;
 }
 
 /** The verdict on one answer from a JSON endpoint: the body as text or bytes, or JSON you already parsed. */
@@ -138,6 +179,14 @@ export interface MemoryData {
   version: number;
   per_host: number;
   hosts: Record<string, MemoryRecord[]>;
+  /** Only when a probe was registered. */
+  probes?: Record<string, { honest: boolean; p: string[]; f: MemoryRecord[]; to: [string, string][] }>;
+}
+
+/** What registerProbe learned: "honest" (404/410), "soft" (a 2xx "not found" page), "redirect" or "unknown". */
+export interface ProbeSummary {
+  host: string;
+  kind: "honest" | "soft" | "redirect" | "same-as-page" | "unknown";
 }
 
 /** Pages already judged "ok", per site: a deep address that shows the site's home page, or a page already seen at
@@ -150,6 +199,14 @@ export class SiteMemory {
   readonly size: number;
   /** checkPage with the site's memory; `learn: false` checks without remembering. */
   checkPage(html: PageInput, options?: CheckOptions & { learn?: boolean }): PageResult;
+  /** checkResponse with the site's memory; `learn: false` checks without remembering. */
+  checkResponse(res: HttpResponseLike, body?: ResponseBody | null, options?: CheckOptions & { learn?: boolean }): PageResult;
+  /** A made-up sibling of url (same scheme, host and directory) that cannot exist; `seed` makes it repeatable. */
+  probeUrl(url: string, options?: { seed?: number | string | null }): string;
+  /** Remember the site's answer to a probeUrl address (the caller fetched it); later pages that are the same
+   * "not found" page become soft_404 (signal probe-not-found, high confidence). */
+  registerProbe(url: string, options?: { status?: number | null; body?: PageInput | null;
+    headers?: CheckOptions["headers"]; finalUrl?: string | null; anchor?: string | null }): ProbeSummary;
   toDict(): MemoryData;
   /** The JSON text the Python package's save() writes. */
   dumps(): string;
@@ -165,6 +222,24 @@ export function checkPagesWithMemory(
   items: Iterable<PageInput | ({ html: PageInput } & CheckOptions)>,
   options?: CheckOptions & { memory?: SiteMemory },
 ): PageResult[];
+
+/** Run brake: ok / not-ok counts per site over the last `window` pages, plus totals. Detection only. */
+export class RunStats {
+  constructor(window?: number, minPages?: number);
+  readonly window: number;
+  readonly minPages: number;
+  readonly pages: number;
+  readonly notOk: number;
+  /** Count one result; the site comes from url, or from the result's url / finalUrl. */
+  add(result: PageResult | { verdict?: string; ok?: boolean; url?: string }, url?: string | null): void;
+  /** Share of not-ok pages: the whole run, or one site's recent window. */
+  rate(host?: string | null): number;
+  hosts(): string[];
+  /** [host, rate, pages] for sites with at least minPages recent pages over the limit, worst first. */
+  tripped(maxFailRate: number): [string, number, number][];
+  toDict(): { window: number; min_pages: number; pages: number; not_ok: number;
+    hosts: Record<string, { pages: number; not_ok: number }> };
+}
 
 /** One row of the report's not-usable table. */
 export interface ReportRow {

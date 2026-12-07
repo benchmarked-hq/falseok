@@ -83,6 +83,36 @@ const r = checkApi(body, { status: res.status, headers: Object.fromEntries(res.h
 if (r.verdict !== "ok") console.log(r.verdict, r.reason, r.action);  // e.g. rate_limited ... backoff
 ```
 
+### New in 0.6: tell it about the site
+
+```js
+const { checkFetch, checkPage, SiteMemory, RunStats } = require("falseok");
+
+// pass the response: body, status, headers and the final address are read for you
+const res = await fetch(url);
+const result = await checkFetch(res, { url });
+
+// say what a good page holds: an ok page without it becomes "missing_content"
+checkPage(html, { expect: ["price", "in stock"] });
+
+// teach it the site's "not found" page: make a probe next to the pages you fetch
+const mem = new SiteMemory();
+const probe = mem.probeUrl("https://shop.example/item/123");
+const p = await fetch(probe);
+mem.registerProbe(probe, { status: p.status, body: Buffer.from(await p.arrayBuffer()), finalUrl: p.url });
+mem.checkPage(html, { url: "https://shop.example/item/456" });   // "soft_404" when it is that page
+
+// stop a run that has gone bad
+const stats = new RunStats(50, 20);
+stats.add(result, url);
+stats.tripped(0.3);   // [[host, rate, pages], ...] for sites over the limit
+```
+
+`checkResponse` also reads undici, axios and got responses. On the command line: `--expect`, `--fail-rate 0.3` (exit
+code 3). The check itself is a third faster than in 0.5 (2.67 ms down to 1.76 ms per page on 5,071 pages), and a kept
+result no longer keeps its page alive. Details: [adapters](https://github.com/benchmarked-hq/falseok/blob/main/docs/adapters.md) · [expect](https://github.com/benchmarked-hq/falseok/blob/main/docs/expect.md) ·
+[probe](https://github.com/benchmarked-hq/falseok/blob/main/docs/probe.md) · [run brake](https://github.com/benchmarked-hq/falseok/blob/main/docs/run-brake.md).
+
 ## Command line
 
 ```bash
@@ -131,7 +161,10 @@ and `finalUrl`, it was sure (`high`) on 80.6% of pages and wrong 5 times in 3,38
 site memory, on sites it had seen, 2 of 2,154 dead deep addresses answered with the home page still got a sure `ok`
 (242 without it). The API check is unit-tested, not benchmarked.
 
-The full table and what is new in 0.5 are in the
+On a harder set made for 0.6 (600 whole sites with made-up addresses) falseok gave 3.7% wrong verdicts, the next best
+tool 7.6%; with a probe it flagged 59 of 76 made-up addresses answered with a 2xx status, 31 without.
+
+The full table and what is new in 0.6 are in the
 [main README](https://github.com/benchmarked-hq/falseok#readme); the method is in
 [docs/benchmark.md](https://github.com/benchmarked-hq/falseok/blob/main/docs/benchmark.md).
 

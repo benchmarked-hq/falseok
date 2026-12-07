@@ -16,22 +16,26 @@ names and identifiers are removed.
 | `soft_404` | the page says it does not exist | a "Page not found" title with status 200 | drop the URL, or check the ID |
 | `empty_shell` | nothing usable came back | empty body, a saved "301 Moved", a JavaScript app with no rendered text, a site's menus and footer with nothing between them | render with a browser, or use the site's data endpoint |
 | `http_error` | you passed a 4xx/5xx status and nothing else fired | a plain error | retry or drop |
+| `missing_content` | only with `expect` (since 0.6): the page looks fine but lacks what you said a good page holds | a template with no data, another variant of the page | drop it; see [expect](expect.md) |
 
 ## What to do next: `action`
 
-Every result carries one `action`, decided from the verdict alone (and, for `http_error`, the status):
+Every result carries one `action`, decided from the verdict (and the status, the signals or the scripts where said):
 
 | verdict | action |
 |---|---|
 | `ok` (including a whole PDF or office document) | `keep` |
-| `empty_shell` (also a search that lost its words) | `render_js`: the content needs a browser to appear |
+| `empty_shell` with at least one `<script>` (also a search that lost its words) | `render_js`: the content needs a browser to appear |
+| `empty_shell` on a page with no `<script>` at all (since 0.6) | `retry` (`backoff` with `Retry-After`) when the status is 408, 425, 429 or 5xx, else `drop`: a browser would show the same page |
 | `rate_limited` | `backoff`: wait, then go slower |
 | `challenge`, `captcha`, `soft_block`, `login_wall`, `consent_wall` | `stop` |
+| `soft_block` whose only `soft_block` signals say the site is down for now (`server-error-code`, `under-maintenance`, `php-fatal-error`, `something-went-wrong`, `unavailable-title`; since 0.6) | `retry`, or `backoff` when the server sent `Retry-After` |
 | `soft_404` | `drop` |
 | `http_error` 404, 410 | `drop` |
 | `http_error` 401, 403, 407, 451 | `stop` |
 | `http_error` 408, 425, 429, 5xx | `retry`, or `backoff` when the server sent `Retry-After` |
 | `http_error`, any other status | `drop` |
+| `missing_content` (only with `expect`) | `drop` |
 | `not_html` | `decompress` when the body arrived packed (gzip, zlib, zstd first bytes, or a `Content-Encoding` of gzip, br, zstd, deflate or compress), else `drop` |
 
 `stop` means the site refuses this client or wants a person. falseok only reports that; it never suggests how to
@@ -78,7 +82,7 @@ A verdict that is not `ok` takes its level from the strongest signal of the winn
 
 - `high`: a vendor named, a response header, status 429, a redirect to a captcha or challenge address, an empty
   response body or one under 40 characters of text, a page's own "not found" words, "access denied"; also every
-  `http_error` (except a 5xx over a whole page of text: `medium`), `not_html` and whole document.
+  `http_error` (except a 5xx over a whole page of text: `medium`), `not_html`, whole document and `missing_content`.
 - `medium`: another wording rule without a vendor (title, text, heading or HTML), a vendor's marker found only in the
   markup of a page that shows text, a password form, a redirect to a sign-in, consent or error page.
 - `low`: a guess from the page's shape: too little text, an empty `<main>`, a "Loading..." note, a search that lost

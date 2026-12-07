@@ -1,5 +1,5 @@
 """falseok: catch the 200 OK that isn't."""
-__version__ = "0.5.2"
+__version__ = "0.6.0"
 
 from .batch import check_pages  # noqa: E402
 from .data import DataReport, check_rows, compare, load_rows  # noqa: E402
@@ -12,6 +12,8 @@ _LAZY = {
     "compare_rendered": "render",
     "build_report": "report", "write_report": "report", "summary": "report", "badge_svg": "report",
     "badge_markdown": "report",
+    "check_response": "adapters",
+    "RunStats": "run",
 }
 
 
@@ -32,4 +34,4 @@ def __dir__():
 
 __all__ = ["check_page", "check_pages", "decode_html", "VERDICTS", "load_signatures", "PageResult", "compare", "check_rows", "load_rows", "DataReport",
            "SiteMemory", "check_pages_with_memory", "check_api", "compare_rendered", "build_report", "write_report",
-           "summary", "badge_svg", "badge_markdown"]
+           "summary", "badge_svg", "badge_markdown", "check_response", "RunStats"]

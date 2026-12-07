@@ -1,9 +1,31 @@
 "use strict";
 // Bytes to text the way the Python version reads them: gunzip/zlib, BOM, strict UTF-8, declared charset, cp1252.
+const os = require("os");
 const zlib = require("zlib");
+const { isUtf8 } = require("buffer");
 const T = require("./tables.json");
 const { strip } = require("./text");
 const { rx } = require("./pyre");
+
+const IS_LE = os.endianness() === "LE";
+const TD_UTF8_LOOSE = new TextDecoder("utf-8", { ignoreBOM: true });
+const TD_UTF8_FATAL = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
+const TD_UTF16_LE = new TextDecoder("utf-16le", { ignoreBOM: true });
+const TD_UTF16_BE = new TextDecoder("utf-16be", { ignoreBOM: true });
+const TD_MULTI = new Map();
+
+function multiDecoder(label) {
+  let d = TD_MULTI.get(label);
+  if (!d) {
+    d = new TextDecoder(label, { ignoreBOM: true });
+    TD_MULTI.set(label, d);
+  }
+  return d;
+}
+
+function asBuf(data) {
+  return Buffer.isBuffer(data) ? data : Buffer.from(data.buffer, data.byteOffset, data.byteLength);
+}
 
 let CRC_TABLE = null;
 
@@ -95,9 +117,11 @@ function lookup(name) {
 
 // Double-byte codecs decoded from Python's own tables (cjk.json, loaded on first use): WHATWG decoders map some
 // bytes differently and replace broken ones differently.
-const CJK_CODECS = ["gbk", "gb2312", "cp932", "shift_jis", "euc_jp", "cp949", "euc_kr", "big5", "cp950", "johab"];
-const NONE = "￿";
+const CJK_SET = new Set(["gbk", "gb2312", "cp932", "shift_jis", "euc_jp", "cp949", "euc_kr", "big5", "cp950", "johab"]);
+const NONE_CODE = 0xffff;
 let CJK = null;
+const CJK_TABLES = Object.create(null);
+const SINGLE_TABLES = Object.create(null);
 
 /** The double-byte tables, read once. */
 function cjk() {
@@ -105,38 +129,93 @@ function cjk() {
   return CJK;
 }
 
+function u16ToString(view, len) {
+  if (IS_LE) return Buffer.from(view.buffer, view.byteOffset, len * 2).toString("utf16le");
+  let out = "";
+  for (let p = 0; p < len; p += 8192) {
+    out += String.fromCharCode.apply(null, view.subarray(p, Math.min(p + 8192, len)));
+  }
+  return out;
+}
+
+function singleU16(codec, table) {
+  let u = SINGLE_TABLES[codec];
+  if (!u) {
+    u = new Uint16Array(256);
+    for (let i = 0; i < 256; i++) u[i] = table.charCodeAt(i);
+    SINGLE_TABLES[codec] = u;
+  }
+  return u;
+}
+
+function cjkU16(codec) {
+  let ct = CJK_TABLES[codec];
+  if (!ct) {
+    const t = cjk()[codec];
+    const single = new Uint16Array(256);
+    for (let i = 0; i < 256; i++) {
+      const c = t.single.charCodeAt(i);
+      single[i] = c === NONE_CODE ? 0xfffd : c;
+    }
+    const pairs = new Array(256);
+    for (const [k, row] of Object.entries(t.pairs)) {
+      const r = new Uint16Array(256);
+      for (let i = 0; i < 256; i++) r[i] = row.charCodeAt(i);
+      pairs[Number(k)] = r;
+    }
+    const triples = new Array(256);
+    for (const [k, row] of Object.entries(t.triples)) {
+      const r = new Uint16Array(256);
+      for (let i = 0; i < 256; i++) r[i] = row.charCodeAt(i);
+      triples[Number(k)] = r;
+    }
+    ct = { single, pairs, triples };
+    CJK_TABLES[codec] = ct;
+  }
+  return ct;
+}
+
 /** A double-byte codec with Python's "replace": the longest valid sequence (3, 2, 1 bytes), else U+FFFD for one byte. */
-function decodeCjk(data, t) {
-  const out = [];
+function decodeCjk(data, codec) {
   const n = data.length;
+  if (!n) return "";
+  const { single, pairs, triples } = cjkU16(codec);
+  const view = new Uint16Array(n);
+  let k = 0;
   let i = 0;
   while (i < n) {
     const b = data[i];
-    if (b < 0x80 && t.single[b] !== NONE) {
-      out.push(t.single[b]);
+    if (b < 0x80) {
+      view[k++] = b;
       i++;
       continue;
     }
     if (b === 0x8f && i + 2 < n) {
-      const row = t.triples[data[i + 1]];
-      if (row !== undefined && row[data[i + 2]] !== NONE) {
-        out.push(row[data[i + 2]]);
-        i += 3;
-        continue;
+      const row = triples[data[i + 1]];
+      if (row !== undefined) {
+        const ch = row[data[i + 2]];
+        if (ch !== NONE_CODE) {
+          view[k++] = ch;
+          i += 3;
+          continue;
+        }
       }
     }
     if (i + 1 < n) {
-      const row = t.pairs[b];
-      if (row !== undefined && row[data[i + 1]] !== NONE) {
-        out.push(row[data[i + 1]]);
-        i += 2;
-        continue;
+      const row = pairs[b];
+      if (row !== undefined) {
+        const ch = row[data[i + 1]];
+        if (ch !== NONE_CODE) {
+          view[k++] = ch;
+          i += 2;
+          continue;
+        }
       }
     }
-    out.push(t.single[b] !== NONE ? t.single[b] : "�");
+    view[k++] = single[b];
     i++;
   }
-  return out.join("");
+  return u16ToString(view, k);
 }
 
 /** UTF-32 with Python's "replace": a BOM picks the order ("utf_32" only), invalid units and a short tail become U+FFFD. */
@@ -234,25 +313,24 @@ function decodeUtf7(data) {
 function decodeWith(data, codec) {
   const table = T.single[codec];
   if (table !== undefined) {
-    let out = "";
-    for (let i = 0; i < data.length; i += 8192) {
-      const chunk = [];
-      for (let j = i; j < Math.min(i + 8192, data.length); j++) chunk.push(table[data[j]]);
-      out += chunk.join("");
-    }
-    return out;
+    const n = data.length;
+    if (!n) return "";
+    const u = singleU16(codec, table);
+    const view = new Uint16Array(n);
+    for (let i = 0; i < n; i++) view[i] = u[data[i]];
+    return u16ToString(view, n);
   }
-  if (CJK_CODECS.includes(codec)) return decodeCjk(data, cjk()[codec]);
+  if (CJK_SET.has(codec)) return decodeCjk(data, codec);
   if (codec === "utf_32" || codec === "utf_32_le" || codec === "utf_32_be") return decodeUtf32(data, codec);
   if (codec === "utf_7") return decodeUtf7(data);
   const label = T.multi[codec];
   if (label === "utf-16") {
     // Python: a BOM picks the order and is dropped, else little-endian
-    if (data[0] === 0xfe && data[1] === 0xff) return new TextDecoder("utf-16be", { ignoreBOM: true }).decode(data.subarray(2));
-    if (data[0] === 0xff && data[1] === 0xfe) return new TextDecoder("utf-16le", { ignoreBOM: true }).decode(data.subarray(2));
-    return new TextDecoder("utf-16le", { ignoreBOM: true }).decode(data);
+    if (data[0] === 0xfe && data[1] === 0xff) return TD_UTF16_BE.decode(data.subarray(2));
+    if (data[0] === 0xff && data[1] === 0xfe) return TD_UTF16_LE.decode(data.subarray(2));
+    return TD_UTF16_LE.decode(data);
   }
-  if (label) return new TextDecoder(label, { ignoreBOM: true }).decode(data);
+  if (label) return multiDecoder(label).decode(data);
   throw new Error("unsupported codec " + codec);
 }
 
@@ -270,27 +348,31 @@ function decode(data, charset) {
     } catch (e) { /* kept as received */ }
   }
   if (data[0] === 0xef && data[1] === 0xbb && data[2] === 0xbf) {
-    return new TextDecoder("utf-8", { ignoreBOM: true }).decode(data.subarray(3));
+    return TD_UTF8_LOOSE.decode(data.subarray(3));
   }
   if ((data[0] === 0xff && data[1] === 0xfe) || (data[0] === 0xfe && data[1] === 0xff)) {
     return decodeWith(data, "utf_16");
   }
-  try {
-    return new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(data);
-  } catch (e) { /* not UTF-8 */ }
+  if (isUtf8) {
+    if (isUtf8(data)) return asBuf(data).toString("utf8");
+  } else {
+    try {
+      return TD_UTF8_FATAL.decode(data);
+    } catch (e) { /* not UTF-8 */ }
+  }
   let declared = null;
   if (charset && typeof charset === "string") {
     const m = CHARSET_IN_TYPE.exec(charset);
     declared = m ? m[1] : (!charset.includes("/") && !charset.includes(";") ? strip(charset) : null);
   }
   if (!declared) {
-    const m = META_CHARSET.exec(Buffer.from(data.subarray(0, 4096)).toString("latin1"));
+    const m = META_CHARSET.exec(asBuf(data.subarray(0, 4096)).toString("latin1"));
     declared = m ? m[1] : null;
   }
   if (declared) {
     declared = strip(declared).toLowerCase();
     declared = ALIAS[declared] || declared;
-    if (declared === "utf-8" || declared === "utf8") return new TextDecoder("utf-8", { ignoreBOM: true }).decode(data);
+    if (declared === "utf-8" || declared === "utf8") return TD_UTF8_LOOSE.decode(data);
     const codec = lookup(declared);
     if (codec) {
       try {

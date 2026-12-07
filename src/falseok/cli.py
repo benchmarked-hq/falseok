@@ -87,8 +87,61 @@ def _say(r) -> str:
     return f"{r.verdict}{who}: {r.reason} -> {r.action} ({r.confidence} confidence{wait})"
 
 
+def _expect(args):
+    """expect= from --expect (any of them), --expect-all, --expect-pattern and --expect-keys; None when none given.
+    A bad value stops here, before any file is read."""
+    parts = {}
+    if getattr(args, "expect", None):
+        parts["any"] = args.expect
+    if getattr(args, "expect_all", None):
+        parts["all"] = args.expect_all
+    if getattr(args, "expect_pattern", None) is not None:
+        parts["pattern"] = args.expect_pattern
+    if getattr(args, "expect_keys", None) is not None:
+        parts["keys"] = [k.strip() for k in args.expect_keys.split(",") if k.strip()] or args.expect_keys
+    if not parts:
+        return None
+    from .expect import prepare
+    try:
+        prepare(parts)
+    except TypeError as e:
+        raise ValueError(str(e)) from None
+    return parts
+
+
+BRAKE = 3  # exit code: --fail-rate tripped (0 ok, 1 a page not ok, 2 an unreadable input or a usage error)
+
+
+def _brake_limits(args):
+    """(limit, min pages) from --fail-rate / --fail-rate-min, or None without --fail-rate. A bad value stops here."""
+    if args.fail_rate is None:
+        if args.fail_rate_min is not None:
+            raise ValueError("--fail-rate-min needs --fail-rate")
+        return None
+    if not 0 <= args.fail_rate <= 1:
+        raise ValueError(f"--fail-rate must be between 0 and 1, got {args.fail_rate:g}")
+    least = 20 if args.fail_rate_min is None else args.fail_rate_min
+    if least < 1:
+        raise ValueError(f"--fail-rate-min must be 1 or more, got {least}")
+    return args.fail_rate, least
+
+
+def _brake(stats, limit: float) -> list:
+    """The lines to print when the run is over the limit: one per site over it, else one for the whole run."""
+    lines = [f"falseok: fail rate over {limit:g} for {h}: {round(r * n)} of the last {n} pages not ok"
+             for h, r, n in stats.tripped(limit)]
+    if not lines and stats.pages >= stats.min_pages and stats.rate() > limit:
+        lines.append(f"falseok: fail rate over {limit:g} for all pages: {stats.not_ok} of {stats.pages} not ok")
+    return lines
+
+
 def _page(args) -> int:
     off = {i.strip() for v in args.disable or () for i in v.split(",") if i.strip()} or None
+    brake = _brake_limits(args)
+    stats = None
+    if brake is not None:
+        from .run import RunStats
+        stats = RunStats(min_pages=brake[1])
     allow = {c.strip() for v in args.allow or () for c in v.split(",") if c.strip()} or None
     if allow:
         _allowed(allow)  # a bad name stops here, before any file is read
@@ -115,12 +168,17 @@ def _page(args) -> int:
     jobs = (os.cpu_count() or 1) if jobs == 0 else jobs
     kw = dict(status=status, signatures=sigs, headers=headers,  # bytes: the headers may name the charset
               url=args.url, final_url=args.final_url, disable_ids=off, allow_categories=allow)
+    expect = _expect(args)
+    if expect is not None:
+        kw["expect"] = expect
 
     def report(path, r):
         """Count one result toward the exit code and print it (or keep it for --json)."""
         nonlocal worst
         if not r.ok:
             worst = max(worst, 1)
+        if stats is not None:
+            stats.add(r, where(path).get("url") or args.url)
         if args.json:
             out.append({"file": path, **r.to_dict()})
         else:
@@ -172,6 +230,12 @@ def _page(args) -> int:
         hint = suggestion_line(len(args.files))
         if hint:
             print(hint, file=sys.stderr)
+    if stats is not None:
+        lines = _brake(stats, brake[0])
+        for line in lines:
+            print(line, file=sys.stderr)
+        if lines:
+            return BRAKE
     return worst
 
 
@@ -191,7 +255,8 @@ def _api(args) -> int:
             print(json.dumps({"file": args.file, "verdict": None, "error": e.strerror or str(e)}, indent=2,
                              ensure_ascii=False))
         return 2
-    r = check_api(data, status=status, headers=headers, url=args.url, empty_is_error=args.empty_is_error)
+    r = check_api(data, status=status, headers=headers, url=args.url, empty_is_error=args.empty_is_error,
+                  expect=_expect(args))
     if args.json:
         print(json.dumps({"file": args.file, **r.to_dict()}, indent=2, ensure_ascii=False))
     else:
@@ -277,6 +342,18 @@ def main(argv=None) -> int:
     pg.add_argument("--memory", metavar="FILE", help="remember the site's pages in FILE (made if missing, saved after): "
                     "a deep address that shows the home page or a page seen at other paths becomes soft_404; "
                     "needs --url or --urls, checks in one process")
+    pg.add_argument("--expect", metavar="TEXT", action="append",
+                    help="a good page contains this text (repeatable: any of them); without it an ok page is "
+                         "missing_content")
+    pg.add_argument("--expect-all", metavar="TEXT", action="append", help="a good page contains this text too "
+                    "(repeatable: all of them)")
+    pg.add_argument("--expect-pattern", metavar="REGEX", help="a good page matches this regular expression")
+    pg.add_argument("--fail-rate", type=float, metavar="RATE",
+                    help="after the run, exit with code 3 and one line per site on stderr when more than this share of "
+                         "the pages (0 to 1) were not ok: per site over its last 50 pages when --url or --urls give "
+                         "addresses, else over the whole run")
+    pg.add_argument("--fail-rate-min", type=int, metavar="N",
+                    help="pages a site (or the run) needs before --fail-rate judges it (default 20)")
     pg.add_argument("--json", action="store_true")
     pg.set_defaults(fn=_page)
 
@@ -288,6 +365,10 @@ def main(argv=None) -> int:
     ap.add_argument("--url", help="the address you asked for")
     ap.add_argument("--empty-is-error", action="store_true",
                     help="treat an empty answer ([], {}, {\"data\": []} ...) as empty_shell instead of ok")
+    ap.add_argument("--expect", metavar="TEXT", action="append", help="a good answer contains this text "
+                    "(repeatable: any of them)")
+    ap.add_argument("--expect-keys", metavar="PATH[,PATH...]", help="dotted paths that must exist and not be null "
+                    "in the JSON (data.items, items.0.id)")
     ap.add_argument("--json", action="store_true")
     ap.set_defaults(fn=_api)
 

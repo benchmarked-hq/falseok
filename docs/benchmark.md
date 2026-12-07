@@ -113,6 +113,65 @@ half. Method and limits: [memory](memory.md).
 - Correct the labels it is measured against beyond the re-check above: a wrong label that every re-checked tool
   happened to agree with stays in the count.
 
+## Pages: 0.6.0 on a harder set (whole sites, made-up addresses)
+
+The table above is random pages. This set was built to be harder, to measure what 0.6 adds around the single page.
+
+The 0.6 benchmark set: 4,096 pages from 600 sites drawn at random from 1,557 fresh sites that no earlier table, test or rule had used; every answer of a drawn site is in: the home page, up to five deep links, a search and two made-up addresses. The code was frozen before any tool scored any of these pages; the sample was drawn and labelled after that, by reviewers who never saw falseok's output. Two independent reviewers labelled every page and a third settled their disagreements, so a page counts when at least two gave it the same label; pages that came back `404` or `410` count as refusals without review. Pages with no majority label or a missing review, pages where a label disagreed with a verdict of falseok 0.5.2, falseok 0.6 or the next best tool, and 100 random pages were re-judged blind by stronger reviewers; a page counts when two of them agreed. Every tool judged the same bytes, with the status code and the response headers. 4,090 pages got a label: 2,657 real, 216 anti-bot blocks, 1,022 other refusals, 195 empty. 325 of the 1,433 unusable pages came back without an error status; the table calls them "200 OK". A wrong verdict is an unusable page let through or a real page flagged, out of all 4,090.
+
+Why it is harder: two made-up addresses per site, one of them deep, and many of those come back as a page that looks
+real: 126 of the 325 unusable pages that came back without an error status are made-up addresses (86 served as
+a normal page, 40 as an empty one), and only one is an anti-bot block. Every tool scores lower than on the random pages; speed was not measured
+on this set.
+
+| tool | wrong verdicts | blocks caught | unusable "200 OK" caught | real pages flagged | other refusals caught | empty pages caught |
+|---|---:|---:|---:|---:|---:|---:|
+| **falseok** | **3.7%** | **100%** | 59.4% | 0.7% | **92.5%** | **71.8%** |
+| *Built for the same job* | | | | | | |
+| a Rust scraper's anti-bot classifier | 26.0% | 96.8% | 20.0% | 0.4% | 10.8% | 31.8% |
+| the blocked-page detector of a popular Python crawler | 26.0% | 96.8% | 20.0% | 0.4% | 10.8% | 31.8% |
+| a new Python response classifier | 31.9% | 41.7% | 17.5% | 0.6% | 1.9% | 19.5% |
+| the most used anti-bot detector, JavaScript | 32.6% | 41.7% | 2.2% | **0.0%** | 0.2% | 3.6% |
+| a Rust challenge detector | 41.9% | 48.6% | 11.7% | 22.9% | 20.2% | 9.7% |
+| *Rules inside scraping frameworks* | | | | | | |
+| the ban rule of the most used proxy-rotation add-on | 7.6% | 99.5% | 4.3% | **0.0%** | 87.4% | 7.2% |
+| the blocked-request rule of a major crawling framework | 29.8% | 93.1% | 0.0% | **0.0%** | 1.5% | 0.0% |
+| the challenge checks of the most used Cloudflare library | 35.0% | 0.0% | 0.0% | **0.0%** | 0.0% | 0.0% |
+| *One-line checks* | | | | | | |
+| status-code check (4xx/5xx = bad) | 7.9% | 99.5% | 0.0% | **0.0%** | 87.4% | 0.0% |
+| page-size check (under 10 KB = bad) | 23.0% | 88.0% | 26.5% | 2.3% | 29.3% | 32.8% |
+| keyword search (captcha, blocked, access denied...) | 61.8% | 87.0% | **65.8%** | 80.4% | 71.4% | 62.6% |
+
+On a single page 0.6.0 and 0.5.2 give the same verdict on every one of these pages. Keyword search catches more of
+the unusable "200 OK" pages (65.8%) only because it flags 80.4% of the real pages too.
+
+### With the address, and with site memory
+
+| falseok 0.6.0 | page alone | with `url` and `final_url` | with site memory |
+|---|---:|---:|---:|
+| wrong verdicts | 150 of 4,090 (3.7%) | 3.9% | 3.7% |
+| unusable "200 OK" caught | 193 of 325 (59.4%) | 235 of 374 (62.8%) | 250 of 374 (66.8%) |
+| real pages flagged | 0.7% | 0.8% | 1.0% |
+
+With the address given, made-up addresses that came back as a normal page count as unusable too, so the second and
+third columns count more pages (374) than the first (325).
+
+### How far a sure verdict goes on this set
+
+With `url` and `final_url`: sure (`high`) on 3,176 of 4,090 pages (77.7%), wrong on 12 of them (3.8 in 1,000). All 12
+are unusable pages called ok; none of the 1,165 sure "not ok" verdicts was wrong, and no real page was flagged with
+`high` confidence. The 1.5 in 1,000 measured on the 0.4 and 0.5 sets does not hold on a set with this many dead
+addresses dressed as pages.
+
+### The probe
+
+Measured apart, on 409 of these sites, with the design written before the fetch: a
+probe address is made next to a fetched page, its answer registered, and a second made-up address is then checked.
+76 second addresses answered with a 2xx status: falseok flagged 31 of them without the probe and **59 with it**
+(60 of 77 with the two addresses swapped). Of 2,357 stored real-looking pages that were ok without the probe, 2 were
+newly flagged. A probe made next to the home page adds almost nothing: sites answer an honest 404 there and a fake
+200 deeper. See [probe.md](probe.md).
+
 ## Pages: 0.4.0 on the 0.4 benchmark set (history)
 
 ### The short version

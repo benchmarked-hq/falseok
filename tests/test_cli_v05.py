@@ -60,7 +60,7 @@ class PageUnchangedTests(unittest.TestCase):
         with redirect_stdout(out), self.assertRaises(SystemExit):
             main(["--version"])
         self.assertEqual(out.getvalue().strip(), f"falseok {__version__}")
-        self.assertEqual(__version__, "0.5.2")
+        self.assertEqual(__version__, "0.6.0")
 
 
 class UrlsFileTests(unittest.TestCase):

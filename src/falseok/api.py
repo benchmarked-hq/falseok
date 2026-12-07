@@ -64,19 +64,34 @@ _BAD_STATUS = {"error", "fail", "failed", "failure"}
 
 
 def check_api(body, *, status=None, headers=None, url: Optional[str] = None, final_url: Optional[str] = None,
-              empty_is_error: bool = False) -> PageResult:
+              empty_is_error: bool = False, expect=None) -> PageResult:
     """Return a verdict for one response from a JSON endpoint.
 
     body: the response as bytes or text, or the JSON you already parsed (a dict or a list).
     status, headers, url, final_url: as for check_page; an error status is read together with the body's own words.
     empty_is_error: an empty answer (null, {}, [], {"data": []}, {"results": [], "total": 0} ...) is "ok" with the
         signal api-empty-result and low confidence by default; True makes it empty_shell (action "retry").
+    expect: what a good answer must contain, as for check_page; {"keys": ["data.items", "items.0.id"]} asks for
+        dotted paths that exist and are not null in the parsed JSON. An "ok" answer without it is missing_content.
     """
+    if expect is None:
+        return _check_api(body, status, headers, url, final_url, empty_is_error, None)
+    from .expect import apply, prepare
+    rule = prepare(expect)
+    seen = {}
+    result = _check_api(body, status, headers, url, final_url, empty_is_error, seen)
+    return apply(result, rule, seen.get("text", ""), seen.get("data"))
+
+
+def _check_api(body, status, headers, url, final_url, empty_is_error: bool, seen) -> PageResult:
+    """check_api without expect; seen (a dict, or None) receives the decoded text and the parsed JSON."""
     code = _status(status)
     sent = _headers(headers)
     ctype = sent.get("content-type", "").lower()
     packed = bool(_PACKED_HEADER.search(sent.get("content-encoding", "")))
     if isinstance(body, (dict, list)):
+        if seen is not None:
+            seen["text"], seen["data"] = json.dumps(body, ensure_ascii=False), body
         return _judge(body, code, sent, ctype, empty_is_error, 0)
     if body is None:
         body = b""
@@ -87,6 +102,8 @@ def check_api(body, *, status=None, headers=None, url: Optional[str] = None, fin
     else:
         text = str(body)
     text = text.lstrip("﻿")
+    if seen is not None:
+        seen["text"] = text
     stripped = text.strip()
     if not stripped:
         if code == 204 or (code is not None and code < 300 and sent.get("content-length") == "0" and code != 200):
@@ -131,6 +148,8 @@ def check_api(body, *, status=None, headers=None, url: Optional[str] = None, fin
             sig = Signal("api-truncated" if cut else "api-not-json", "not_html", detail)
             return _result("not_html", f"{sig.id} ({detail})", [sig], code, sent, "data", "retry" if cut else "drop",
                            "medium")
+    if seen is not None:
+        seen["data"] = data
     return _judge(data, code, sent, ctype, empty_is_error, len(text))
 
 

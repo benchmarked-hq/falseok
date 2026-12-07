@@ -1,0 +1,2142 @@
+[
+ {
+  "name": "text found",
+  "call": "page",
+  "html": "<html><head><title>News of the day</title></head><body><main><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><span class=\"price\">12,50&nbsp;lei</span>\n<div>In\n  Stock</div><script type=\"application/ld+json\">{\"@type\":\"Product\",\"offers\":{\"price\":\"12.50\"}}</script><button>Add to cart</button></main></body></html>",
+  "file": null,
+  "expect": "Add to cart",
+  "opts": {},
+  "result": {
+   "verdict": "ok",
+   "reason": "no block signal found",
+   "vendor": null,
+   "title": "News of the day",
+   "text_length": 3150,
+   "signals": [],
+   "action": "keep",
+   "confidence": "high",
+   "retry_after": null,
+   "content_kind": "html",
+   "canonical_url": null,
+   "meta_refresh": null,
+   "script_count": 1,
+   "expected": true
+  }
+ },
+ {
+  "name": "text missing",
+  "call": "page",
+  "html": "<html><head><title>News of the day</title></head><body><main><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><span class=\"price\">12,50&nbsp;lei</span>\n<div>In\n  Stock</div><script type=\"application/ld+json\">{\"@type\":\"Product\",\"offers\":{\"price\":\"12.50\"}}</script></main></body></html>",
+  "file": null,
+  "expect": "Add to cart",
+  "opts": {},
+  "result": {
+   "verdict": "missing_content",
+   "reason": "expected content missing: \"Add to cart\"",
+   "vendor": null,
+   "title": "News of the day",
+   "text_length": 3138,
+   "signals": [
+    {
+     "id": "expect-missing",
+     "category": "missing_content",
+     "detail": "\"Add to cart\"",
+     "vendor": null
+    }
+   ],
+   "action": "drop",
+   "confidence": "high",
+   "retry_after": null,
+   "content_kind": "html",
+   "canonical_url": null,
+   "meta_refresh": null,
+   "script_count": 1,
+   "expected": false
+  }
+ },
+ {
+  "name": "case-insensitive",
+  "call": "page",
+  "html": "<html><head><title>News of the day</title></head><body><main><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><span class=\"price\">12,50&nbsp;lei</span>\n<div>In\n  Stock</div><script type=\"application/ld+json\">{\"@type\":\"Product\",\"offers\":{\"price\":\"12.50\"}}</script></main></body></html>",
+  "file": null,
+  "expect": "NEWS OF THE DAY",
+  "opts": {},
+  "result": {
+   "verdict": "ok",
+   "reason": "no block signal found",
+   "vendor": null,
+   "title": "News of the day",
+   "text_length": 3138,
+   "signals": [],
+   "action": "keep",
+   "confidence": "high",
+   "retry_after": null,
+   "content_kind": "html",
+   "canonical_url": null,
+   "meta_refresh": null,
+   "script_count": 1,
+   "expected": true
+  }
+ },
+ {
+  "name": "markup counts (class)",
+  "call": "page",
+  "html": "<html><head><title>News of the day</title></head><body><main><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><span class=\"price\">12,50&nbsp;lei</span>\n<div>In\n  Stock</div><script type=\"application/ld+json\">{\"@type\":\"Product\",\"offers\":{\"price\":\"12.50\"}}</script></main></body></html>",
+  "file": null,
+  "expect": "class=\"price\"",
+  "opts": {},
+  "result": {
+   "verdict": "ok",
+   "reason": "no block signal found",
+   "vendor": null,
+   "title": "News of the day",
+   "text_length": 3138,
+   "signals": [],
+   "action": "keep",
+   "confidence": "high",
+   "retry_after": null,
+   "content_kind": "html",
+   "canonical_url": null,
+   "meta_refresh": null,
+   "script_count": 1,
+   "expected": true
+  }
+ },
+ {
+  "name": "json-ld key in markup",
+  "call": "page",
+  "html": "<html><head><title>News of the day</title></head><body><main><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><span class=\"price\">12,50&nbsp;lei</span>\n<div>In\n  Stock</div><script type=\"application/ld+json\">{\"@type\":\"Product\",\"offers\":{\"price\":\"12.50\"}}</script></main></body></html>",
+  "file": null,
+  "expect": "\"offers\"",
+  "opts": {},
+  "result": {
+   "verdict": "ok",
+   "reason": "no block signal found",
+   "vendor": null,
+   "title": "News of the day",
+   "text_length": 3138,
+   "signals": [],
+   "action": "keep",
+   "confidence": "high",
+   "retry_after": null,
+   "content_kind": "html",
+   "canonical_url": null,
+   "meta_refresh": null,
+   "script_count": 1,
+   "expected": true
+  }
+ },
+ {
+  "name": "whitespace run = one space",
+  "call": "page",
+  "html": "<html><head><title>News of the day</title></head><body><main><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><span class=\"price\">12,50&nbsp;lei</span>\n<div>In\n  Stock</div><script type=\"application/ld+json\">{\"@type\":\"Product\",\"offers\":{\"price\":\"12.50\"}}</script></main></body></html>",
+  "file": null,
+  "expect": "in stock",
+  "opts": {},
+  "result": {
+   "verdict": "ok",
+   "reason": "no block signal found",
+   "vendor": null,
+   "title": "News of the day",
+   "text_length": 3138,
+   "signals": [],
+   "action": "keep",
+   "confidence": "high",
+   "retry_after": null,
+   "content_kind": "html",
+   "canonical_url": null,
+   "meta_refresh": null,
+   "script_count": 1,
+   "expected": true
+  }
+ },
+ {
+  "name": "needle with a run of spaces",
+  "call": "page",
+  "html": "<html><head><title>News of the day</title></head><body><main><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><span class=\"price\">12,50&nbsp;lei</span>\n<div>In\n  Stock</div><script type=\"application/ld+json\">{\"@type\":\"Product\",\"offers\":{\"price\":\"12.50\"}}</script></main></body></html>",
+  "file": null,
+  "expect": "In    STOCK",
+  "opts": {},
+  "result": {
+   "verdict": "ok",
+   "reason": "no block signal found",
+   "vendor": null,
+   "title": "News of the day",
+   "text_length": 3138,
+   "signals": [],
+   "action": "keep",
+   "confidence": "high",
+   "retry_after": null,
+   "content_kind": "html",
+   "canonical_url": null,
+   "meta_refresh": null,
+   "script_count": 1,
+   "expected": true
+  }
+ },
+ {
+  "name": "entity not decoded",
+  "call": "page",
+  "html": "<html><head><title>News of the day</title></head><body><main><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><span class=\"price\">12,50&nbsp;lei</span>\n<div>In\n  Stock</div><script type=\"application/ld+json\">{\"@type\":\"Product\",\"offers\":{\"price\":\"12.50\"}}</script></main></body></html>",
+  "file": null,
+  "expect": "12,50 lei",
+  "opts": {},
+  "result": {
+   "verdict": "missing_content",
+   "reason": "expected content missing: \"12,50 lei\"",
+   "vendor": null,
+   "title": "News of the day",
+   "text_length": 3138,
+   "signals": [
+    {
+     "id": "expect-missing",
+     "category": "missing_content",
+     "detail": "\"12,50 lei\"",
+     "vendor": null
+    }
+   ],
+   "action": "drop",
+   "confidence": "high",
+   "retry_after": null,
+   "content_kind": "html",
+   "canonical_url": null,
+   "meta_refresh": null,
+   "script_count": 1,
+   "expected": false
+  }
+ },
+ {
+  "name": "nbsp entity as written",
+  "call": "page",
+  "html": "<html><head><title>News of the day</title></head><body><main><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><span class=\"price\">12,50&nbsp;lei</span>\n<div>In\n  Stock</div><script type=\"application/ld+json\">{\"@type\":\"Product\",\"offers\":{\"price\":\"12.50\"}}</script></main></body></html>",
+  "file": null,
+  "expect": "12,50&nbsp;lei",
+  "opts": {},
+  "result": {
+   "verdict": "ok",
+   "reason": "no block signal found",
+   "vendor": null,
+   "title": "News of the day",
+   "text_length": 3138,
+   "signals": [],
+   "action": "keep",
+   "confidence": "high",
+   "retry_after": null,
+   "content_kind": "html",
+   "canonical_url": null,
+   "meta_refresh": null,
+   "script_count": 1,
+   "expected": true
+  }
+ },
+ {
+  "name": "unicode lower",
+  "call": "page",
+  "html": "<html><head><title>Straße</title></head><body><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p></body></html>",
+  "file": null,
+  "expect": "grösse",
+  "opts": {},
+  "result": {
+   "verdict": "missing_content",
+   "reason": "expected content missing: \"grösse\"",
+   "vendor": null,
+   "title": "Straße",
+   "text_length": 1679,
+   "signals": [
+    {
+     "id": "expect-missing",
+     "category": "missing_content",
+     "detail": "\"grösse\"",
+     "vendor": null
+    }
+   ],
+   "action": "drop",
+   "confidence": "high",
+   "retry_after": null,
+   "content_kind": "html",
+   "canonical_url": null,
+   "meta_refresh": null,
+   "script_count": 0,
+   "expected": false
+  }
+ },
+ {
+  "name": "unicode lower found",
+  "call": "page",
+  "html": "<html><head><title>Straße</title></head><body><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p></body></html>",
+  "file": null,
+  "expect": "GRÖSSE",
+  "opts": {},
+  "result": {
+   "verdict": "missing_content",
+   "reason": "expected content missing: \"GRÖSSE\"",
+   "vendor": null,
+   "title": "Straße",
+   "text_length": 1679,
+   "signals": [
+    {
+     "id": "expect-missing",
+     "category": "missing_content",
+     "detail": "\"GRÖSSE\"",
+     "vendor": null
+    }
+   ],
+   "action": "drop",
+   "confidence": "high",
+   "retry_after": null,
+   "content_kind": "html",
+   "canonical_url": null,
+   "meta_refresh": null,
+   "script_count": 0,
+   "expected": false
+  }
+ },
+ {
+  "name": "dotted capital I",
+  "call": "page",
+  "html": "<html><head><title>Straße</title></head><body><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p></body></html>",
+  "file": null,
+  "expect": "i̇stanbul",
+  "opts": {},
+  "result": {
+   "verdict": "ok",
+   "reason": "no block signal found",
+   "vendor": null,
+   "title": "Straße",
+   "text_length": 1679,
+   "signals": [],
+   "action": "keep",
+   "confidence": "medium",
+   "retry_after": null,
+   "content_kind": "html",
+   "canonical_url": null,
+   "meta_refresh": null,
+   "script_count": 0,
+   "expected": true
+  }
+ },
+ {
+  "name": "final sigma",
+  "call": "page",
+  "html": "<html><head><title>Straße</title></head><body><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p></body></html>",
+  "file": null,
+  "expect": "σοφος",
+  "opts": {},
+  "result": {
+   "verdict": "ok",
+   "reason": "no block signal found",
+   "vendor": null,
+   "title": "Straße",
+   "text_length": 1679,
+   "signals": [],
+   "action": "keep",
+   "confidence": "medium",
+   "retry_after": null,
+   "content_kind": "html",
+   "canonical_url": null,
+   "meta_refresh": null,
+   "script_count": 0,
+   "expected": true
+  }
+ },
+ {
+  "name": "ascii text, page with dotted I",
+  "call": "page",
+  "html": "<html><head><title>Straße</title></head><body><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p></body></html>",
+  "file": null,
+  "expect": "istanbul",
+  "opts": {},
+  "result": {
+   "verdict": "missing_content",
+   "reason": "expected content missing: \"istanbul\"",
+   "vendor": null,
+   "title": "Straße",
+   "text_length": 1679,
+   "signals": [
+    {
+     "id": "expect-missing",
+     "category": "missing_content",
+     "detail": "\"istanbul\"",
+     "vendor": null
+    }
+   ],
+   "action": "drop",
+   "confidence": "high",
+   "retry_after": null,
+   "content_kind": "html",
+   "canonical_url": null,
+   "meta_refresh": null,
+   "script_count": 0,
+   "expected": false
+  }
+ },
+ {
+  "name": "ascii text, page with dotted I, other word",
+  "call": "page",
+  "html": "<html><head><title>Straße</title></head><body><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p></body></html>",
+  "file": null,
+  "expect": "PREIS",
+  "opts": {},
+  "result": {
+   "verdict": "ok",
+   "reason": "no block signal found",
+   "vendor": null,
+   "title": "Straße",
+   "text_length": 1679,
+   "signals": [],
+   "action": "keep",
+   "confidence": "medium",
+   "retry_after": null,
+   "content_kind": "html",
+   "canonical_url": null,
+   "meta_refresh": null,
+   "script_count": 0,
+   "expected": true
+  }
+ },
+ {
+  "name": "kelvin sign lowers to k",
+  "call": "page",
+  "html": "<html><head><title>Straße</title></head><body><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ Kelvin</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ Kelvin</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ Kelvin</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ Kelvin</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ Kelvin</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ Kelvin</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ Kelvin</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ Kelvin</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ Kelvin</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ Kelvin</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ Kelvin</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ Kelvin</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ Kelvin</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ Kelvin</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ Kelvin</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ Kelvin</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ Kelvin</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ Kelvin</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ Kelvin</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ Kelvin</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ Kelvin</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ Kelvin</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ Kelvin</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ Kelvin</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ Kelvin</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ Kelvin</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ Kelvin</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ Kelvin</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ Kelvin</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ Kelvin</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ Kelvin</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ Kelvin</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ Kelvin</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ Kelvin</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ Kelvin</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ Kelvin</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ Kelvin</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ Kelvin</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ Kelvin</p><p>Größe und Preis: ÉLAN İstanbul ΣΟΦΟΣ Kelvin</p></body></html>",
+  "file": null,
+  "expect": "kelvin",
+  "opts": {},
+  "result": {
+   "verdict": "ok",
+   "reason": "no block signal found",
+   "vendor": null,
+   "title": "Straße",
+   "text_length": 1759,
+   "signals": [],
+   "action": "keep",
+   "confidence": "medium",
+   "retry_after": null,
+   "content_kind": "html",
+   "canonical_url": null,
+   "meta_refresh": null,
+   "script_count": 0,
+   "expected": true
+  }
+ },
+ {
+  "name": "ascii text with spaces, non-ascii page",
+  "call": "page",
+  "html": "<html><head><title>Straße</title></head><body><p>Groesse und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Groesse und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Groesse und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Groesse und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Groesse und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Groesse und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Groesse und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Groesse und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Groesse und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Groesse und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Groesse und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Groesse und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Groesse und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Groesse und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Groesse und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Groesse und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Groesse und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Groesse und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Groesse und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Groesse und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Groesse und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Groesse und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Groesse und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Groesse und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Groesse und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Groesse und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Groesse und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Groesse und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Groesse und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Groesse und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Groesse und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Groesse und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Groesse und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Groesse und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Groesse und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Groesse und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Groesse und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Groesse und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Groesse und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p><p>Groesse und Preis: ÉLAN İstanbul ΣΟΦΟΣ café</p></body></html>",
+  "file": null,
+  "expect": "groesse   und",
+  "opts": {},
+  "result": {
+   "verdict": "ok",
+   "reason": "no block signal found",
+   "vendor": null,
+   "title": "Straße",
+   "text_length": 1759,
+   "signals": [],
+   "action": "keep",
+   "confidence": "medium",
+   "retry_after": null,
+   "content_kind": "html",
+   "canonical_url": null,
+   "meta_refresh": null,
+   "script_count": 0,
+   "expected": true
+  }
+ },
+ {
+  "name": "ascii text, nbsp between words",
+  "call": "page",
+  "html": "<html><head><title>News of the day</title></head><body><main><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><span class=\"price\">12,50 lei</span>\n<div>In\n  Stock</div><script type=\"application/ld+json\">{\"@type\":\"Product\",\"offers\":{\"price\":\"12.50\"}}</script></main></body></html>",
+  "file": null,
+  "expect": "12,50 lei",
+  "opts": {},
+  "result": {
+   "verdict": "ok",
+   "reason": "no block signal found",
+   "vendor": null,
+   "title": "News of the day",
+   "text_length": 3138,
+   "signals": [],
+   "action": "keep",
+   "confidence": "high",
+   "retry_after": null,
+   "content_kind": "html",
+   "canonical_url": null,
+   "meta_refresh": null,
+   "script_count": 1,
+   "expected": true
+  }
+ },
+ {
+  "name": "any: one found",
+  "call": "page",
+  "html": "<html><head><title>News of the day</title></head><body><main><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><span class=\"price\">12,50&nbsp;lei</span>\n<div>In\n  Stock</div><script type=\"application/ld+json\">{\"@type\":\"Product\",\"offers\":{\"price\":\"12.50\"}}</script></main></body></html>",
+  "file": null,
+  "expect": [
+   "price",
+   "in stock"
+  ],
+  "opts": {},
+  "result": {
+   "verdict": "ok",
+   "reason": "no block signal found",
+   "vendor": null,
+   "title": "News of the day",
+   "text_length": 3138,
+   "signals": [],
+   "action": "keep",
+   "confidence": "high",
+   "retry_after": null,
+   "content_kind": "html",
+   "canonical_url": null,
+   "meta_refresh": null,
+   "script_count": 1,
+   "expected": true
+  }
+ },
+ {
+  "name": "any: none found",
+  "call": "page",
+  "html": "<html><head><title>News of the day</title></head><body><main><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><span class=\"price\">12,50&nbsp;lei</span>\n<div>In\n  Stock</div><script type=\"application/ld+json\">{\"@type\":\"Product\",\"offers\":{\"price\":\"12.50\"}}</script></main></body></html>",
+  "file": null,
+  "expect": [
+   "price tag",
+   "sold out"
+  ],
+  "opts": {},
+  "result": {
+   "verdict": "missing_content",
+   "reason": "expected content missing: none of \"price tag\", \"sold out\"",
+   "vendor": null,
+   "title": "News of the day",
+   "text_length": 3138,
+   "signals": [
+    {
+     "id": "expect-missing",
+     "category": "missing_content",
+     "detail": "none of \"price tag\", \"sold out\"",
+     "vendor": null
+    }
+   ],
+   "action": "drop",
+   "confidence": "high",
+   "retry_after": null,
+   "content_kind": "html",
+   "canonical_url": null,
+   "meta_refresh": null,
+   "script_count": 1,
+   "expected": false
+  }
+ },
+ {
+  "name": "any: single-item list",
+  "call": "page",
+  "html": "<html><head><title>News of the day</title></head><body><main><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><span class=\"price\">12,50&nbsp;lei</span>\n<div>In\n  Stock</div><script type=\"application/ld+json\">{\"@type\":\"Product\",\"offers\":{\"price\":\"12.50\"}}</script></main></body></html>",
+  "file": null,
+  "expect": [
+   "sold out"
+  ],
+  "opts": {},
+  "result": {
+   "verdict": "missing_content",
+   "reason": "expected content missing: \"sold out\"",
+   "vendor": null,
+   "title": "News of the day",
+   "text_length": 3138,
+   "signals": [
+    {
+     "id": "expect-missing",
+     "category": "missing_content",
+     "detail": "\"sold out\"",
+     "vendor": null
+    }
+   ],
+   "action": "drop",
+   "confidence": "high",
+   "retry_after": null,
+   "content_kind": "html",
+   "canonical_url": null,
+   "meta_refresh": null,
+   "script_count": 1,
+   "expected": false
+  }
+ },
+ {
+  "name": "all: all found",
+  "call": "page",
+  "html": "<html><head><title>News of the day</title></head><body><main><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><span class=\"price\">12,50&nbsp;lei</span>\n<div>In\n  Stock</div><script type=\"application/ld+json\">{\"@type\":\"Product\",\"offers\":{\"price\":\"12.50\"}}</script></main></body></html>",
+  "file": null,
+  "expect": {
+   "all": [
+    "council",
+    "bus lines"
+   ]
+  },
+  "opts": {},
+  "result": {
+   "verdict": "ok",
+   "reason": "no block signal found",
+   "vendor": null,
+   "title": "News of the day",
+   "text_length": 3138,
+   "signals": [],
+   "action": "keep",
+   "confidence": "high",
+   "retry_after": null,
+   "content_kind": "html",
+   "canonical_url": null,
+   "meta_refresh": null,
+   "script_count": 1,
+   "expected": true
+  }
+ },
+ {
+  "name": "all: one missing",
+  "call": "page",
+  "html": "<html><head><title>News of the day</title></head><body><main><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><span class=\"price\">12,50&nbsp;lei</span>\n<div>In\n  Stock</div><script type=\"application/ld+json\">{\"@type\":\"Product\",\"offers\":{\"price\":\"12.50\"}}</script></main></body></html>",
+  "file": null,
+  "expect": {
+   "all": [
+    "council",
+    "tram",
+    "metro"
+   ]
+  },
+  "opts": {},
+  "result": {
+   "verdict": "missing_content",
+   "reason": "expected content missing: \"tram\", \"metro\"",
+   "vendor": null,
+   "title": "News of the day",
+   "text_length": 3138,
+   "signals": [
+    {
+     "id": "expect-missing",
+     "category": "missing_content",
+     "detail": "\"tram\", \"metro\"",
+     "vendor": null
+    }
+   ],
+   "action": "drop",
+   "confidence": "high",
+   "retry_after": null,
+   "content_kind": "html",
+   "canonical_url": null,
+   "meta_refresh": null,
+   "script_count": 1,
+   "expected": false
+  }
+ },
+ {
+  "name": "dict any",
+  "call": "page",
+  "html": "<html><head><title>News of the day</title></head><body><main><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><span class=\"price\">12,50&nbsp;lei</span>\n<div>In\n  Stock</div><script type=\"application/ld+json\">{\"@type\":\"Product\",\"offers\":{\"price\":\"12.50\"}}</script></main></body></html>",
+  "file": null,
+  "expect": {
+   "any": "tram"
+  },
+  "opts": {},
+  "result": {
+   "verdict": "missing_content",
+   "reason": "expected content missing: \"tram\"",
+   "vendor": null,
+   "title": "News of the day",
+   "text_length": 3138,
+   "signals": [
+    {
+     "id": "expect-missing",
+     "category": "missing_content",
+     "detail": "\"tram\"",
+     "vendor": null
+    }
+   ],
+   "action": "drop",
+   "confidence": "high",
+   "retry_after": null,
+   "content_kind": "html",
+   "canonical_url": null,
+   "meta_refresh": null,
+   "script_count": 1,
+   "expected": false
+  }
+ },
+ {
+  "name": "dict all+any both hold",
+  "call": "page",
+  "html": "<html><head><title>News of the day</title></head><body><main><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><span class=\"price\">12,50&nbsp;lei</span>\n<div>In\n  Stock</div><script type=\"application/ld+json\">{\"@type\":\"Product\",\"offers\":{\"price\":\"12.50\"}}</script></main></body></html>",
+  "file": null,
+  "expect": {
+   "all": "park",
+   "any": [
+    "tram",
+    "bus"
+   ]
+  },
+  "opts": {},
+  "result": {
+   "verdict": "ok",
+   "reason": "no block signal found",
+   "vendor": null,
+   "title": "News of the day",
+   "text_length": 3138,
+   "signals": [],
+   "action": "keep",
+   "confidence": "high",
+   "retry_after": null,
+   "content_kind": "html",
+   "canonical_url": null,
+   "meta_refresh": null,
+   "script_count": 1,
+   "expected": true
+  }
+ },
+ {
+  "name": "dict all+any any fails",
+  "call": "page",
+  "html": "<html><head><title>News of the day</title></head><body><main><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><span class=\"price\">12,50&nbsp;lei</span>\n<div>In\n  Stock</div><script type=\"application/ld+json\">{\"@type\":\"Product\",\"offers\":{\"price\":\"12.50\"}}</script></main></body></html>",
+  "file": null,
+  "expect": {
+   "all": "park",
+   "any": [
+    "tram",
+    "ferry"
+   ]
+  },
+  "opts": {},
+  "result": {
+   "verdict": "missing_content",
+   "reason": "expected content missing: none of \"tram\", \"ferry\"",
+   "vendor": null,
+   "title": "News of the day",
+   "text_length": 3138,
+   "signals": [
+    {
+     "id": "expect-missing",
+     "category": "missing_content",
+     "detail": "none of \"tram\", \"ferry\"",
+     "vendor": null
+    }
+   ],
+   "action": "drop",
+   "confidence": "high",
+   "retry_after": null,
+   "content_kind": "html",
+   "canonical_url": null,
+   "meta_refresh": null,
+   "script_count": 1,
+   "expected": false
+  }
+ },
+ {
+  "name": "dict pattern string ok",
+  "call": "page",
+  "html": "<html><head><title>News of the day</title></head><body><main><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><span class=\"price\">12,50&nbsp;lei</span>\n<div>In\n  Stock</div><script type=\"application/ld+json\">{\"@type\":\"Product\",\"offers\":{\"price\":\"12.50\"}}</script></main></body></html>",
+  "file": null,
+  "expect": {
+   "pattern": "\\d+,\\d\\d"
+  },
+  "opts": {},
+  "result": {
+   "verdict": "ok",
+   "reason": "no block signal found",
+   "vendor": null,
+   "title": "News of the day",
+   "text_length": 3138,
+   "signals": [],
+   "action": "keep",
+   "confidence": "high",
+   "retry_after": null,
+   "content_kind": "html",
+   "canonical_url": null,
+   "meta_refresh": null,
+   "script_count": 1,
+   "expected": true
+  }
+ },
+ {
+  "name": "dict pattern string fails",
+  "call": "page",
+  "html": "<html><head><title>News of the day</title></head><body><main><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><span class=\"price\">12,50&nbsp;lei</span>\n<div>In\n  Stock</div><script type=\"application/ld+json\">{\"@type\":\"Product\",\"offers\":{\"price\":\"12.50\"}}</script></main></body></html>",
+  "file": null,
+  "expect": {
+   "pattern": "\\$\\d+"
+  },
+  "opts": {},
+  "result": {
+   "verdict": "missing_content",
+   "reason": "expected content missing: no match for /\\$\\d+/",
+   "vendor": null,
+   "title": "News of the day",
+   "text_length": 3138,
+   "signals": [
+    {
+     "id": "expect-missing",
+     "category": "missing_content",
+     "detail": "no match for /\\$\\d+/",
+     "vendor": null
+    }
+   ],
+   "action": "drop",
+   "confidence": "high",
+   "retry_after": null,
+   "content_kind": "html",
+   "canonical_url": null,
+   "meta_refresh": null,
+   "script_count": 1,
+   "expected": false
+  }
+ },
+ {
+  "name": "dict pattern + text",
+  "call": "page",
+  "html": "<html><head><title>News of the day</title></head><body><main><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><span class=\"price\">12,50&nbsp;lei</span>\n<div>In\n  Stock</div><script type=\"application/ld+json\">{\"@type\":\"Product\",\"offers\":{\"price\":\"12.50\"}}</script></main></body></html>",
+  "file": null,
+  "expect": {
+   "pattern": "council\\s+met",
+   "all": "park"
+  },
+  "opts": {},
+  "result": {
+   "verdict": "ok",
+   "reason": "no block signal found",
+   "vendor": null,
+   "title": "News of the day",
+   "text_length": 3138,
+   "signals": [],
+   "action": "keep",
+   "confidence": "high",
+   "retry_after": null,
+   "content_kind": "html",
+   "canonical_url": null,
+   "meta_refresh": null,
+   "script_count": 1,
+   "expected": true
+  }
+ },
+ {
+  "name": "dict keys on html",
+  "call": "page",
+  "html": "<html><head><title>News of the day</title></head><body><main><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><span class=\"price\">12,50&nbsp;lei</span>\n<div>In\n  Stock</div><script type=\"application/ld+json\">{\"@type\":\"Product\",\"offers\":{\"price\":\"12.50\"}}</script></main></body></html>",
+  "file": null,
+  "expect": {
+   "keys": "offers.price"
+  },
+  "opts": {},
+  "result": {
+   "verdict": "missing_content",
+   "reason": "expected content missing: key \"offers.price\" (the body is not JSON)",
+   "vendor": null,
+   "title": "News of the day",
+   "text_length": 3138,
+   "signals": [
+    {
+     "id": "expect-missing",
+     "category": "missing_content",
+     "detail": "key \"offers.price\" (the body is not JSON)",
+     "vendor": null
+    }
+   ],
+   "action": "drop",
+   "confidence": "high",
+   "retry_after": null,
+   "content_kind": "html",
+   "canonical_url": null,
+   "meta_refresh": null,
+   "script_count": 1,
+   "expected": false
+  }
+ },
+ {
+  "name": "every part fails",
+  "call": "page",
+  "html": "<html><head><title>News of the day</title></head><body><main><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><span class=\"price\">12,50&nbsp;lei</span>\n<div>In\n  Stock</div><script type=\"application/ld+json\">{\"@type\":\"Product\",\"offers\":{\"price\":\"12.50\"}}</script></main></body></html>",
+  "file": null,
+  "expect": {
+   "all": [
+    "zzz"
+   ],
+   "any": [
+    "yyy",
+    "xxx"
+   ],
+   "pattern": "qqq+",
+   "keys": [
+    "a.b"
+   ]
+  },
+  "opts": {},
+  "result": {
+   "verdict": "missing_content",
+   "reason": "expected content missing: none of \"yyy\", \"xxx\"; \"zzz\"; no match for /qqq+/; key \"a.b\" (the body is not JSON)",
+   "vendor": null,
+   "title": "News of the day",
+   "text_length": 3138,
+   "signals": [
+    {
+     "id": "expect-missing",
+     "category": "missing_content",
+     "detail": "none of \"yyy\", \"xxx\"; \"zzz\"; no match for /qqq+/; key \"a.b\" (the body is not JSON)",
+     "vendor": null
+    }
+   ],
+   "action": "drop",
+   "confidence": "high",
+   "retry_after": null,
+   "content_kind": "html",
+   "canonical_url": null,
+   "meta_refresh": null,
+   "script_count": 1,
+   "expected": false
+  }
+ },
+ {
+  "name": "long reason capped",
+  "call": "page",
+  "html": "<html><head><title>News of the day</title></head><body><main><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><span class=\"price\">12,50&nbsp;lei</span>\n<div>In\n  Stock</div><script type=\"application/ld+json\">{\"@type\":\"Product\",\"offers\":{\"price\":\"12.50\"}}</script></main></body></html>",
+  "file": null,
+  "expect": {
+   "all": [
+    "missing-text-number-00-that-is-long",
+    "missing-text-number-01-that-is-long",
+    "missing-text-number-02-that-is-long",
+    "missing-text-number-03-that-is-long",
+    "missing-text-number-04-that-is-long",
+    "missing-text-number-05-that-is-long",
+    "missing-text-number-06-that-is-long",
+    "missing-text-number-07-that-is-long",
+    "missing-text-number-08-that-is-long",
+    "missing-text-number-09-that-is-long",
+    "missing-text-number-10-that-is-long",
+    "missing-text-number-11-that-is-long"
+   ]
+  },
+  "opts": {},
+  "result": {
+   "verdict": "missing_content",
+   "reason": "expected content missing: \"missing-text-number-00-that-is-long\", \"missing-text-number-01-that-is-long\", \"missing-text-number-02-that-is-long\", \"missing-text-number-03-that-is-long\", \"missing-text-number-04-that-is-long\", \"m...",
+   "vendor": null,
+   "title": "News of the day",
+   "text_length": 3138,
+   "signals": [
+    {
+     "id": "expect-missing",
+     "category": "missing_content",
+     "detail": "\"missing-text-number-00-that-is-long\", \"missing-text-number-01-that-is-long\", \"missing-text-number-02-that-is-long\", \"missing-text-number-03-that-is-long\", \"missing-text-number-04-that-is-long\", \"m...",
+     "vendor": null
+    }
+   ],
+   "action": "drop",
+   "confidence": "high",
+   "retry_after": null,
+   "content_kind": "html",
+   "canonical_url": null,
+   "meta_refresh": null,
+   "script_count": 1,
+   "expected": false
+  }
+ },
+ {
+  "name": "compiled pattern found",
+  "call": "page",
+  "html": "<html><head><title>News of the day</title></head><body><main><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><span class=\"price\">12,50&nbsp;lei</span>\n<div>In\n  Stock</div><script type=\"application/ld+json\">{\"@type\":\"Product\",\"offers\":{\"price\":\"12.50\"}}</script></main></body></html>",
+  "file": null,
+  "expect": {
+   "$re": "Tues?day"
+  },
+  "opts": {},
+  "result": {
+   "verdict": "ok",
+   "reason": "no block signal found",
+   "vendor": null,
+   "title": "News of the day",
+   "text_length": 3138,
+   "signals": [],
+   "action": "keep",
+   "confidence": "high",
+   "retry_after": null,
+   "content_kind": "html",
+   "canonical_url": null,
+   "meta_refresh": null,
+   "script_count": 1,
+   "expected": true
+  }
+ },
+ {
+  "name": "compiled pattern missing",
+  "call": "page",
+  "html": "<html><head><title>News of the day</title></head><body><main><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><span class=\"price\">12,50&nbsp;lei</span>\n<div>In\n  Stock</div><script type=\"application/ld+json\">{\"@type\":\"Product\",\"offers\":{\"price\":\"12.50\"}}</script></main></body></html>",
+  "file": null,
+  "expect": {
+   "$re": "Sunday"
+  },
+  "opts": {},
+  "result": {
+   "verdict": "missing_content",
+   "reason": "expected content missing: no match for /Sunday/",
+   "vendor": null,
+   "title": "News of the day",
+   "text_length": 3138,
+   "signals": [
+    {
+     "id": "expect-missing",
+     "category": "missing_content",
+     "detail": "no match for /Sunday/",
+     "vendor": null
+    }
+   ],
+   "action": "drop",
+   "confidence": "high",
+   "retry_after": null,
+   "content_kind": "html",
+   "canonical_url": null,
+   "meta_refresh": null,
+   "script_count": 1,
+   "expected": false
+  }
+ },
+ {
+  "name": "page keys json ok",
+  "call": "page",
+  "html": "{\"data\": {\"items\": [{\"id\": 1, \"name\": \"a\"}, {\"id\": null}], \"total\": 2}, \"meta\": null}",
+  "file": null,
+  "expect": {
+   "keys": [
+    "data.items.0.id",
+    "data.total"
+   ]
+  },
+  "opts": {},
+  "result": {
+   "verdict": "ok",
+   "reason": "no block signal found",
+   "vendor": null,
+   "title": "",
+   "text_length": 85,
+   "signals": [],
+   "action": "keep",
+   "confidence": "medium",
+   "retry_after": null,
+   "content_kind": "data",
+   "canonical_url": null,
+   "meta_refresh": null,
+   "script_count": 0,
+   "expected": true
+  }
+ },
+ {
+  "name": "page keys null value",
+  "call": "page",
+  "html": "{\"data\": {\"items\": [{\"id\": 1, \"name\": \"a\"}, {\"id\": null}], \"total\": 2}, \"meta\": null}",
+  "file": null,
+  "expect": {
+   "keys": "data.items.1.id"
+  },
+  "opts": {},
+  "result": {
+   "verdict": "missing_content",
+   "reason": "expected content missing: key \"data.items.1.id\"",
+   "vendor": null,
+   "title": "",
+   "text_length": 85,
+   "signals": [
+    {
+     "id": "expect-missing",
+     "category": "missing_content",
+     "detail": "key \"data.items.1.id\"",
+     "vendor": null
+    }
+   ],
+   "action": "drop",
+   "confidence": "high",
+   "retry_after": null,
+   "content_kind": "data",
+   "canonical_url": null,
+   "meta_refresh": null,
+   "script_count": 0,
+   "expected": false
+  }
+ },
+ {
+  "name": "page keys index out of range",
+  "call": "page",
+  "html": "{\"data\": {\"items\": [{\"id\": 1, \"name\": \"a\"}, {\"id\": null}], \"total\": 2}, \"meta\": null}",
+  "file": null,
+  "expect": {
+   "keys": "data.items.5"
+  },
+  "opts": {},
+  "result": {
+   "verdict": "missing_content",
+   "reason": "expected content missing: key \"data.items.5\"",
+   "vendor": null,
+   "title": "",
+   "text_length": 85,
+   "signals": [
+    {
+     "id": "expect-missing",
+     "category": "missing_content",
+     "detail": "key \"data.items.5\"",
+     "vendor": null
+    }
+   ],
+   "action": "drop",
+   "confidence": "high",
+   "retry_after": null,
+   "content_kind": "data",
+   "canonical_url": null,
+   "meta_refresh": null,
+   "script_count": 0,
+   "expected": false
+  }
+ },
+ {
+  "name": "page keys index on dict",
+  "call": "page",
+  "html": "{\"data\": {\"items\": [{\"id\": 1, \"name\": \"a\"}, {\"id\": null}], \"total\": 2}, \"meta\": null}",
+  "file": null,
+  "expect": {
+   "keys": "data.0"
+  },
+  "opts": {},
+  "result": {
+   "verdict": "missing_content",
+   "reason": "expected content missing: key \"data.0\"",
+   "vendor": null,
+   "title": "",
+   "text_length": 85,
+   "signals": [
+    {
+     "id": "expect-missing",
+     "category": "missing_content",
+     "detail": "key \"data.0\"",
+     "vendor": null
+    }
+   ],
+   "action": "drop",
+   "confidence": "high",
+   "retry_after": null,
+   "content_kind": "data",
+   "canonical_url": null,
+   "meta_refresh": null,
+   "script_count": 0,
+   "expected": false
+  }
+ },
+ {
+  "name": "page keys null top",
+  "call": "page",
+  "html": "{\"data\": {\"items\": [{\"id\": 1, \"name\": \"a\"}, {\"id\": null}], \"total\": 2}, \"meta\": null}",
+  "file": null,
+  "expect": {
+   "keys": "meta"
+  },
+  "opts": {},
+  "result": {
+   "verdict": "missing_content",
+   "reason": "expected content missing: key \"meta\"",
+   "vendor": null,
+   "title": "",
+   "text_length": 85,
+   "signals": [
+    {
+     "id": "expect-missing",
+     "category": "missing_content",
+     "detail": "key \"meta\"",
+     "vendor": null
+    }
+   ],
+   "action": "drop",
+   "confidence": "high",
+   "retry_after": null,
+   "content_kind": "data",
+   "canonical_url": null,
+   "meta_refresh": null,
+   "script_count": 0,
+   "expected": false
+  }
+ },
+ {
+  "name": "page keys not json",
+  "call": "page",
+  "html": "<html><body>x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x </body></html>",
+  "file": null,
+  "expect": {
+   "keys": "a"
+  },
+  "opts": {},
+  "result": {
+   "verdict": "missing_content",
+   "reason": "expected content missing: key \"a\" (the body is not JSON)",
+   "vendor": null,
+   "title": "",
+   "text_length": 599,
+   "signals": [
+    {
+     "id": "expect-missing",
+     "category": "missing_content",
+     "detail": "key \"a\" (the body is not JSON)",
+     "vendor": null
+    }
+   ],
+   "action": "drop",
+   "confidence": "high",
+   "retry_after": null,
+   "content_kind": "html",
+   "canonical_url": null,
+   "meta_refresh": null,
+   "script_count": 0,
+   "expected": false
+  }
+ },
+ {
+  "name": "captcha stays, expect missing",
+  "call": "page",
+  "html": null,
+  "file": "tests/pages/block_cloudflare_moment.html",
+  "expect": "Add to cart",
+  "opts": {},
+  "result": {
+   "verdict": "challenge",
+   "reason": "cf-just-a-moment (title: \"Just a moment...\")",
+   "vendor": "Cloudflare",
+   "title": "Just a moment...",
+   "text_length": 0,
+   "signals": [
+    {
+     "id": "cf-just-a-moment",
+     "category": "challenge",
+     "detail": "title: \"Just a moment...\"",
+     "vendor": "Cloudflare"
+    },
+    {
+     "id": "cf-challenge-platform",
+     "category": "challenge",
+     "detail": "html: \"/cdn-cgi/challenge-platform/h/g/orchestrate\"",
+     "vendor": "Cloudflare"
+    },
+    {
+     "id": "cf-chl-opt",
+     "category": "challenge",
+     "detail": "html: \"_cf_chl\"",
+     "vendor": "Cloudflare"
+    },
+    {
+     "id": "too-little-text",
+     "category": "empty_shell",
+     "detail": "0 chars of text, 1 scripts: an app that never rendered",
+     "vendor": null
+    },
+    {
+     "id": "expect-missing",
+     "category": "missing_content",
+     "detail": "\"Add to cart\"",
+     "vendor": null
+    }
+   ],
+   "action": "stop",
+   "confidence": "high",
+   "retry_after": null,
+   "content_kind": "html",
+   "canonical_url": null,
+   "meta_refresh": null,
+   "script_count": 1,
+   "expected": false
+  }
+ },
+ {
+  "name": "captcha stays, expect found",
+  "call": "page",
+  "html": null,
+  "file": "tests/pages/block_cloudflare_moment.html",
+  "expect": "moment",
+  "opts": {},
+  "result": {
+   "verdict": "challenge",
+   "reason": "cf-just-a-moment (title: \"Just a moment...\")",
+   "vendor": "Cloudflare",
+   "title": "Just a moment...",
+   "text_length": 0,
+   "signals": [
+    {
+     "id": "cf-just-a-moment",
+     "category": "challenge",
+     "detail": "title: \"Just a moment...\"",
+     "vendor": "Cloudflare"
+    },
+    {
+     "id": "cf-challenge-platform",
+     "category": "challenge",
+     "detail": "html: \"/cdn-cgi/challenge-platform/h/g/orchestrate\"",
+     "vendor": "Cloudflare"
+    },
+    {
+     "id": "cf-chl-opt",
+     "category": "challenge",
+     "detail": "html: \"_cf_chl\"",
+     "vendor": "Cloudflare"
+    },
+    {
+     "id": "too-little-text",
+     "category": "empty_shell",
+     "detail": "0 chars of text, 1 scripts: an app that never rendered",
+     "vendor": null
+    }
+   ],
+   "action": "stop",
+   "confidence": "high",
+   "retry_after": null,
+   "content_kind": "html",
+   "canonical_url": null,
+   "meta_refresh": null,
+   "script_count": 1,
+   "expected": true
+  }
+ },
+ {
+  "name": "http_error stays",
+  "call": "page",
+  "html": "<html><head><title>News of the day</title></head><body><main><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><span class=\"price\">12,50&nbsp;lei</span>\n<div>In\n  Stock</div><script type=\"application/ld+json\">{\"@type\":\"Product\",\"offers\":{\"price\":\"12.50\"}}</script></main></body></html>",
+  "file": null,
+  "expect": "Add to cart",
+  "opts": {
+   "status": 404
+  },
+  "result": {
+   "verdict": "http_error",
+   "reason": "HTTP status 404",
+   "vendor": null,
+   "title": "News of the day",
+   "text_length": 3138,
+   "signals": [
+    {
+     "id": "expect-missing",
+     "category": "missing_content",
+     "detail": "\"Add to cart\"",
+     "vendor": null
+    }
+   ],
+   "action": "drop",
+   "confidence": "high",
+   "retry_after": null,
+   "content_kind": "html",
+   "canonical_url": null,
+   "meta_refresh": null,
+   "script_count": 1,
+   "expected": false
+  }
+ },
+ {
+  "name": "empty shell stays",
+  "call": "page",
+  "html": null,
+  "file": "tests/pages/shell_empty.html",
+  "expect": "price",
+  "opts": {},
+  "result": {
+   "verdict": "empty_shell",
+   "reason": "too-little-text (the response is empty)",
+   "vendor": null,
+   "title": "",
+   "text_length": 0,
+   "signals": [
+    {
+     "id": "too-little-text",
+     "category": "empty_shell",
+     "detail": "the response is empty",
+     "vendor": null
+    },
+    {
+     "id": "expect-missing",
+     "category": "missing_content",
+     "detail": "\"price\"",
+     "vendor": null
+    }
+   ],
+   "action": "drop",
+   "confidence": "high",
+   "retry_after": null,
+   "content_kind": "empty",
+   "canonical_url": null,
+   "meta_refresh": null,
+   "script_count": 0,
+   "expected": false
+  }
+ },
+ {
+  "name": "empty response stays",
+  "call": "page",
+  "html": "",
+  "file": null,
+  "expect": "price",
+  "opts": {},
+  "result": {
+   "verdict": "empty_shell",
+   "reason": "too-little-text (the response is empty)",
+   "vendor": null,
+   "title": "",
+   "text_length": 0,
+   "signals": [
+    {
+     "id": "too-little-text",
+     "category": "empty_shell",
+     "detail": "the response is empty",
+     "vendor": null
+    },
+    {
+     "id": "expect-missing",
+     "category": "missing_content",
+     "detail": "\"price\"",
+     "vendor": null
+    }
+   ],
+   "action": "drop",
+   "confidence": "high",
+   "retry_after": null,
+   "content_kind": "empty",
+   "canonical_url": null,
+   "meta_refresh": null,
+   "script_count": 0,
+   "expected": false
+  }
+ },
+ {
+  "name": "soft 404 stays",
+  "call": "page",
+  "html": null,
+  "file": "tests/pages/soft404_german.html",
+  "expect": "price",
+  "opts": {},
+  "result": {
+   "verdict": "soft_404",
+   "reason": "not-found-title (title: \"nicht gefunden\")",
+   "vendor": null,
+   "title": "Seite wurde nicht gefunden",
+   "text_length": 0,
+   "signals": [
+    {
+     "id": "not-found-title",
+     "category": "soft_404",
+     "detail": "title: \"nicht gefunden\"",
+     "vendor": null
+    },
+    {
+     "id": "too-little-text",
+     "category": "empty_shell",
+     "detail": "0 chars of text, 1 scripts: an app that never rendered",
+     "vendor": null
+    },
+    {
+     "id": "expect-missing",
+     "category": "missing_content",
+     "detail": "\"price\"",
+     "vendor": null
+    }
+   ],
+   "action": "drop",
+   "confidence": "high",
+   "retry_after": null,
+   "content_kind": "html",
+   "canonical_url": null,
+   "meta_refresh": null,
+   "script_count": 1,
+   "expected": false
+  }
+ },
+ {
+  "name": "product page holds price",
+  "call": "page",
+  "html": null,
+  "file": "tests/pages/ok_product.html",
+  "expect": [
+   "price",
+   "preis",
+   "prix"
+  ],
+  "opts": {},
+  "result": {
+   "verdict": "ok",
+   "reason": "no block signal found",
+   "vendor": null,
+   "title": "Drip Coffee Maker CM-100 | Example Shop",
+   "text_length": 5242,
+   "signals": [],
+   "action": "keep",
+   "confidence": "high",
+   "retry_after": null,
+   "content_kind": "html",
+   "canonical_url": null,
+   "meta_refresh": null,
+   "script_count": 4,
+   "expected": true
+  }
+ },
+ {
+  "name": "binary not_html stays",
+  "call": "page",
+  "html": "\u0000\u0001\u0002\u0003\u0000\u0001\u0002\u0003\u0000\u0001\u0002\u0003\u0000\u0001\u0002\u0003\u0000\u0001\u0002\u0003\u0000\u0001\u0002\u0003\u0000\u0001\u0002\u0003\u0000\u0001\u0002\u0003\u0000\u0001\u0002\u0003\u0000\u0001\u0002\u0003\u0000\u0001\u0002\u0003\u0000\u0001\u0002\u0003\u0000\u0001\u0002\u0003\u0000\u0001\u0002\u0003\u0000\u0001\u0002\u0003\u0000\u0001\u0002\u0003\u0000\u0001\u0002\u0003\u0000\u0001\u0002\u0003\u0000\u0001\u0002\u0003\u0000\u0001\u0002\u0003\u0000\u0001\u0002\u0003\u0000\u0001\u0002\u0003\u0000\u0001\u0002\u0003\u0000\u0001\u0002\u0003\u0000\u0001\u0002\u0003\u0000\u0001\u0002\u0003\u0000\u0001\u0002\u0003\u0000\u0001\u0002\u0003\u0000\u0001\u0002\u0003\u0000\u0001\u0002\u0003\u0000\u0001\u0002\u0003\u0000\u0001\u0002\u0003\u0000\u0001\u0002\u0003\u0000\u0001\u0002\u0003\u0000\u0001\u0002\u0003\u0000\u0001\u0002\u0003\u0000\u0001\u0002\u0003\u0000\u0001\u0002\u0003\u0000\u0001\u0002\u0003\u0000\u0001\u0002\u0003\u0000\u0001\u0002\u0003\u0000\u0001\u0002\u0003\u0000\u0001\u0002\u0003\u0000\u0001\u0002\u0003\u0000\u0001\u0002\u0003\u0000\u0001\u0002\u0003\u0000\u0001\u0002\u0003\u0000\u0001\u0002\u0003\u0000\u0001\u0002\u0003\u0000\u0001\u0002\u0003\u0000\u0001\u0002\u0003\u0000\u0001\u0002\u0003\u0000\u0001\u0002\u0003\u0000\u0001\u0002\u0003\u0000\u0001\u0002\u0003\u0000\u0001\u0002\u0003\u0000\u0001\u0002\u0003\u0000\u0001\u0002\u0003\u0000\u0001\u0002\u0003\u0000\u0001\u0002\u0003\u0000\u0001\u0002\u0003\u0000\u0001\u0002\u0003\u0000\u0001\u0002\u0003\u0000\u0001\u0002\u0003\u0000\u0001\u0002\u0003\u0000\u0001\u0002\u0003\u0000\u0001\u0002\u0003\u0000\u0001\u0002\u0003\u0000\u0001\u0002\u0003\u0000\u0001\u0002\u0003\u0000\u0001\u0002\u0003\u0000\u0001\u0002\u0003\u0000\u0001\u0002\u0003\u0000\u0001\u0002\u0003\u0000\u0001\u0002\u0003\u0000\u0001\u0002\u0003\u0000\u0001\u0002\u0003\u0000\u0001\u0002\u0003\u0000\u0001\u0002\u0003\u0000\u0001\u0002\u0003\u0000\u0001\u0002\u0003\u0000\u0001\u0002\u0003\u0000\u0001\u0002\u0003\u0000\u0001\u0002\u0003\u0000\u0001\u0002\u0003\u0000\u0001\u0002\u0003\u0000\u0001\u0002\u0003\u0000\u0001\u0002\u0003\u0000\u0001\u0002\u0003\u0000\u0001\u0002\u0003\u0000\u0001\u0002\u0003\u0000\u0001\u0002\u0003\u0000\u0001\u0002\u0003\u0000\u0001\u0002\u0003\u0000\u0001\u0002\u0003\u0000\u0001\u0002\u0003\u0000\u0001\u0002\u0003\u0000\u0001\u0002\u0003\u0000\u0001\u0002\u0003\u0000\u0001\u0002\u0003",
+  "file": null,
+  "expect": "price",
+  "opts": {},
+  "result": {
+   "verdict": "not_html",
+   "reason": "binary or compressed data, not an HTML page",
+   "vendor": null,
+   "title": "",
+   "text_length": 0,
+   "signals": [
+    {
+     "id": "expect-missing",
+     "category": "missing_content",
+     "detail": "\"price\"",
+     "vendor": null
+    }
+   ],
+   "action": "drop",
+   "confidence": "high",
+   "retry_after": null,
+   "content_kind": "binary",
+   "canonical_url": null,
+   "meta_refresh": null,
+   "script_count": 0,
+   "expected": false
+  }
+ },
+ {
+  "name": "document ok becomes missing",
+  "call": "page",
+  "html": "%PDF-1.4\nstream data stream data stream data stream data stream data stream data stream data stream data stream data stream data stream data stream data stream data stream data stream data stream data stream data stream data stream data stream data stream data stream data stream data stream data stream data stream data stream data stream data stream data stream data stream data stream data stream data stream data stream data stream data stream data stream data stream data stream data stream data stream data stream data stream data stream data stream data stream data stream data stream data stream data ",
+  "file": null,
+  "expect": "price",
+  "opts": {},
+  "result": {
+   "verdict": "missing_content",
+   "reason": "expected content missing: \"price\"",
+   "vendor": null,
+   "title": "",
+   "text_length": 0,
+   "signals": [
+    {
+     "id": "expect-missing",
+     "category": "missing_content",
+     "detail": "\"price\"",
+     "vendor": null
+    }
+   ],
+   "action": "drop",
+   "confidence": "high",
+   "retry_after": null,
+   "content_kind": "document",
+   "canonical_url": null,
+   "meta_refresh": null,
+   "script_count": 0,
+   "expected": false
+  }
+ },
+ {
+  "name": "document ok holds",
+  "call": "page",
+  "html": "%PDF-1.4\nstream data stream data stream data stream data stream data stream data stream data stream data stream data stream data stream data stream data stream data stream data stream data stream data stream data stream data stream data stream data stream data stream data stream data stream data stream data stream data stream data stream data stream data stream data stream data stream data stream data stream data stream data stream data stream data stream data stream data stream data stream data stream data stream data stream data stream data stream data stream data stream data stream data stream data ",
+  "file": null,
+  "expect": "stream",
+  "opts": {},
+  "result": {
+   "verdict": "ok",
+   "reason": "a whole document (PDF or office file), not an HTML page",
+   "vendor": null,
+   "title": "",
+   "text_length": 0,
+   "signals": [],
+   "action": "keep",
+   "confidence": "high",
+   "retry_after": null,
+   "content_kind": "document",
+   "canonical_url": null,
+   "meta_refresh": null,
+   "script_count": 0,
+   "expected": true
+  }
+ },
+ {
+  "name": "bytes body decoded",
+  "call": "page",
+  "html": "<html><head><title>Straße</title></head><body><p>Größe und Preis: ÉLAN ?stanbul ????? café</p><p>Größe und Preis: ÉLAN ?stanbul ????? café</p><p>Größe und Preis: ÉLAN ?stanbul ????? café</p><p>Größe und Preis: ÉLAN ?stanbul ????? café</p><p>Größe und Preis: ÉLAN ?stanbul ????? café</p><p>Größe und Preis: ÉLAN ?stanbul ????? café</p><p>Größe und Preis: ÉLAN ?stanbul ????? café</p><p>Größe und Preis: ÉLAN ?stanbul ????? café</p><p>Größe und Preis: ÉLAN ?stanbul ????? café</p><p>Größe und Preis: ÉLAN ?stanbul ????? café</p><p>Größe und Preis: ÉLAN ?stanbul ????? café</p><p>Größe und Preis: ÉLAN ?stanbul ????? café</p><p>Größe und Preis: ÉLAN ?stanbul ????? café</p><p>Größe und Preis: ÉLAN ?stanbul ????? café</p><p>Größe und Preis: ÉLAN ?stanbul ????? café</p><p>Größe und Preis: ÉLAN ?stanbul ????? café</p><p>Größe und Preis: ÉLAN ?stanbul ????? café</p><p>Größe und Preis: ÉLAN ?stanbul ????? café</p><p>Größe und Preis: ÉLAN ?stanbul ????? café</p><p>Größe und Preis: ÉLAN ?stanbul ????? café</p><p>Größe und Preis: ÉLAN ?stanbul ????? café</p><p>Größe und Preis: ÉLAN ?stanbul ????? café</p><p>Größe und Preis: ÉLAN ?stanbul ????? café</p><p>Größe und Preis: ÉLAN ?stanbul ????? café</p><p>Größe und Preis: ÉLAN ?stanbul ????? café</p><p>Größe und Preis: ÉLAN ?stanbul ????? café</p><p>Größe und Preis: ÉLAN ?stanbul ????? café</p><p>Größe und Preis: ÉLAN ?stanbul ????? café</p><p>Größe und Preis: ÉLAN ?stanbul ????? café</p><p>Größe und Preis: ÉLAN ?stanbul ????? café</p><p>Größe und Preis: ÉLAN ?stanbul ????? café</p><p>Größe und Preis: ÉLAN ?stanbul ????? café</p><p>Größe und Preis: ÉLAN ?stanbul ????? café</p><p>Größe und Preis: ÉLAN ?stanbul ????? café</p><p>Größe und Preis: ÉLAN ?stanbul ????? café</p><p>Größe und Preis: ÉLAN ?stanbul ????? café</p><p>Größe und Preis: ÉLAN ?stanbul ????? café</p><p>Größe und Preis: ÉLAN ?stanbul ????? café</p><p>Größe und Preis: ÉLAN ?stanbul ????? café</p><p>Größe und Preis: ÉLAN ?stanbul ????? café</p></body></html>",
+  "file": null,
+  "expect": "größe",
+  "opts": {},
+  "latin1": true,
+  "result": {
+   "verdict": "ok",
+   "reason": "no block signal found",
+   "vendor": null,
+   "title": "Straße",
+   "text_length": 1679,
+   "signals": [],
+   "action": "keep",
+   "confidence": "medium",
+   "retry_after": null,
+   "content_kind": "html",
+   "canonical_url": null,
+   "meta_refresh": null,
+   "script_count": 0,
+   "expected": true
+  }
+ },
+ {
+  "name": "signal ids kept with disable",
+  "call": "page",
+  "html": null,
+  "file": "tests/pages/block_cloudflare_moment.html",
+  "expect": "Add to cart",
+  "opts": {
+   "disable_ids": [
+    "cf-challenge-title"
+   ]
+  },
+  "result": {
+   "verdict": "challenge",
+   "reason": "cf-just-a-moment (title: \"Just a moment...\")",
+   "vendor": "Cloudflare",
+   "title": "Just a moment...",
+   "text_length": 0,
+   "signals": [
+    {
+     "id": "cf-just-a-moment",
+     "category": "challenge",
+     "detail": "title: \"Just a moment...\"",
+     "vendor": "Cloudflare"
+    },
+    {
+     "id": "cf-challenge-platform",
+     "category": "challenge",
+     "detail": "html: \"/cdn-cgi/challenge-platform/h/g/orchestrate\"",
+     "vendor": "Cloudflare"
+    },
+    {
+     "id": "cf-chl-opt",
+     "category": "challenge",
+     "detail": "html: \"_cf_chl\"",
+     "vendor": "Cloudflare"
+    },
+    {
+     "id": "too-little-text",
+     "category": "empty_shell",
+     "detail": "0 chars of text, 1 scripts: an app that never rendered",
+     "vendor": null
+    },
+    {
+     "id": "expect-missing",
+     "category": "missing_content",
+     "detail": "\"Add to cart\"",
+     "vendor": null
+    }
+   ],
+   "action": "stop",
+   "confidence": "high",
+   "retry_after": null,
+   "content_kind": "html",
+   "canonical_url": null,
+   "meta_refresh": null,
+   "script_count": 1,
+   "expected": false
+  }
+ },
+ {
+  "name": "api keys found",
+  "call": "api",
+  "html": "{\"data\": {\"items\": [{\"id\": 1, \"name\": \"a\"}, {\"id\": null}], \"total\": 2}, \"meta\": null}",
+  "json": null,
+  "expect": {
+   "keys": [
+    "data.items",
+    "data.items.0.name"
+   ]
+  },
+  "opts": {},
+  "result": {
+   "verdict": "ok",
+   "reason": "JSON with no error sign",
+   "vendor": null,
+   "title": "",
+   "text_length": 85,
+   "signals": [],
+   "action": "keep",
+   "confidence": "medium",
+   "retry_after": null,
+   "content_kind": "data",
+   "canonical_url": null,
+   "meta_refresh": null,
+   "script_count": 0,
+   "expected": true
+  }
+ },
+ {
+  "name": "api keys missing",
+  "call": "api",
+  "html": "{\"data\": {\"items\": [{\"id\": 1, \"name\": \"a\"}, {\"id\": null}], \"total\": 2}, \"meta\": null}",
+  "json": null,
+  "expect": {
+   "keys": [
+    "data.items",
+    "data.next",
+    "links.self"
+   ]
+  },
+  "opts": {},
+  "result": {
+   "verdict": "missing_content",
+   "reason": "expected content missing: keys \"data.next\", \"links.self\"",
+   "vendor": null,
+   "title": "",
+   "text_length": 85,
+   "signals": [
+    {
+     "id": "expect-missing",
+     "category": "missing_content",
+     "detail": "keys \"data.next\", \"links.self\"",
+     "vendor": null
+    }
+   ],
+   "action": "drop",
+   "confidence": "high",
+   "retry_after": null,
+   "content_kind": "data",
+   "canonical_url": null,
+   "meta_refresh": null,
+   "script_count": 0,
+   "expected": false
+  }
+ },
+ {
+  "name": "api text",
+  "call": "api",
+  "html": "{\"data\": {\"items\": [{\"id\": 1, \"name\": \"a\"}, {\"id\": null}], \"total\": 2}, \"meta\": null}",
+  "json": null,
+  "expect": "name",
+  "opts": {},
+  "result": {
+   "verdict": "ok",
+   "reason": "JSON with no error sign",
+   "vendor": null,
+   "title": "",
+   "text_length": 85,
+   "signals": [],
+   "action": "keep",
+   "confidence": "medium",
+   "retry_after": null,
+   "content_kind": "data",
+   "canonical_url": null,
+   "meta_refresh": null,
+   "script_count": 0,
+   "expected": true
+  }
+ },
+ {
+  "name": "api parsed body keys",
+  "call": "api",
+  "html": null,
+  "json": {
+   "data": {
+    "items": [
+     {
+      "id": 1
+     }
+    ]
+   }
+  },
+  "expect": {
+   "keys": "data.items.0.id"
+  },
+  "opts": {},
+  "result": {
+   "verdict": "ok",
+   "reason": "JSON with no error sign",
+   "vendor": null,
+   "title": "",
+   "text_length": 0,
+   "signals": [],
+   "action": "keep",
+   "confidence": "medium",
+   "retry_after": null,
+   "content_kind": "data",
+   "canonical_url": null,
+   "meta_refresh": null,
+   "script_count": 0,
+   "expected": true
+  }
+ },
+ {
+  "name": "api parsed body text",
+  "call": "api",
+  "html": null,
+  "json": {
+   "data": {
+    "items": [
+     {
+      "id": 1
+     }
+    ]
+   }
+  },
+  "expect": "items",
+  "opts": {},
+  "result": {
+   "verdict": "ok",
+   "reason": "JSON with no error sign",
+   "vendor": null,
+   "title": "",
+   "text_length": 0,
+   "signals": [],
+   "action": "keep",
+   "confidence": "medium",
+   "retry_after": null,
+   "content_kind": "data",
+   "canonical_url": null,
+   "meta_refresh": null,
+   "script_count": 0,
+   "expected": true
+  }
+ },
+ {
+  "name": "api empty answer ok -> missing",
+  "call": "api",
+  "html": "{\"data\": []}",
+  "json": null,
+  "expect": {
+   "keys": "data.items.0"
+  },
+  "opts": {},
+  "result": {
+   "verdict": "missing_content",
+   "reason": "expected content missing: key \"data.items.0\"",
+   "vendor": null,
+   "title": "",
+   "text_length": 12,
+   "signals": [
+    {
+     "id": "api-empty-result",
+     "category": "empty_shell",
+     "detail": "empty answer: {\"data\": []}",
+     "vendor": null
+    },
+    {
+     "id": "expect-missing",
+     "category": "missing_content",
+     "detail": "key \"data.items.0\"",
+     "vendor": null
+    }
+   ],
+   "action": "drop",
+   "confidence": "high",
+   "retry_after": null,
+   "content_kind": "data",
+   "canonical_url": null,
+   "meta_refresh": null,
+   "script_count": 0,
+   "expected": false
+  }
+ },
+ {
+  "name": "api error stays",
+  "call": "api",
+  "html": "{\"error\": \"rate limit exceeded\"}",
+  "json": null,
+  "expect": {
+   "keys": "data"
+  },
+  "opts": {
+   "status": 429
+  },
+  "result": {
+   "verdict": "rate_limited",
+   "reason": "api-error-field (error field (a text): rate limit exceeded)",
+   "vendor": null,
+   "title": "",
+   "text_length": 32,
+   "signals": [
+    {
+     "id": "api-error-field",
+     "category": "rate_limited",
+     "detail": "error field (a text)",
+     "vendor": null
+    },
+    {
+     "id": "expect-missing",
+     "category": "missing_content",
+     "detail": "key \"data\"",
+     "vendor": null
+    }
+   ],
+   "action": "backoff",
+   "confidence": "medium",
+   "retry_after": null,
+   "content_kind": "data",
+   "canonical_url": null,
+   "meta_refresh": null,
+   "script_count": 0,
+   "expected": false
+  }
+ },
+ {
+  "name": "api not json stays",
+  "call": "api",
+  "html": "hello there, plain text",
+  "json": null,
+  "expect": {
+   "keys": "data"
+  },
+  "opts": {},
+  "result": {
+   "verdict": "not_html",
+   "reason": "api-not-json (not valid JSON (Expecting value: line 1 column 1 (char 0)))",
+   "vendor": null,
+   "title": "",
+   "text_length": 0,
+   "signals": [
+    {
+     "id": "api-not-json",
+     "category": "not_html",
+     "detail": "not valid JSON (Expecting value: line 1 column 1 (char 0))",
+     "vendor": null
+    },
+    {
+     "id": "expect-missing",
+     "category": "missing_content",
+     "detail": "key \"data\" (the body is not JSON)",
+     "vendor": null
+    }
+   ],
+   "action": "drop",
+   "confidence": "medium",
+   "retry_after": null,
+   "content_kind": "data",
+   "canonical_url": null,
+   "meta_refresh": null,
+   "script_count": 0,
+   "expected": false
+  }
+ },
+ {
+  "name": "api jsonp",
+  "call": "api",
+  "html": "cb({\"data\": {\"items\": [1]}})",
+  "json": null,
+  "expect": {
+   "keys": "data.items"
+  },
+  "opts": {},
+  "result": {
+   "verdict": "ok",
+   "reason": "JSON with no error sign",
+   "vendor": null,
+   "title": "",
+   "text_length": 28,
+   "signals": [],
+   "action": "keep",
+   "confidence": "medium",
+   "retry_after": null,
+   "content_kind": "data",
+   "canonical_url": null,
+   "meta_refresh": null,
+   "script_count": 0,
+   "expected": true
+  }
+ },
+ {
+  "name": "api html where json",
+  "call": "api",
+  "html": "<html><head><title>News of the day</title></head><body><main><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><span class=\"price\">12,50&nbsp;lei</span>\n<div>In\n  Stock</div><script type=\"application/ld+json\">{\"@type\":\"Product\",\"offers\":{\"price\":\"12.50\"}}</script></main></body></html>",
+  "json": null,
+  "expect": "price",
+  "opts": {},
+  "result": {
+   "verdict": "ok",
+   "reason": "api-html-not-json (HTML where JSON was expected; no block sign on the page)",
+   "vendor": null,
+   "title": "News of the day",
+   "text_length": 3138,
+   "signals": [
+    {
+     "id": "api-html-not-json",
+     "category": "ok",
+     "detail": "HTML where JSON was expected",
+     "vendor": null
+    }
+   ],
+   "action": "keep",
+   "confidence": "low",
+   "retry_after": null,
+   "content_kind": "html",
+   "canonical_url": null,
+   "meta_refresh": null,
+   "script_count": 1,
+   "expected": true
+  }
+ },
+ {
+  "name": "memory passes through",
+  "call": "memory",
+  "html": "<html><head><title>News of the day</title></head><body><main><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><span class=\"price\">12,50&nbsp;lei</span>\n<div>In\n  Stock</div><script type=\"application/ld+json\">{\"@type\":\"Product\",\"offers\":{\"price\":\"12.50\"}}</script></main></body></html>",
+  "expect": "Add to cart",
+  "opts": {
+   "url": "https://shop.example/p/1"
+  },
+  "result": {
+   "verdict": "missing_content",
+   "reason": "expected content missing: \"Add to cart\"",
+   "vendor": null,
+   "title": "News of the day",
+   "text_length": 3138,
+   "signals": [
+    {
+     "id": "expect-missing",
+     "category": "missing_content",
+     "detail": "\"Add to cart\"",
+     "vendor": null
+    }
+   ],
+   "action": "drop",
+   "confidence": "high",
+   "retry_after": null,
+   "content_kind": "html",
+   "canonical_url": null,
+   "meta_refresh": null,
+   "script_count": 1,
+   "expected": false
+  }
+ },
+ {
+  "name": "memory passes through found",
+  "call": "memory",
+  "html": "<html><head><title>News of the day</title></head><body><main><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><p>The city council met on Tuesday to talk about the new park and the bus lines.</p><span class=\"price\">12,50&nbsp;lei</span>\n<div>In\n  Stock</div><script type=\"application/ld+json\">{\"@type\":\"Product\",\"offers\":{\"price\":\"12.50\"}}</script></main></body></html>",
+  "expect": "council",
+  "opts": {
+   "url": "https://shop.example/p/2"
+  },
+  "result": {
+   "verdict": "ok",
+   "reason": "no block signal found",
+   "vendor": null,
+   "title": "News of the day",
+   "text_length": 3138,
+   "signals": [],
+   "action": "keep",
+   "confidence": "high",
+   "retry_after": null,
+   "content_kind": "html",
+   "canonical_url": null,
+   "meta_refresh": null,
+   "script_count": 1,
+   "expected": true
+  }
+ },
+ {
+  "name": "pattern string inline (?i)",
+  "call": "page",
+  "html": null,
+  "file": "tests/pages/ok_product.html",
+  "expect": {
+   "pattern": "(?i)DRIP COFFEE"
+  },
+  "opts": {},
+  "result": {
+   "verdict": "ok",
+   "reason": "no block signal found",
+   "vendor": null,
+   "title": "Drip Coffee Maker CM-100 | Example Shop",
+   "text_length": 5242,
+   "signals": [],
+   "action": "keep",
+   "confidence": "high",
+   "retry_after": null,
+   "content_kind": "html",
+   "canonical_url": null,
+   "meta_refresh": null,
+   "script_count": 4,
+   "expected": true
+  }
+ },
+ {
+  "name": "pattern string inline (?x) with comment",
+  "call": "page",
+  "html": null,
+  "file": "tests/pages/ok_product.html",
+  "expect": {
+   "pattern": "(?ix) drip \\s+ coffee  # the name"
+  },
+  "opts": {},
+  "result": {
+   "verdict": "ok",
+   "reason": "no block signal found",
+   "vendor": null,
+   "title": "Drip Coffee Maker CM-100 | Example Shop",
+   "text_length": 5242,
+   "signals": [],
+   "action": "keep",
+   "confidence": "high",
+   "retry_after": null,
+   "content_kind": "html",
+   "canonical_url": null,
+   "meta_refresh": null,
+   "script_count": 4,
+   "expected": true
+  }
+ },
+ {
+  "name": "pattern string comment group",
+  "call": "page",
+  "html": null,
+  "file": "tests/pages/ok_product.html",
+  "expect": {
+   "pattern": "(?#the price)\\$\\d+\\.\\d\\d"
+  },
+  "opts": {},
+  "result": {
+   "verdict": "ok",
+   "reason": "no block signal found",
+   "vendor": null,
+   "title": "Drip Coffee Maker CM-100 | Example Shop",
+   "text_length": 5242,
+   "signals": [],
+   "action": "keep",
+   "confidence": "high",
+   "retry_after": null,
+   "content_kind": "html",
+   "canonical_url": null,
+   "meta_refresh": null,
+   "script_count": 4,
+   "expected": true
+  }
+ },
+ {
+  "name": "pattern string scoped (?-i:)",
+  "call": "page",
+  "html": null,
+  "file": "tests/pages/ok_product.html",
+  "expect": {
+   "pattern": "(?i)drip (?-i:coffee)"
+  },
+  "opts": {},
+  "result": {
+   "verdict": "missing_content",
+   "reason": "expected content missing: no match for /(?i)drip (?-i:coffee)/",
+   "vendor": null,
+   "title": "Drip Coffee Maker CM-100 | Example Shop",
+   "text_length": 5242,
+   "signals": [
+    {
+     "id": "expect-missing",
+     "category": "missing_content",
+     "detail": "no match for /(?i)drip (?-i:coffee)/",
+     "vendor": null
+    }
+   ],
+   "action": "drop",
+   "confidence": "high",
+   "retry_after": null,
+   "content_kind": "html",
+   "canonical_url": null,
+   "meta_refresh": null,
+   "script_count": 4,
+   "expected": false
+  }
+ }
+]

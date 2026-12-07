@@ -19,7 +19,7 @@ falseok data today.json --vs yesterday.json
 Python and JavaScript (`npm install falseok`, the same page verdicts), zero dependencies, works with whatever fetches
 your pages. It recognises blocks. It never tries to get around them.
 
-Latest release: **0.5.2** (6 Dec 2026): the report, the badge and the run hint in JavaScript too, and a new badge. [What's new](#whats-new) · [Changelog](https://github.com/benchmarked-hq/falseok/blob/main/CHANGELOG.md)
+Latest release: **0.6.0** (7 Dec 2026): pass it your HTTP client's response, say what a good page holds, teach it a site's "not found" page, stop a run that has gone bad; JavaScript a third faster. [What's new](#whats-new) · [Changelog](https://github.com/benchmarked-hq/falseok/blob/main/CHANGELOG.md)
 
 No install: the same check runs as a free actor on the Apify Store. Paste a list of URLs and get a verdict for each one:
 [Blocked Page & Fake 200 OK Checker](https://apify.com/benchmarked/blocked-page-checker).
@@ -77,7 +77,22 @@ Some of these tools were built for a narrower job (only Cloudflare challenges, o
 **Speed:** about 1.5 times faster than the most used JavaScript detector, level with the Rust classifier, about 31.9 times faster than the new Python classifier. The quickest checks (the Rust challenge detector, the proxy add-on's ban rule, the Cloudflare checks, status code, page size) are faster still, because they read almost nothing or stop at the first match. Next to a download of 500 ms or more, under 2 ms is noise.
 <!-- bench:end -->
 
-The table above was measured with 0.5.0, code frozen, on pages no version was tuned on; 0.4.0 scores the same in every column, and 0.5.1 and 0.5.2 give the same verdicts as 0.5.0. All five versions on an earlier fresh set and its made-up addresses:
+The table above was measured with 0.5.0, code frozen, on pages no version was tuned on; 0.4.0 scores the same in every column, 0.5.1 and 0.5.2 give the same verdicts as 0.5.0, and 0.6.0 differs on one of the 4,199 pages (an empty page it now catches).
+
+**What is inside "unusable 200 OK".** Those 332 pages are three different things, and falseok is not equally good at them:
+
+| came back without an error status | caught from the page alone |
+|---|---:|
+| an anti-bot block | 26 of 28 (92.9%) |
+| an empty page | 184 of 211 (87.2%) |
+| another refusal dressed as a normal page (not found, sign-in only, an error) | 53 of 93 (57.0%) |
+
+The last row is where a single page runs out: a dead address answered with a page that looks like the rest of the site
+cannot be told from a real page without knowing the site. Pass `url` and `final_url` and it catches more of them
+(289 of 342, 84.5%, counted with the made-up addresses that came back as a normal page). The
+[site memory](#remember-the-site) and the probe added in 0.6 are for the rest: [what's new](#whats-new).
+
+The first five versions on an earlier fresh set and its made-up addresses:
 
 <p align="center">
   <picture>
@@ -88,28 +103,79 @@ The table above was measured with 0.5.0, code frozen, on pages no version was tu
 
 ## What's new
 
-### 0.5.2 (6 Dec 2026): share the results from JavaScript too, and a new badge
+### 0.6 (7 Dec 2026): tell it about the site
 
-Page verdicts, rules and signatures are unchanged.
+One page has a ceiling: three rounds of new page rules moved almost nothing on fresh pages. So 0.6 leaves the page
+check as it was and lets you tell it what one page cannot show. Page verdicts are the same as in 0.5.2 except for one
+small rule (4 of 44,244 stored results), every new option does nothing until you use it, and Python and JavaScript
+still give identical results.
 
-- JavaScript: `falseok report`, `falseok badge` and the one hint line after a long run, the same as in Python. The
-  report and the badge come out byte for byte the same from both packages.
-- A new badge in both languages, with the ghost. It uses only the reader's system fonts, so it looks the same on
-  GitHub, in a terminal preview and in a report.
+**Pass the response, not just the body.** `check_response` (Python) and `checkResponse` / `checkFetch` (JavaScript)
+read the body, status, headers and both addresses from your HTTP client's response (requests, httpx, aiohttp, urllib,
+urllib3, scrapy; fetch, undici, axios, got), so a redirect to a sign-in or home page is seen. No new dependency.
+[docs/adapters.md](https://github.com/benchmarked-hq/falseok/blob/main/docs/adapters.md)
 
-<p><img src="https://raw.githubusercontent.com/benchmarked-hq/falseok/main/assets/badge.svg" alt="falseok: checked" width="170" height="32"></p>
+```python
+from falseok import check_response
+r = requests.get(url)
+print(check_response(r).verdict)   # "soft_404" when /item/123 was sent to the home page
+```
 
-### 0.5.1 (6 Dec 2026): fixes only
+**Say what a good page holds.** With `expect=`, a page that passes every block rule but lacks your content (a price,
+a JSON key) becomes `missing_content`. [docs/expect.md](https://github.com/benchmarked-hq/falseok/blob/main/docs/expect.md)
 
-We threw 35,800 hostile inputs at 0.5.0 and fixed what broke. Verdicts on real pages did not change: the 44,244 stored
-results are identical to 0.5.0, in Python and in JavaScript.
+```python
+from falseok import check_page
+r = check_page(html, expect=["price", "in stock"])
+r.verdict, r.expected               # ("missing_content", False) on a page with neither
+```
 
-- JavaScript: a 90 KB page of spaces took 5.3 s, now 0.04 s.
-- A 1 MB `<title>`: 0.58 s down to 0.05 s in Python, 0.14 s down to 0.05 s in Node.
-- Very deeply nested JSON is reported as unreadable JSON instead of raising.
-- A wrong option fails at once with a clear error; `SiteMemory(per_host < 1)` was an endless loop in JavaScript.
+**Teach it a site's "not found" page.** The site memory makes an address that cannot exist; you fetch it, falseok
+keeps the answer, and a later page that is the same as that answer is `soft_404`. Make the probe next to the pages
+you fetch: sites often answer an honest 404 near the home page and a fake 200 deeper.
+[docs/probe.md](https://github.com/benchmarked-hq/falseok/blob/main/docs/probe.md)
 
-The full list is in the [changelog](https://github.com/benchmarked-hq/falseok/blob/main/CHANGELOG.md).
+```python
+probe = memory.probe_url("https://shop.example/item/123")
+memory.register_probe(probe, status=resp.status_code, body=resp.content, final_url=resp.url)
+memory.check_page(html, url="https://shop.example/item/456").verdict   # "soft_404" when it is that page
+```
+
+On 409 fresh sites, with a probe made next to the fetched pages, falseok flagged **59 of 76** made-up addresses that
+answered with a 2xx status; without the probe, 31. The probe newly flagged 2 of 2,357 real pages.
+
+**Stop a run that has gone bad.** `RunStats` counts ok and not-ok pages per site over the last pages; the command
+line exits with code 3 when a site goes over your limit. [docs/run-brake.md](https://github.com/benchmarked-hq/falseok/blob/main/docs/run-brake.md)
+
+```
+falseok page pages/*.html --urls urls.tsv --fail-rate 0.3
+# falseok: fail rate over 0.3 for shop.example: 31 of the last 50 pages not ok   (exit code 3)
+```
+
+**Faster and lighter.** The JavaScript check is a third faster (2.67 ms down to 1.76 ms per page on 5,071 pages, now
+level with Python), Python batches push 21% more pages per second with 8 processes, and a kept result no longer keeps
+its page alive: 10,000 kept results take 1.6 GB instead of 6.9 GB in Python, 42 MB instead of 2.5 GB in Node.
+
+**A more honest `action`.** A site that is down for now says `retry` instead of `stop`, and an empty page with no
+script at all no longer says `render_js`, because a browser would show the same nothing.
+
+**Measured on a harder set.** The table at the top is random pages. This set was built to hurt: 600 fresh sites,
+every answer of each site (the home page, up to five deep links, a search, two made-up addresses), 4,090 labelled
+pages, code frozen before any of it was scored. Many of the made-up deep addresses come back as a page that looks
+real, which is why every tool scores lower here.
+
+| | page alone | with `url` and `final_url` | with site memory |
+|---|---:|---:|---:|
+| wrong verdicts | 3.7% | 3.9% | 3.7% |
+| unusable "200 OK" caught | 193 of 325 (59.4%) | 235 of 374 (62.8%) | 250 of 374 (66.8%) |
+| real pages flagged | 0.7% | 0.8% | 1.0% |
+
+On the same pages the next best of the twelve tools gave 7.6% wrong verdicts, a status-code check 7.9%, and the best
+tool built for the same job 26.0%; that tool caught 20.0% of the unusable "200 OK" pages, a third of what falseok
+caught from the page alone. falseok caught all 216 anti-bot blocks. It was sure on 77.7% of the pages and
+wrong 3.8 times in 1,000 when sure (12 of 3,176, all of them unusable pages it called ok); the 1.5 in 1,000 quoted
+below holds on the two random-page sets, not here. The full table:
+[docs/benchmark.md](https://github.com/benchmarked-hq/falseok/blob/main/docs/benchmark.md).
 
 ### 0.5 (5 Dec 2026): remembers the site it is checking
 
@@ -160,6 +226,35 @@ the 483 anti-bot blocks; it flagged 16 of 2,884 real pages. Run on the 0.4 bench
 figures published for 0.4.0 there.
 
 ### Earlier releases
+
+<details>
+<summary><b>0.5.2</b> (6 Dec 2026): share the results from JavaScript too, and a new badge</summary>
+
+Page verdicts, rules and signatures are unchanged.
+
+- JavaScript: `falseok report`, `falseok badge` and the one hint line after a long run, the same as in Python. The
+  report and the badge come out byte for byte the same from both packages.
+- A new badge in both languages, with the ghost. It uses only the reader's system fonts, so it looks the same on
+  GitHub, in a terminal preview and in a report.
+
+<p><img src="https://raw.githubusercontent.com/benchmarked-hq/falseok/main/assets/badge.svg" alt="falseok: checked" width="170" height="32"></p>
+
+</details>
+
+<details>
+<summary><b>0.5.1</b> (6 Dec 2026): fixes only</summary>
+
+We threw 35,800 hostile inputs at 0.5.0 and fixed what broke. Verdicts on real pages did not change: the 44,244 stored
+results are identical to 0.5.0, in Python and in JavaScript.
+
+- JavaScript: a 90 KB page of spaces took 5.3 s, now 0.04 s.
+- A 1 MB `<title>`: 0.58 s down to 0.05 s in Python, 0.14 s down to 0.05 s in Node.
+- Very deeply nested JSON is reported as unreadable JSON instead of raising.
+- A wrong option fails at once with a clear error; `SiteMemory(per_host < 1)` was an endless loop in JavaScript.
+
+The full list is in the [changelog](https://github.com/benchmarked-hq/falseok/blob/main/CHANGELOG.md).
+
+</details>
 
 <details>
 <summary><b>0.4</b> (5 Dec 2026): a "high" confidence you can act on</summary>
@@ -437,7 +532,7 @@ That's the whole contribution: [docs/contributing.md](https://github.com/benchma
 
 [Benchmark](https://github.com/benchmarked-hq/falseok/blob/main/docs/benchmark.md) · [How it works](https://github.com/benchmarked-hq/falseok/blob/main/docs/how-it-works.md) · [Verdicts](https://github.com/benchmarked-hq/falseok/blob/main/docs/verdicts.md) ·
 [Data checks](https://github.com/benchmarked-hq/falseok/blob/main/docs/data-checks.md) · [Signatures](https://github.com/benchmarked-hq/falseok/blob/main/docs/signatures.md) · [Testing](https://github.com/benchmarked-hq/falseok/blob/main/docs/testing.md) ·
-[Site memory](https://github.com/benchmarked-hq/falseok/blob/main/docs/memory.md) · [API check](https://github.com/benchmarked-hq/falseok/blob/main/docs/api.md) · [Report and badge](https://github.com/benchmarked-hq/falseok/blob/main/docs/sharing.md) ·
+[Site memory](https://github.com/benchmarked-hq/falseok/blob/main/docs/memory.md) · [Probe](https://github.com/benchmarked-hq/falseok/blob/main/docs/probe.md) · [Adapters](https://github.com/benchmarked-hq/falseok/blob/main/docs/adapters.md) · [Expect](https://github.com/benchmarked-hq/falseok/blob/main/docs/expect.md) · [Run brake](https://github.com/benchmarked-hq/falseok/blob/main/docs/run-brake.md) · [API check](https://github.com/benchmarked-hq/falseok/blob/main/docs/api.md) · [Report and badge](https://github.com/benchmarked-hq/falseok/blob/main/docs/sharing.md) ·
 [JavaScript](https://github.com/benchmarked-hq/falseok/blob/main/js/README.md) · [Known limits](https://github.com/benchmarked-hq/falseok/blob/main/docs/limits.md) · [Contributing](https://github.com/benchmarked-hq/falseok/blob/main/docs/contributing.md)
 
 ## License

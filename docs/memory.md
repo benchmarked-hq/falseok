@@ -54,7 +54,8 @@ other half, opened once. It costs about 1 ms more per page.
   every route.
 - A single-page app that serves its home HTML for every route is flagged on purpose: whoever reads the raw HTML did
   not get the page asked for.
-- `high` confidence only for a near-exact copy of the home page with its title; `medium` otherwise.
+- `high` confidence only for a near-exact copy of the home page with its title, or for a match with a registered
+  probe ([the probe](probe.md), since 0.6); `medium` otherwise.
 - Per site it keeps at most 200 records (`per_host`), so a check costs at most that many comparisons; past that the
   oldest are forgotten, and in a very large batch a page is compared only with the last 200 pages of its site.
 - It lives in one process. `save()` and `load()` share it between runs.
@@ -62,5 +63,7 @@ other half, opened once. It costs about 1 ms more per page.
 ## The file
 
 Plain JSON: `{"version": 1, "per_host": 200, "hosts": {host: [records]}}`. Each record is a folded path, whether it is
-the home page, the text length and two fingerprints; no page text is stored. The JavaScript package reads and writes
+the home page, the text length and two fingerprints; no page text is stored. A memory with probes (since 0.6) adds a
+`"probes"` key (per host: the probe paths, at most 3 fingerprints and 3 redirect targets); a memory without probes is
+saved exactly as before, and files without the key load as before. The JavaScript package reads and writes
 the same file, so a memory made in one language works in the other.

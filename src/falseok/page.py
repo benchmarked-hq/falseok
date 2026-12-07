@@ -33,7 +33,7 @@ PRIORITY = [
     "soft_404",
     "empty_shell",
 ]
-VERDICTS = ["ok", "not_html", *PRIORITY, "http_error"]
+VERDICTS = ["ok", "not_html", *PRIORITY, "http_error", "missing_content"]
 
 # A rule without its own max_text only counts on pages with at most this much visible text.
 # Real block pages measured so far carry 0 to ~2,000 characters; real content pages carry far more.
@@ -72,6 +72,9 @@ SIDE_TEXT = 600
 # labelled sets the skeletons kept 0 to 23 characters outside that frame and the frame was mostly menu labels; a real
 # page with an empty middle carried its own prose in the header (more than half of its text outside links and buttons).
 FRAME_ONLY_TEXT = 25
+# Unfilled {{placeholders}}: at least two, and under this much text once they are taken out (the 0.5 cap on the whole
+# text, now on the text the placeholders leave). On 26,322 labelled pages the real pages full of placeholders left 605+.
+TEMPLATE_LEFT_TEXT = 500
 # Confidence (measured on 3,637 labelled pages). An empty-shell verdict under this much text was never
 # wrong on 171 pages (the real pages it missed carried 60 to 98 characters).
 SURE_EMPTY_TEXT = 40
@@ -276,7 +279,19 @@ _VERDICT_ACTION = {
     "login_wall": "stop",
     "consent_wall": "stop",
     "soft_404": "drop",
+    "missing_content": "drop",  # set by expect= (expect.py), never by _finish
 }
+# soft_block signals that say the site itself failed for now (maintenance, a server error, the code crashed), not
+# that it refused this client: a page holding only these says retry (backoff with a Retry-After), not stop.
+_TEMPORARY = frozenset({"server-error-code", "under-maintenance", "php-fatal-error", "something-went-wrong",
+                        "unavailable-title"})
+
+
+def _later(retry_after) -> str:
+    """The action for a failure that may pass: backoff when the server said when, else retry."""
+    return "backoff" if retry_after is not None else "retry"
+
+
 _PACKED_START = (b"\x1f\x8b", b"\x78\x01", b"\x78\x5e", b"\x78\x9c", b"\x78\xda", b"\x28\xb5\x2f\xfd")
 _PACKED_HEADER = re.compile(r"(?:^|[\s,])(?:x-)?(?:gzip|br|zstd|deflate|compress)(?:$|[\s,;])", re.I)
 # How sure a verdict is, from the strongest signal of the winning category. High: the service or the protocol said it
@@ -330,13 +345,14 @@ class PageResult:
     canonical_url: Optional[str] = None  # href of the first <link rel="canonical">
     meta_refresh: Optional[str] = None  # where a <meta http-equiv="refresh"> sends the browser
     script_count: int = 0  # <script> elements on the page (0 when the body was not read as HTML)
+    expected: Optional[bool] = None  # with expect=: whether the page holds what the caller said it must
 
     @property
     def ok(self) -> bool:
         return self.verdict == "ok"
 
     def to_dict(self) -> dict:
-        return {
+        out = {
             "verdict": self.verdict,
             "reason": self.reason,
             "vendor": self.vendor,
@@ -351,6 +367,9 @@ class PageResult:
             "meta_refresh": self.meta_refresh,
             "script_count": self.script_count,
         }
+        if self.expected is not None:  # only with expect=: results without it keep the keys of earlier versions
+            out["expected"] = self.expected
+        return out
 
     def _length_at_least(self) -> int:
         """text_length, or the part of it already measured when the rest waits to be read (always more than any
@@ -506,6 +525,22 @@ class _Page:
         parts.extend(out[prev:limit])
         self._done = limit
         self._shown += "".join(parts)
+
+    def _shed(self, at: int) -> None:
+        """Keep only what finishing the pass and the text still needs (shown, scripts, text stay exact): a result whose
+        text_length or script_count waits to be read holds this reader, and 10,000 of them held 6.9 GB of pages. Drops
+        the markup, the pieces already in _shown (their places kept: hidden parts are counted by place), _shown before
+        `at` (shown then starts there) and the page up to where the first pass stopped (all of it once the pass is done;
+        positions only matter within the rest, and nothing is matched backwards). markup, head() and text are not
+        exact after this; shown (from `at`) and scripts are."""
+        self._markup = None
+        done = self._done
+        self._out[:done] = [""] * done
+        self._shown, self.cut = self._shown[at:], max(self.cut - at, 0)
+        if self._pos is None:
+            self.raw = ""
+        elif self._pos:
+            self.raw, self._pos = self.raw[self._pos:], 0
 
     def _more(self) -> tuple:
         """Read on (a step of _FIRST_READ, a quarter more on long pages: _shown is copied at each step, so not too
@@ -836,19 +871,23 @@ def _article_spans(markup: str) -> List[tuple]:
 
 def _unrendered(reader: "_Page", tlen: int) -> str:
     """What shows that the app's content never arrived on a page with enough text: a loading note on a short page
-    under many scripts; "" if nothing. (Unfilled {{a.b}} templates were tried too: a real 2,988-character home page
-    kept four of them in a widget; on a page under 500 characters two of them are most of what it shows.) Under a pile
+    under many scripts; "" if nothing. (Unfilled {{a.b}} templates: a real 2,988-character home page kept four of them
+    in a widget; two of them with under TEMPLATE_LEFT_TEXT characters of other text are most of what a page shows.) Under a pile
     of scripts (SHELL_SCRIPTS) the note counts on a page a little longer; a bundled app has one or two scripts, so its
     mount point counts instead. Rows of dot placeholders count too."""
     if ((tlen < 600 and reader.scripts >= (4 if tlen < 300 else 10)) or (tlen < 800 and reader.scripts >= SHELL_SCRIPTS)
-            or (tlen < 500 and reader.mount_point)):  # a bundled app: one or two scripts and its mount point  # a bundled app: one or two scripts and its mount point
+            or (tlen < 500 and reader.mount_point)):  # a bundled app: one or two scripts and its mount point
         m = _LOADING.search(reader.text)
         if m:
             return f'loading note "{m.group(0)}"'
     if tlen < 3000 and reader.scripts >= FRAME_SCRIPTS and "......" in reader.text and _DOT_ROWS.search(reader.text):
         return "rows of dot placeholders"
-    if tlen < 500 and reader.scripts >= FRAME_SCRIPTS and "{{" in reader.text and len(_TEMPLATE.findall(reader.text)) >= 2:
-        return "unfilled {{template}} placeholders"
+    if tlen < MAIN_PAGE_TEXT and reader.scripts >= FRAME_SCRIPTS and "{{" in reader.text:
+        # The 500-character cap counts the text left once the placeholders are taken out: a page made mostly of
+        # unfilled placeholders is no longer saved by their own length (one under 500 characters is unchanged).
+        found = _TEMPLATE.findall(reader.text)
+        if len(found) >= 2 and tlen - sum(map(len, found)) < TEMPLATE_LEFT_TEXT:
+            return "unfilled {{template}} placeholders"
     return ""
 
 
@@ -1614,7 +1653,7 @@ def _finish(result: PageResult, status: Optional[int], sent: dict, packed: bool,
         if status in (401, 403, 407, 451):
             result.action = "stop"
         elif status in (408, 425, 429) or (status or 0) >= 500:
-            result.action = "backoff" if result.retry_after is not None else "retry"
+            result.action = _later(result.retry_after)
         else:
             result.action = "drop"  # 404, 410 and any other client error
         # A server error over a whole page of text may be a real page sent with the wrong status.
@@ -1622,6 +1661,8 @@ def _finish(result: PageResult, status: Optional[int], sent: dict, packed: bool,
         result.confidence = "medium" if long_5xx else "high"
         return result
     result.action = _VERDICT_ACTION[verdict]
+    if verdict == "soft_block" and all(x.id in _TEMPORARY for x in result.signals if x.category == "soft_block"):
+        result.action = _later(result.retry_after)  # down for now, not a refusal
     if verdict == "ok":
         # No block rule looks at a page this long; with no title it may be another page (the home page) instead.
         # (A whole document is set to high by check_page, a shorter page with real paragraphs too.)
@@ -1670,6 +1711,7 @@ def check_page(
     final_url: Optional[str] = None,
     disable_ids=None,
     allow_categories=None,
+    expect=None,
 ) -> PageResult:
     """Return a verdict for one HTML page.
 
@@ -1687,9 +1729,15 @@ def check_page(
     allow_categories: categories you accept, such as login_wall when you scrape behind a login: their signals are
         ignored. One name as a string, or any iterable of names (TypeError otherwise). An unknown name raises ValueError. Ignored signals are dropped before the verdict is chosen, so the
         verdict, reason, action and confidence come from the signals left (a 4xx status with none left: http_error).
+    expect: what a good page must contain: a string, a list of strings (any of them), a compiled pattern, or a dict
+        with all / any / pattern / keys (docs/expect.md). Sets result.expected; an "ok" page without it becomes
+        missing_content. TypeError or ValueError for a value that cannot be one, before the page is read.
     """
     global _DEFAULT, _DEFAULT_CAP
     _check_options(min_text, signatures, disable_ids, allow_categories)
+    if expect is not None:
+        from .expect import prepare
+        expect = prepare(expect)
     allowed = _allowed(allow_categories) if allow_categories is not None else None
     if signatures is None:
         if _DEFAULT is None:
@@ -1715,10 +1763,11 @@ def check_page(
         result = _finish(PageResult("ok", "a whole document (PDF or office file), not an HTML page"), status, sent, packed,
                          "document")
         result.confidence = "high"  # sure by its first bytes
-        return result
+        return result if expect is None else _expect(result, expect, raw, utf8)
     if _looks_binary(raw):
-        return _finish(PageResult("not_html", "binary or compressed data, not an HTML page"), status, sent, packed,
-                       "compressed" if packed else "binary")
+        result = _finish(PageResult("not_html", "binary or compressed data, not an HTML page"), status, sent, packed,
+                         "compressed" if packed else "binary")
+        return result if expect is None else _expect(result, expect, raw, utf8)
 
     if signatures is _DEFAULT and type(min_text) is int:
         if _DEFAULT_CAP is None:
@@ -1856,8 +1905,9 @@ def check_page(
     if cut:
         # The rest of the text is measured when text_length is read, from where reading stopped; until then the
         # result holds the reader (the page, and its markup as far as it was read; the first pass ends on that read).
+        # (_shed below makes the reader's shown start at the old cut.)
         at, read = reader.cut, tlen
-        result._count_text = lambda: read + len(_joined("x", _visible(reader.shown[at:]))) - 1  # = len(_joined(text, rest))
+        result._count_text = lambda: read + len(_joined("x", _visible(reader.shown))) - 1  # = len(_joined(text, rest))
     if signals:
         cats = {x.category for x in signals}
         top = next(c for c in PRIORITY if c in cats)
@@ -1903,9 +1953,20 @@ def check_page(
           and (status is None or status < 400) and all(x.id == "too-little-text" for x in result.signals)
           and _WAY_ON.search(raw)):
         result.confidence = "low"  # too little text alone, on a page that still shows an image or a link (_WAY_ON)
+    if result.verdict == "empty_shell" and not reader.any_script:
+        # No script at all: a browser would show the same page. A temporary status: try again later; else drop it.
+        temporary = status is not None and (status in (408, 425, 429) or status >= 500)
+        result.action = _later(result.retry_after) if temporary else "drop"
     if _HANDOVER.on:
         _HANDOVER.reader = reader  # site memory reuses the text read here instead of reading the page again
-    if counted:
-        return result
-    result._count_scripts = lambda: reader.scripts  # the first pass stopped early: counted when script_count is read
-    return result
+    if not counted:
+        result._count_scripts = lambda: reader.scripts  # the first pass stopped early: counted when script_count is read
+    if cut or not counted:
+        reader._shed(at if cut else len(reader._shown))  # the result holds the reader: only the part still to be read stays
+    return result if expect is None else _expect(result, expect, raw, utf8)
+
+
+def _expect(result: PageResult, rule: tuple, raw: str, utf8: Optional[bytes]) -> PageResult:
+    """expect= applied to a finished result (expect.py); utf8: the page's bytes when they are exactly raw in UTF-8."""
+    from .expect import apply
+    return apply(result, rule, raw, None, utf8)

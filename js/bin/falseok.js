@@ -4,7 +4,7 @@
 // Python package).
 const fs = require("fs");
 const pathlib = require("path");
-const { checkPage, checkApi, checkPagesWithMemory, SiteMemory, loadSignatures, version } = require("../index.js");
+const { checkPage, checkApi, checkPagesWithMemory, SiteMemory, RunStats, loadSignatures, version } = require("../index.js");
 const { PRIORITY } = require("../lib/page");
 const { summary, buildReport, badgeSvg, badgeMarkdown, parseResults, suggestionLine } = require("../lib/report");
 const { loads } = require("../lib/pyjson");
@@ -14,9 +14,12 @@ const USAGE = "usage: falseok [-h] [--version] {page,api,report,badge,data} ..."
 const PAGE_USAGE = "usage: falseok page [-h] [--status STATUS] [--headers FILE] [--header 'NAME: VALUE'] [--url URL]\n"
   + "                    [--final-url URL] [--signatures SIGNATURES] [--extra-signatures FILE]\n"
   + "                    [--disable ID[,ID...]] [--allow CATEGORY[,CATEGORY...]] [--jobs N] [--urls FILE]\n"
-  + "                    [--memory FILE] [--json]\n"
+  + "                    [--memory FILE] [--expect TEXT] [--expect-all TEXT] [--expect-pattern REGEX]\n"
+  + "                    [--fail-rate RATE] [--fail-rate-min N] [--json]\n"
   + "                    files [files ...]";
-const API_USAGE = "usage: falseok api [-h] [--status STATUS] [--headers FILE] [--url URL] [--empty-is-error] [--json] file";
+const API_USAGE = "usage: falseok api [-h] [--status STATUS] [--headers FILE] [--url URL] [--empty-is-error] [--expect TEXT]\n"
+  + "                   [--expect-keys PATH[,PATH...]] [--json]\n"
+  + "                   file";
 const API_HELP = `${API_USAGE}
 
 positional arguments:
@@ -29,11 +32,15 @@ options:
                     object
   --url URL         the address you asked for
   --empty-is-error  treat an empty answer ([], {}, {"data": []} ...) as empty_shell instead of ok
+  --expect TEXT     a good answer contains this text (repeatable: any of them)
+  --expect-keys PATH[,PATH...]
+                    dotted paths that must exist and not be null in the JSON (data.items, items.0.id)
   --json
 `;
 const API_OPTIONS = {
   "--status": ["status", true], "--headers": ["headers", true], "--url": ["url", true],
   "--empty-is-error": ["emptyIsError", false], "--json": ["json", false], "--help": ["help", false],
+  "--expect": ["expect", true, true], "--expect-keys": ["expectKeys", true],
 };
 const REPORT_USAGE = "usage: falseok report [-h] [-o FILE] [--title TITLE] results";
 const REPORT_HELP = `${REPORT_USAGE}
@@ -101,6 +108,15 @@ options:
   --memory FILE         remember the site's pages in FILE (made if missing, saved after): a deep address that shows
                         the home page or a page seen at other paths becomes soft_404; needs --url or --urls, checks in
                         one process
+  --expect TEXT         a good page contains this text (repeatable: any of them); without it an ok page is
+                        missing_content
+  --expect-all TEXT     a good page contains this text too (repeatable: all of them)
+  --expect-pattern REGEX
+                        a good page matches this regular expression
+  --fail-rate RATE      after the run, exit with code 3 and one line per site on stderr when more than this share of
+                        the pages (0 to 1) were not ok: per site over its last 50 pages when --url or --urls give
+                        addresses, else over the whole run
+  --fail-rate-min N     pages a site (or the run) needs before --fail-rate judges it (default 20)
   --json
 `;
 const HELP = `${USAGE}
@@ -125,7 +141,8 @@ const PAGE_OPTIONS = {
   "--url": ["url", true], "--final-url": ["finalUrl", true], "--signatures": ["signatures", true],
   "--extra-signatures": ["extraSignatures", true], "--disable": ["disable", true, true], "--allow": ["allow", true, true],
   "--jobs": ["jobs", true], "--urls": ["urls", true], "--memory": ["memory", true], "--json": ["json", false],
-  "--help": ["help", false],
+  "--expect": ["expect", true, true], "--expect-all": ["expectAll", true, true], "--expect-pattern": ["expectPattern", true],
+  "--fail-rate": ["failRate", true], "--fail-rate-min": ["failRateMin", true], "--help": ["help", false],
 };
 const ERRNO = { ENOENT: [2, "No such file or directory"], EACCES: [13, "Permission denied"], EISDIR: [21, "Is a directory"],
   ENOTDIR: [20, "Not a directory"], EPERM: [1, "Operation not permitted"] };
@@ -151,6 +168,13 @@ function parsePage(argv) {
   if (!args.files.length) throw new UsageError("the following arguments are required: files", PAGE_USAGE);
   if (args.status !== undefined) args.status = toInt(args.status, "--status", PAGE_USAGE);
   args.jobs = toInt(args.jobs, "--jobs", PAGE_USAGE);
+  if (args.failRate !== undefined) {
+    if (!/^\s*[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?\s*$/.test(args.failRate)) {
+      throw new UsageError(`argument --fail-rate: invalid float value: '${args.failRate}'`, PAGE_USAGE);
+    }
+    args.failRate = Number(args.failRate);
+  }
+  if (args.failRateMin !== undefined) args.failRateMin = toInt(args.failRateMin, "--fail-rate-min", PAGE_USAGE);
   return args;
 }
 
@@ -185,7 +209,7 @@ function parseBadge(argv) {
 
 /** Options and positional arguments of one subcommand, with argparse's rules (unique prefixes, --opt=value, "--"). */
 function parseOptions(argv, OPTIONS, usage) {
-  const args = { files: [], header: [], disable: [], allow: [], jobs: "1", json: false, emptyIsError: false, help: false };
+  const args = { files: [], header: [], disable: [], allow: [], expect: [], expectAll: [], jobs: "1", json: false, emptyIsError: false, help: false };
   let rest = false;
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
@@ -383,6 +407,29 @@ function readUrls(path) {
   return found;
 }
 
+const BRAKE = 3; // exit code: --fail-rate tripped (0 ok, 1 a page not ok, 2 an unreadable input or a usage error)
+
+/** [limit, min pages] from --fail-rate / --fail-rate-min, or null without --fail-rate. A bad value stops here. */
+function brakeLimits(args) {
+  if (args.failRate === undefined) {
+    if (args.failRateMin !== undefined) throw new Error("--fail-rate-min needs --fail-rate");
+    return null;
+  }
+  if (!(args.failRate >= 0 && args.failRate <= 1)) throw new Error(`--fail-rate must be between 0 and 1, got ${pyG(args.failRate)}`);
+  const least = args.failRateMin === undefined ? 20 : args.failRateMin;
+  if (least < 1) throw new Error(`--fail-rate-min must be 1 or more, got ${least}`);
+  return [args.failRate, least];
+}
+
+/** The lines to print when the run is over the limit: one per site over it, else one for the whole run. */
+function brakeLines(stats, limit) {
+  const lines = stats.tripped(limit).map(([h, r, n]) => `falseok: fail rate over ${pyG(limit)} for ${h}: ${Math.round(r * n)} of the last ${n} pages not ok`);
+  if (!lines.length && stats.pages >= stats.minPages && stats.rate() > limit) {
+    lines.push(`falseok: fail rate over ${pyG(limit)} for all pages: ${stats.notOk} of ${stats.pages} not ok`);
+  }
+  return lines;
+}
+
 /** The site memory saved at path, or a new empty one when the file does not exist yet. */
 function readMemory(path) {
   if (!fs.existsSync(path)) return new SiteMemory();
@@ -403,6 +450,8 @@ function page(args, out, err, tty) {
     return s.size ? s : null;
   };
   const off = split(args.disable);
+  const brake = brakeLimits(args);
+  const stats = brake ? new RunStats(50, brake[1]) : null;
   const allow = split(args.allow);
   if (allow) {
     const bad = Array.from(allow).filter((c) => !PRIORITY.includes(c)).map((c) => `'${c}'`).sort();
@@ -423,6 +472,8 @@ function page(args, out, err, tty) {
   const many = args.files.length > 1;
   const opts = { status, signatures: sigs, headers, url: args.url === undefined ? null : args.url,
     finalUrl: args.finalUrl === undefined ? null : args.finalUrl, disableIds: off, allowCategories: allow };
+  const expect = expectOf(args);
+  if (expect !== null) opts.expect = expect;
   const where = (path) => {
     const pair = urls && (urls.get(path) || urls.get(pathlib.basename(path)));
     return pair ? { url: pair[0], finalUrl: pair[1] } : {};
@@ -433,6 +484,7 @@ function page(args, out, err, tty) {
   let stdin = null;
   const report = (path, r) => {
     if (r.verdict !== "ok") worst = Math.max(worst, 1);
+    if (stats) stats.add(r, where(path).url || args.url || null);
     if (args.json) results.push({ file: path, ...r });
     else out(`${many ? `${path}: ` : ""}${say(r)}\n`);
   };
@@ -471,6 +523,11 @@ function page(args, out, err, tty) {
   else if (args.files.length >= 100 && tty) {
     const hint = suggestionLine(args.files.length);
     if (hint) err(`${hint}\n`);
+  }
+  if (stats) {
+    const lines = brakeLines(stats, brake[0]);
+    for (const line of lines) err(`${line}\n`);
+    if (lines.length) return BRAKE;
   }
   return worst;
 }
@@ -533,6 +590,26 @@ function say(r) {
   return `${r.verdict}${who}: ${r.reason} -> ${r.action} (${r.confidence} confidence${wait})`;
 }
 
+/** expect from --expect (any of them), --expect-all, --expect-pattern and --expect-keys; null when none given. A bad
+ * value stops here, before any file is read. */
+function expectOf(args) {
+  const parts = {};
+  if (args.expect && args.expect.length) parts.any = args.expect;
+  if (args.expectAll && args.expectAll.length) parts.all = args.expectAll;
+  if (args.expectPattern !== undefined) parts.pattern = args.expectPattern;
+  if (args.expectKeys !== undefined) {
+    const keys = args.expectKeys.split(",").map((k) => k.trim()).filter((k) => k);
+    parts.keys = keys.length ? keys : args.expectKeys;
+  }
+  if (!Object.keys(parts).length) return null;
+  try {
+    require("../lib/expect").prepare(parts);
+  } catch (e) {
+    throw new Error(e.message);
+  }
+  return parts;
+}
+
 /** The api subcommand: check one JSON answer, print one line (or JSON); exit code 0 ok, 1 not ok, 2 unreadable. */
 function api(args, out, err) {
   const status = args.status === undefined ? null : args.status;
@@ -546,7 +623,8 @@ function api(args, out, err) {
     if (args.json) out(`${pyJson({ file: args.files[0], verdict: null, error: strerror(e) }, new Set())}\n`);
     return 2;
   }
-  const r = checkApi(data, { status, headers, url: args.url === undefined ? null : args.url, emptyIsError: args.emptyIsError });
+  const r = checkApi(data, { status, headers, url: args.url === undefined ? null : args.url, emptyIsError: args.emptyIsError,
+    expect: expectOf(args) });
   if (args.json) out(`${pyJson({ file: args.files[0], ...r }, new Set(["retry_after"]))}\n`);
   else out(`${say(r)}\n`);
   return r.verdict === "ok" ? 0 : 1;
