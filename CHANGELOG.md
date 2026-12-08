@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.7.0 (2026-12-08)
+
+A block that answers with a valid, empty API result (`200`, well-formed JSON, zero results for every request). Without
+the new options every result is the same as 0.6.0, pages and API answers, in both languages (one message text aside,
+below).
+
+- `check_api(..., expect_more=True)` (JS `expectMore`): the previous page said there was more; an `ok` answer with no
+  items becomes `empty_shell`, `low` confidence, action `retry`, signal `api-empty-after-more`.
+- `SiteMemory.check_api(body, url=..., request=...)` (JS `memory.checkApi`): per endpoint (host + path), after it
+  answered with items, 4 different requests in a row answered with no items make each further empty answer
+  `empty_shell`, `low` confidence, signal `api-empty-run`. Not saved with the memory. Each different URL query or
+  `request` is a different request, cursors and page numbers included (a blocked list paged on is caught); a request
+  over 256 characters is kept as a hash.
+- An answer counts as "no items" only when every part of it was read: JSON nested deeper than 6 objects is never
+  treated as empty.
+- JavaScript: a `Map` given to `checkApi` (the shape the package's own JSON reader gives) keeps a float as a float, so
+  `{"count": 0.0}` shows as `0.0` in a reason, as in Python (0.6.0 showed `0`).
+- README: the control-query recipe with `expect=`.
+
 ## 0.6.0 (2026-12-07)
 
 Without the new options, 1,047 of 44,244 stored results differ from 0.5.2: `action` alone in 1,043 (the two `action`

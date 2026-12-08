@@ -64,7 +64,7 @@ _BAD_STATUS = {"error", "fail", "failed", "failure"}
 
 
 def check_api(body, *, status=None, headers=None, url: Optional[str] = None, final_url: Optional[str] = None,
-              empty_is_error: bool = False, expect=None) -> PageResult:
+              empty_is_error: bool = False, expect=None, expect_more: bool = False) -> PageResult:
     """Return a verdict for one response from a JSON endpoint.
 
     body: the response as bytes or text, or the JSON you already parsed (a dict or a list).
@@ -73,14 +73,64 @@ def check_api(body, *, status=None, headers=None, url: Optional[str] = None, fin
         signal api-empty-result and low confidence by default; True makes it empty_shell (action "retry").
     expect: what a good answer must contain, as for check_page; {"keys": ["data.items", "items.0.id"]} asks for
         dotted paths that exist and are not null in the parsed JSON. An "ok" answer without it is missing_content.
+    expect_more: the previous page said there was more (a next cursor, has_next, a total above what was read). An
+        "ok" answer that holds no items (see _hollow) is then empty_shell with low confidence, action "retry", signal
+        api-empty-after-more: a list that ends early is often a quiet block, but it can also be a list that shrank.
     """
-    if expect is None:
-        return _check_api(body, status, headers, url, final_url, empty_is_error, None)
-    from .expect import apply, prepare
-    rule = prepare(expect)
-    seen = {}
+    return _checked(body, None, status=status, headers=headers, url=url, final_url=final_url,
+                    empty_is_error=empty_is_error, expect=expect, expect_more=expect_more)
+
+
+def _checked(body, seen, *, status=None, headers=None, url=None, final_url=None, empty_is_error: bool = False,
+             expect=None, expect_more: bool = False) -> PageResult:
+    """check_api's whole work; seen (a dict, or None) receives the decoded text and the parsed JSON."""
+    rule = None
+    if expect is not None:
+        from .expect import prepare
+        rule = prepare(expect)
+    if seen is None and (rule is not None or expect_more):
+        seen = {}
     result = _check_api(body, status, headers, url, final_url, empty_is_error, seen)
+    if expect_more and result.verdict == "ok" and "data" in seen and _hollow(seen["data"]):
+        result = _quiet_empty(result, Signal("api-empty-after-more", "empty_shell",
+                                             "no items, although the previous page said there were more"))
+    if rule is None:
+        return result
+    from .expect import apply
     return apply(result, rule, seen.get("text", ""), seen.get("data"))
+
+
+def _quiet_empty(result: PageResult, sig: Signal) -> PageResult:
+    """An "ok" answer turned into empty_shell (low confidence, action "retry") by a context signal; any other verdict
+    only gets the signal. Never a block verdict: the context makes the empty answer suspect, it does not prove a block."""
+    result.signals.append(sig)
+    if result.verdict == "ok":
+        result.verdict, result.action, result.confidence = "empty_shell", "retry", "low"
+        result.reason = f"{sig.id} ({sig.detail})"
+    return result
+
+
+def _hollow(data) -> bool:
+    """True for parsed JSON that holds no items: no list anywhere (dicts read to depth 6) has an element, no count
+    field (_COUNT_KEYS) is above 0, and at least one empty list is there. A record without lists is never hollow, nor
+    one with a dict deeper than that (it was not read, so it may hold items)."""
+    stack, saw = [(data, 0)], False
+    while stack:
+        v, depth = stack.pop()
+        if isinstance(v, list):
+            if v:
+                return False
+            saw = True
+        elif isinstance(v, dict) and v and depth >= 6:
+            return False
+        elif isinstance(v, dict):
+            for key, val in v.items():
+                if (key in _COUNT_KEYS and isinstance(val, (int, float)) and not isinstance(val, bool)
+                        and val > 0):
+                    return False
+                if isinstance(val, (list, dict)):
+                    stack.append((val, depth + 1))
+    return saw
 
 
 def _check_api(body, status, headers, url, final_url, empty_is_error: bool, seen) -> PageResult:

@@ -61,11 +61,12 @@ const blank = (v) => v === null || v === "" || (Array.isArray(v) && !v.length) |
 /** Python `v not in (None, "", [], {}, False, 0)`. */
 const filled = (v) => !(blank(v) || v === false || v === 0n || v === 0);
 
-/** A JS value given by the caller in Python's shapes: integral numbers become int, objects dicts. */
-function toPy(v) {
-  if (typeof v === "number") return Number.isInteger(v) ? BigInt(v) : v;
-  if (Array.isArray(v)) return v.map(toPy);
-  if (v instanceof Map) return new Map(Array.from(v, ([k, x]) => [k, toPy(x)]));
+/** A JS value given by the caller in Python's shapes: integral numbers become int, objects dicts. Inside a Map (the
+ * shape pyjson's loads gives, where int is already BigInt) a Number stays a float, so `0.0` reads as in Python. */
+function toPy(v, typed = false) {
+  if (typeof v === "number") return Number.isInteger(v) && !typed ? BigInt(v) : v;
+  if (Array.isArray(v)) return v.map((x) => toPy(x, typed));
+  if (v instanceof Map) return new Map(Array.from(v, ([k, x]) => [k, toPy(x, true)]));
   if (v && typeof v === "object") return new Map(Object.entries(v).map(([k, x]) => [k, toPy(x)]));
   return v === undefined ? null : v;
 }
@@ -299,15 +300,61 @@ function html(body, code, headers, url, finalUrl, ctype, now) {
  * body: the response as bytes or text, or JSON already parsed (an object or an array). Options: status, headers, url,
  * finalUrl as for checkPage; emptyIsError: an empty answer is empty_shell (action "retry") instead of a low-confidence
  * "ok"; now (epoch ms for Retry-After dates); expect: what a good answer must contain, as for checkPage
- * ({ keys: ["data.items", "items.0.id"] } asks for dotted paths that exist and are not null in the parsed JSON).
+ * ({ keys: ["data.items", "items.0.id"] } asks for dotted paths that exist and are not null in the parsed JSON);
+ * expectMore: the previous page said there was more, so an "ok" answer with no items (see hollow) is empty_shell with
+ * low confidence, action "retry", signal api-empty-after-more.
  */
 function checkApi(body, opts = {}) {
-  if (opts.expect === undefined || opts.expect === null) return checkApiCore(body, opts, null);
-  const { prepare, apply } = require("./expect");
-  const rule = prepare(opts.expect);
-  const seen = {};
-  const result = checkApiCore(body, opts, seen);
-  return apply(result, rule, seen.text === undefined ? "" : seen.text, seen.data);
+  return checked(body, null, opts);
+}
+
+/** checkApi's whole work; seen (an object, or null) receives the decoded text and the parsed JSON. */
+function checked(body, seen, opts) {
+  let rule = null;
+  if (opts.expect !== undefined && opts.expect !== null) rule = require("./expect").prepare(opts.expect);
+  if (seen === null && (rule !== null || opts.expectMore)) seen = {};
+  let res = checkApiCore(body, opts, seen);
+  if (opts.expectMore && res.verdict === "ok" && seen.data !== undefined && hollow(seen.data)) {
+    res = quietEmpty(res, signal("api-empty-after-more", "empty_shell", "no items, although the previous page said there were more"));
+  }
+  if (rule === null) return res;
+  return require("./expect").apply(res, rule, seen.text === undefined ? "" : seen.text, seen.data);
+}
+
+/** An "ok" answer turned into empty_shell (low confidence, action "retry") by a context signal; any other verdict only
+ * gets the signal. Never a block verdict: the context makes the empty answer suspect, it does not prove a block. */
+function quietEmpty(res, sig) {
+  res.signals.push(sig);
+  if (res.verdict === "ok") {
+    res.verdict = "empty_shell";
+    res.action = "retry";
+    res.confidence = "low";
+    res.reason = `${sig.id} (${sig.detail})`;
+  }
+  return res;
+}
+
+/** True for parsed JSON that holds no items: no list anywhere (dicts read to depth 6) has an element, no count field is
+ * above 0, and at least one empty list is there. A record without lists is never hollow, nor one with a dict deeper than
+ * that (it was not read, so it may hold items). */
+function hollow(data) {
+  const stack = [[data, 0]];
+  let saw = false;
+  while (stack.length) {
+    const [v, depth] = stack.pop();
+    if (Array.isArray(v)) {
+      if (v.length) return false;
+      saw = true;
+    } else if (isDict(v) && v.size && depth >= 6) {
+      return false;
+    } else if (isDict(v)) {
+      for (const [key, val] of v) {
+        if (COUNT_KEYS.has(key) && isNum(val) && val > 0) return false;
+        if (Array.isArray(val) || isDict(val)) stack.push([val, depth + 1]);
+      }
+    }
+  }
+  return saw;
 }
 
 /** checkApi without expect; seen (an object, or null) receives the decoded text and the parsed JSON. */
@@ -386,4 +433,4 @@ function checkApiCore(body, opts, seen) {
   return judge(data, code, sent, ctype, emptyIsError, cpLen(text), now);
 }
 
-module.exports = { checkApi };
+module.exports = { checkApi, checked, hollow, quietEmpty };

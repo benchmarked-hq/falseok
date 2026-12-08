@@ -160,6 +160,9 @@ export interface CheckApiOptions {
   now?: number;
   /** What a good page must contain; an "ok" page without it becomes missing_content. Throws on a value that cannot be one. */
   expect?: Expect | null;
+  /** The previous page said there was more: an "ok" answer with no items becomes empty_shell (low confidence, action
+   * "retry", signal api-empty-after-more). */
+  expectMore?: boolean;
 }
 
 /** The verdict on one answer from a JSON endpoint: the body as text or bytes, or JSON you already parsed. */
@@ -201,6 +204,10 @@ export class SiteMemory {
   checkPage(html: PageInput, options?: CheckOptions & { learn?: boolean }): PageResult;
   /** checkResponse with the site's memory; `learn: false` checks without remembering. */
   checkResponse(res: HttpResponseLike, body?: ResponseBody | null, options?: CheckOptions & { learn?: boolean }): PageResult;
+  /** checkApi with the endpoint's memory (url needed): after the endpoint answered with items, 4 different requests in
+   * a row answered with no items make each further empty answer empty_shell (low confidence, signal api-empty-run).
+   * request: what tells requests at the same address apart (a POST or GraphQL body); default the url's path and query. */
+  checkApi(body: PageInput | object | unknown[] | null, options?: CheckApiOptions & { request?: string | null }): PageResult;
   /** A made-up sibling of url (same scheme, host and directory) that cannot exist; `seed` makes it repeatable. */
   probeUrl(url: string, options?: { seed?: number | string | null }): string;
   /** Remember the site's answer to a probeUrl address (the caller fetched it); later pages that are the same

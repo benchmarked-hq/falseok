@@ -48,6 +48,13 @@ SURE_BITS = 1  # a copy of the home page this close, title included, is called w
 PER_HOST = 200  # records kept per host, oldest dropped first
 PROBES = 3  # probe answers kept per host (fingerprints, targets and addresses each), oldest dropped first
 PENDING = 8  # probe_url addresses per host whose anchor is remembered until registered, oldest dropped first
+# EMPTY_RUN: different requests in a row that an API endpoint answered with no items, after it had answered with items,
+# before check_api calls the next empty answer suspect (api-empty-run). Measured on 7 free public search APIs with real
+# empty searches (31% of the answers, in 200 random orders per API): false flags per 1,000 answers 70.9 at 2, 18.7 at
+# 3, 4.1 at 4, 1.0 at 5; a quiet block is caught after EMPTY_RUN - 1 lost answers.
+# One empty answer alone is never flagged: real searches find nothing.
+EMPTY_RUN = 4
+ENDPOINTS = 1000  # API endpoints remembered (host + path), the least recently used dropped first
 _TEXT_CAP = 8_000  # characters of visible text fingerprinted: what the core reads anyway (the whole page's length too)
 
 _WORD = re.compile(r"\w+")
@@ -172,6 +179,8 @@ class SiteMemory:
         self.probes: Dict[str, dict] = {}
         # host -> {probe path: anchor key}: which page each probe_url address was made next to (not saved)
         self.pending: Dict[str, "OrderedDict[str, str]"] = {}
+        # "host path" -> {"full": answered with items once, "run": request keys of the empty answers since} (not saved)
+        self.endpoints: "OrderedDict[str, dict]" = OrderedDict()
 
     def __len__(self) -> int:
         return sum(len(v) for v in self.hosts.values())
@@ -388,6 +397,40 @@ class SiteMemory:
         from .adapters import response_values
         html, kw = response_values(resp, body, **options)
         return self.check_page(html, **kw)
+
+    def check_api(self, body, *, url=None, request=None, **options) -> PageResult:
+        """falseok.check_api with the endpoint's memory: same arguments (url is needed for the memory), plus request,
+        what tells this request apart from others at the same address (a POST or GraphQL body, as text; default: the
+        url's path and query). After the endpoint (host + path) answered with items, EMPTY_RUN different requests in a
+        row answered with no items make that answer, and every next empty one, empty_shell with low confidence,
+        action "retry", signal api-empty-run. Answers with an error verdict are judged as usual and not counted."""
+        from .api import _checked, _hollow, _quiet_empty
+        seen = {}
+        result = _checked(body, seen, url=url, **options)
+        url, request = (v.decode("utf-8", "replace") if isinstance(v, (bytes, bytearray)) else v for v in (url, request))
+        at = _parts(str(url)) if url else None
+        if (at is None or not at[0] or "data" not in seen or result.content_kind != "data"
+                or result.verdict not in ("ok", "empty_shell", "missing_content")):
+            return result
+        path = at[1].rstrip("/") or "/"
+        name = f"{at[0]} {path}"
+        point = self.endpoints.pop(name, None) or {"full": False, "run": []}
+        self.endpoints[name] = point
+        while len(self.endpoints) > ENDPOINTS:
+            self.endpoints.popitem(last=False)
+        if not _hollow(seen["data"]):
+            point["full"], point["run"] = True, []
+            return result
+        key = str(request) if request is not None else at[4] + (f"?{at[3]}" if at[3] else "")
+        if len(key) > 256:  # a big POST body is kept as a hash, so 1,000 endpoints stay small
+            key = blake2b(key.encode("utf-8", "surrogatepass"), digest_size=16).hexdigest()
+        if key not in point["run"]:
+            point["run"].append(key)
+            del point["run"][:-EMPTY_RUN]
+        if not point["full"] or len(point["run"]) < EMPTY_RUN:
+            return result
+        return _quiet_empty(result, Signal("api-empty-run", "empty_shell", f"{EMPTY_RUN}+ different requests in a row "
+                                           f"came back empty from {path}, which answered with items before"))
 
     def to_dict(self) -> dict:
         """The memory as plain JSON-ready data."""

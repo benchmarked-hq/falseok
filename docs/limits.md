@@ -28,6 +28,17 @@ from your own browser; the library never opens one and never fetches anything.
 **JSON APIs are not benchmarked.** The [API check](api.md) follows documented error conventions and is unit-tested,
 but there is no labelled set of real API answers to measure it on, so we quote no accuracy for it.
 
+**A block that answers with a valid, empty result.** Some APIs answer a client they have blocked with `200` and
+well-formed JSON holding zero results. One such answer is indistinguishable from a real search with no results, and
+falseok does not guess: alone it stays `ok` (low confidence, signal `api-empty-result`). Only context helps: a control
+query that always has results, checked with `expect=` (the reliable way), the previous page's "there is more"
+(`expect_more=True`), or `SiteMemory.check_api` noticing several different requests in a row come back empty from an
+endpoint that answered with items before. The memory rule needs a few lost requests before it speaks, and a run of
+searches that really find nothing can look the same; both rules only lower trust (`empty_shell`, low confidence).
+"No items" means no list with an element and no count above 0, so on an endpoint that returns single records (`?id=5`)
+a few records in a row whose lists are all empty look like a quiet block: use the memory rule on list and search
+endpoints only.
+
 **Very short real pages.** A splash page with a logo and one link, or a real page of a few lines, looks like an empty
 shell. falseok may flag it; when such a page still carries a link or an image, the verdict is `low` confidence, not
 `high`, so you can send it for a second look instead of dropping it.

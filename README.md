@@ -19,7 +19,7 @@ falseok data today.json --vs yesterday.json
 Python and JavaScript (`npm install falseok`, the same page verdicts), zero dependencies, works with whatever fetches
 your pages. It recognises blocks. It never tries to get around them.
 
-Latest release: **0.6.0** (7 Dec 2026): pass it your HTTP client's response, say what a good page holds, teach it a site's "not found" page, stop a run that has gone bad; JavaScript a third faster. [What's new](#whats-new) · [Changelog](https://github.com/benchmarked-hq/falseok/blob/main/CHANGELOG.md)
+Latest release: **0.7.0** (8 Dec 2026): catch an API that blocks you with a valid, empty answer (`200`, well-formed JSON, zero results for every request). [What's new](#whats-new) · [Changelog](https://github.com/benchmarked-hq/falseok/blob/main/CHANGELOG.md)
 
 No install: the same check runs as a free actor on the Apify Store. Paste a list of URLs and get a verdict for each one:
 [Blocked Page & Fake 200 OK Checker](https://apify.com/benchmarked/blocked-page-checker).
@@ -102,6 +102,20 @@ The first five versions on an earlier fresh set and its made-up addresses:
 </p>
 
 ## What's new
+
+### 0.7 (8 Dec 2026): the block that looks like "no results"
+
+A large public search API, after many fast requests from one address, kept answering every search with `200` and
+`{"data": {"search": {"count": 0, "edges": []}}}`: valid, well formed, and empty only because the client was blocked.
+One such answer looks exactly like a search that found nothing, so 0.7 adds two optional ways to give falseok the
+context it needs: `expect_more=True` (the previous page said there was more) and `SiteMemory.check_api` (the endpoint
+answered with items, then 4 different requests in a row came back empty). Both only lower trust (`empty_shell`, `low`
+confidence, action `retry`). Without them every result is the same as 0.6.0, in both languages. Recipe and limits:
+[When the block is a valid, empty answer](#when-the-block-is-a-valid-empty-answer).
+
+On 278 answers from 8 free public search APIs, a third of the searches made up so they really found nothing, shuffled
+into 1,600 random orders, the memory rule flagged 4.1 of 1,000 real answers and caught every simulated block that had
+at least 4 answers left.
 
 ### 0.6 (7 Dec 2026): tell it about the site
 
@@ -438,6 +452,35 @@ falseok api answer.json --status 200
 Error envelopes (problem details, JSON:API and GraphQL `errors`, `success: false` and the like), an error status, an
 HTML block page where JSON was expected, a cut-off or empty answer. Same verdicts and result fields as a page. Unit-tested,
 not benchmarked: [docs/api.md](https://github.com/benchmarked-hq/falseok/blob/main/docs/api.md).
+
+### When the block is a valid, empty answer
+
+Some APIs, once they decide you asked too much, keep answering `200` with perfectly formed JSON and zero results
+for every request, for example `{"data": {"search": {"count": 0, "edges": [], "page_info": {"end_cursor": null}}}}`. One such answer cannot be told apart from a search that really found
+nothing, so falseok needs context from you. Three ways, strongest first:
+
+```python
+import falseok
+
+# 1. Control query (recommended): one request that always has results, checked with expect=.
+#    If it comes back empty, every empty answer around it is suspect.
+r = falseok.check_api(control.content, status=control.status_code, expect={"keys": ["items.0"]})
+if r.verdict != "ok":           # missing_content: the "always has results" query found nothing
+    ...                         # stop or slow down; do not record the empty searches as "no results"
+
+# 2. Pagination: the previous page said there was more, this one is empty.
+r = falseok.check_api(page2.content, expect_more=True)   # empty_shell, low confidence, signal api-empty-after-more
+
+# 3. Memory: the endpoint answered with items before, then several different requests in a row came back empty.
+mem = falseok.SiteMemory()
+r = mem.check_api(resp.content, url=resp.url, request=graphql_body)   # empty_shell, signal api-empty-run
+```
+
+Both new signals give `empty_shell` with `low` confidence and action `retry`, never a block verdict: they make an empty
+answer suspect, they do not prove a block. Without `expect_more` or `SiteMemory.check_api` nothing changes. In
+JavaScript: `checkApi(body, { expectMore: true })` and `memory.checkApi(body, { url, request })`. The memory counts
+every different query string or `request` as a different request, cursors and page numbers included, and is meant for
+list and search endpoints: on an endpoint that returns single records, records whose lists are all empty look the same.
 
 ## Share the results
 

@@ -21,6 +21,10 @@ const PER_HOST = 200; // records kept per host, oldest dropped first
 const TEXT_CAP = 8000; // characters of visible text fingerprinted
 const PROBES = 3; // probe answers kept per host (fingerprints, targets and addresses each), oldest dropped first
 const PENDING = 8; // probeUrl addresses per host whose anchor is remembered until registered, oldest dropped first
+// Different requests in a row an API endpoint answered with no items, after it had answered with items, before checkApi
+// calls the next empty answer suspect (api-empty-run). Measured as written in memory.py.
+const EMPTY_RUN = 4;
+const ENDPOINTS = 1000; // API endpoints remembered (host + path), the least recently used dropped first
 
 const WORDS = new RegExp(`[${WORD}]+`, "gu");
 const LANG = rx(String.raw`^/[a-z]{2}(?:[-_][a-z]{2,4})?(?=/|$)`, "", "");
@@ -470,6 +474,42 @@ class SiteMemory {
     this.hosts = new Map();
     this.probes = new Map(); // host -> { honest, p: [probe paths, lower-case], f: [records], to: [[host, key]] }
     this.pending = new Map(); // host -> Map(probe path -> anchor key): which page each probeUrl address was made next to
+    this.endpoints = new Map(); // "host path" -> { full, run: request keys of the empty answers since } (not saved)
+  }
+
+  /** checkApi with the endpoint's memory: checkApi's options (url is needed for the memory) plus request, what tells
+   * this request apart from others at the same address (a POST or GraphQL body, as text; default: the url's path and
+   * query). After the endpoint (host + path) answered with items, EMPTY_RUN different requests in a row answered with
+   * no items make that answer, and every next empty one, empty_shell with low confidence, signal api-empty-run. */
+  checkApi(body, opts = {}) {
+    const { checked, hollow, quietEmpty } = require("./api");
+    const { request = null, ...rest } = opts;
+    const seen = {};
+    const res = checked(body, seen, rest);
+    const url = rest.url === undefined || rest.url === null ? null : addrText(rest.url);
+    const at = url ? parts(url) : null;
+    if (at === null || !at[0] || seen.data === undefined || res.content_kind !== "data"
+      || !["ok", "empty_shell", "missing_content"].includes(res.verdict)) return res;
+    const path = at[1].replace(/\/+$/, "") || "/";
+    const name = `${at[0]} ${path}`;
+    const point = this.endpoints.get(name) || { full: false, run: [] };
+    this.endpoints.delete(name);
+    this.endpoints.set(name, point);
+    while (this.endpoints.size > ENDPOINTS) this.endpoints.delete(this.endpoints.keys().next().value);
+    if (!hollow(seen.data)) {
+      point.full = true;
+      point.run = [];
+      return res;
+    }
+    let key = request !== null && request !== undefined ? addrText(request) : at[4] + (at[3] ? `?${at[3]}` : "");
+    // a big POST body is kept as a hash, so 1,000 endpoints stay small (Python counts code points, JS UTF-16 units)
+    if (key.length > 256) key = crypto.createHash("sha256").update(key).digest("hex");
+    if (!point.run.includes(key)) {
+      point.run.push(key);
+      point.run = point.run.slice(-EMPTY_RUN);
+    }
+    if (!point.full || point.run.length < EMPTY_RUN) return res;
+    return quietEmpty(res, signal("api-empty-run", "empty_shell", `${EMPTY_RUN}+ different requests in a row came back empty from ${path}, which answered with items before`));
   }
 
   /** How many records are kept, all sites together. */

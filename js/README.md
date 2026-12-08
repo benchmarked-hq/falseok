@@ -83,6 +83,24 @@ const r = checkApi(body, { status: res.status, headers: Object.fromEntries(res.h
 if (r.verdict !== "ok") console.log(r.verdict, r.reason, r.action);  // e.g. rate_limited ... backoff
 ```
 
+### New in 0.7: the block that looks like "no results"
+
+Some APIs answer a blocked client with `200` and valid JSON holding zero results, for every request. Give it context:
+
+```js
+const { checkApi, SiteMemory } = require("falseok");
+
+// the previous page said there was more, this one is empty: empty_shell, low confidence, api-empty-after-more
+checkApi(body, { expectMore: true });
+
+// the endpoint had items, then 4 different requests in a row came back empty: empty_shell, api-empty-run
+const memory = new SiteMemory();
+memory.checkApi(body, { url, request: graphqlBody });
+
+// the strongest check: a control query that always has results
+checkApi(controlBody, { expect: { keys: ["items.0"] } });  // "missing_content" if it came back empty
+```
+
 ### New in 0.6: tell it about the site
 
 ```js
