@@ -24,6 +24,10 @@ Latest release: **0.7.0** (8 Dec 2026): catch an API that blocks you with a vali
 No install: the same check runs as a free actor on the Apify Store. Paste a list of URLs and get a verdict for each one:
 [Blocked Page & Fake 200 OK Checker](https://apify.com/benchmarked/blocked-page-checker).
 
+For AI agents: [falseok-mcp](https://github.com/benchmarked-hq/falseok-mcp), an MCP server with the same checks
+(`npx -y falseok-mcp`). In GitHub Actions: [falseok-action](https://github.com/benchmarked-hq/falseok-action) fails
+the build when your scraper starts saving block pages.
+
 We run it ourselves: every [Benchmarked scraper on the Apify Store](https://apify.com/benchmarked) passes each page
 and API answer it reads through falseok and saves the counts with the run.
 
@@ -519,6 +523,17 @@ Exit code `0` = fine, `1` = something is wrong, `2` = the input could not be rea
 
 ```bash
 falseok data out/today.jsonl --vs out/last_good.jsonl && cp out/today.jsonl out/last_good.jsonl
+```
+
+On GitHub, [falseok-action](https://github.com/benchmarked-hq/falseok-action) does it in one step, with a note on
+each failing file and a summary of the run:
+
+```yaml
+- uses: benchmarked-hq/falseok-action@v1
+  with:
+    pages: output/**/*.html
+    data: output/today.jsonl
+    data-baseline: output/last_good.jsonl
 ```
 
 ## From Python
