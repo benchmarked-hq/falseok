@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.8.0 (2026-12-09)
+
+Fewer false captcha alarms on normal pages, and more error pages served as `200` caught. Same results as 0.7.0 in
+both languages on every page these changes do not touch (218 of 41,664 stored unlabelled pages differ, most of them
+Cloudflare error pages now caught).
+
+- Captcha widgets (reCAPTCHA, hCaptcha, Turnstile) count only when they sit in the page's real markup: a tag, with the
+  widget's exact class name. A widget address inside a cookie-banner vendor list, a script's JSON, a stylesheet or
+  plain text no longer makes a normal page `captcha` (the case that started it: a contact page whose cookie-consent
+  settings named hCaptcha).
+- A captcha inside a form the visitor fills in (contact, comment, newsletter, signup) guards that form, not the page:
+  the page stays `ok`. A captcha beside a login form on a short page is now `login_wall` (it was `captcha`).
+- New rules for error pages served with `200`: Cloudflare 5xx (`cf-error-5xx`) and 1xxx (`cf-error-1xxx`) error
+  pages, F5 "The requested URL was rejected" (`f5-url-rejected`, also by its support ID), Fortinet "Web Page Blocked"
+  (`fortinet-web-blocked`). Verdict `soft_block`.
+- The Akamai "Access Denied" rule needs all four parts of its "Reference #" line.
+- A body that cannot be read as a page (binary, PDF) still gets the header rules, and a status of 400 or more makes
+  it `http_error`.
+- `disable_ids` / `allow_categories` (JS `disableIds` / `allowCategories`) now apply before the "not rendered" test,
+  so a rule you turned off no longer hides an empty page.
+
+On the three public benchmark sets (HTML only; they also helped choose between candidate rules, so not a fresh-set
+proof): wrong verdicts 6.34% -> 5.93%, false alarms 56 -> 54, other
+refusals dressed as pages missed 543 -> 494. With the status code and headers given, as in the README table, most of
+these pages were already caught by their error status: that table is the same with 0.8.0, and on the harder set 2
+fewer real pages are flagged (18 -> 16 of 2,657).
+
 ## 0.7.0 (2026-12-08)
 
 A block that answers with a valid, empty API result (`200`, well-formed JSON, zero results for every request). Without

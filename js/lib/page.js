@@ -711,6 +711,113 @@ function formBox(m) {
   return search(PAGE_LANDMARK, form) || form.includes("__VIEWSTATE") ? form : " ";
 }
 
+// The captcha widget rules and the "are you human" label beside one: a form's captcha guards that form (page.py).
+const WIDGET_IDS = new Set(["recaptcha-widget", "hcaptcha-widget", "turnstile-widget"]);
+const FORM_GUARDS = new Set([...WIDGET_IDS, "are-you-human"]);
+const FORM_OPEN = rx(String.raw`<${anycase("form")}(?=[\t\n\r\f />])`);
+const FORM_END = rx(String.raw`</${anycase("form")}(?=[\t\n\r\f />])`);
+const TEXTAREA_TAG = rx(String.raw`<${anycase("textarea")}(?=[\t\n\r\f />])([^>]*)>`);
+const WIDGET_NAME = rx("g-recaptcha|h-captcha|cf-turnstile", "i");
+const NAME_CHAR = rx(String.raw`[\w-]`, "", "y");
+const GLOBAL_RX = new WeakMap();
+
+/** Fields of a form the visitor types into, the captcha's own left out (its answer box and response fields). */
+function fillFields(form) {
+  let n = 0;
+  for (const tag of finditer(INPUT_TAG, form)) {
+    const low = tag[1].toLowerCase();
+    if (low.includes("captcha") || low.includes("turnstile")) continue;
+    const a = attrMap(tag[1]);
+    if (!NOT_FIELD.includes((a.type || "").toLowerCase()) && !("disabled" in a)) n++;
+  }
+  for (const tag of finditer(TEXTAREA_TAG, form)) {
+    const low = tag[1].toLowerCase();
+    if (!low.includes("captcha") && !low.includes("turnstile") && !low.includes("disabled")) n++;
+  }
+  return n;
+}
+
+/** Python's s.rfind(ch, lo, hi). */
+function rfind(s, ch, lo, hi) {
+  if (hi <= lo) return -1;
+  const i = s.lastIndexOf(ch, hi - 1);
+  return i >= lo ? i : -1;
+}
+
+/** A name character (Python's [\w-]) at index i, or in the code point that ends right before it (after = false). */
+function nameChar(s, i, after) {
+  if (!after) {
+    if (i <= 0) return false;
+    const c = s.charCodeAt(i - 1);
+    i -= c >= 0xdc00 && c <= 0xdfff && i >= 2 && s.charCodeAt(i - 2) >= 0xd800 && s.charCodeAt(i - 2) <= 0xdbff ? 2 : 1;
+  }
+  NAME_CHAR.lastIndex = i;
+  return NAME_CHAR.test(s);
+}
+
+/** The first match of a widget rule `re` in the markup that can be a gate (inside a tag, the widget's own class
+ * name, none of its matches inside a form the visitor fills in), or null; as page.py's _widget_gate. */
+function widgetGate(re, mk) {
+  // a rule's _rx is compiled without "g" (exec always from 0): its global twin walks the matches, made once per rule
+  let g = GLOBAL_RX.get(re);
+  if (!g) GLOBAL_RX.set(re, g = new RegExp(re.source, re.flags + "g"));
+  re = g;
+  let first = null;
+  let seen = 0, start = null, closed = false;
+  const judged = new Map();
+  let upto = 0, lt = -1, gt = -1;
+  // The next "<form" and "</form" found so far (undefined: not searched yet): one pass over the page in all.
+  let nf, ne;
+  for (const m of finditer(re, mk)) {
+    const at = m.index;
+    lt = Math.max(lt, rfind(mk, "<", upto, at));
+    gt = Math.max(gt, rfind(mk, ">", upto, at));
+    upto = at;
+    if (lt <= gt) continue; // in the page's text, not in a tag
+    const name = search(WIDGET_NAME, m[0]);
+    if (name) {
+      const a = at + name.index, b = a + name[0].length;
+      if (nameChar(mk, b, true) || nameChar(mk, a, false)) continue;
+    }
+    if (nf === undefined) nf = search(FORM_OPEN, mk, 0);
+    // Python searches mk[seen:at]: the "<form" and the character after it lie before at
+    while (nf !== null && nf.index + 5 < at) {
+      start = nf.index;
+      closed = false;
+      nf = search(FORM_OPEN, mk, nf.index + nf[0].length);
+    }
+    if (start !== null && !closed) {
+      const from = Math.max(start, seen);
+      if (ne === undefined || (ne !== null && ne.index < from)) ne = search(FORM_END, mk, from);
+      closed = ne !== null && ne.index + 6 < at;
+    }
+    seen = at;
+    if (start !== null && !closed) {
+      if (!judged.has(start)) {
+        const end = search(FORM_END, mk, at);
+        judged.set(start, fillFields(mk.slice(start, end ? end.index : mk.length)) > 0);
+      }
+      if (judged.get(start)) return null; // the page's captcha guards a form the visitor fills in
+    }
+    if (first === null) first = m;
+  }
+  return first;
+}
+
+/** The header rules' signals alone, for a body that cannot be read as a page. */
+function headerSignals(signatures, sent) {
+  const found = [];
+  if (!sent.size) return found;
+  for (const s of signatures) {
+    if (s.in !== "header") continue;
+    const value = sent.get(s._header || strip(String(s.header || "")).toLowerCase());
+    if (value !== undefined && search(s._rx, value)) {
+      found.push(signal(s.id, s.category, `header: "${s.header}: ${cpSlice(value, 80)}"`, s.vendor === undefined ? null : s.vendor));
+    }
+  }
+  return found;
+}
+
 /** Raw bytes as a Buffer, or null for text. */
 function asBytes(html) {
   if (Buffer.isBuffer(html)) return html;
@@ -1111,6 +1218,7 @@ function countIn(words, s) {
 
 function wordsMissing(words, result, reader) {
   words = Array.from(new Set(words));
+  if (!words.length) return false; // no word asked for: none can be missing
   const title = fold(result.title);
   if (3 * countIn(words, title) > PATH_TITLE_THIRDS * words.length) return false;
   const text = reader.text;
@@ -1418,6 +1526,17 @@ function checkPage(html, opts = {}) {
   if (looksBinary(raw)) {
     result.verdict = "not_html";
     result.reason = "binary or compressed data, not an HTML page";
+    // A body that cannot be read as a page still has its headers and status: the service's word counts first.
+    const told = headerSignals(signatures, sent);
+    if (told.length) {
+      const cats = new Set(told.map((x) => x.category));
+      const top = PRIORITY.find((c) => cats.has(c));
+      const first = told.find((x) => x.category === top);
+      Object.assign(result, { verdict: top, reason: `${first.id} (${first.detail})`, signals: told, vendor: first.vendor });
+    } else if (status !== null && status >= 400) {
+      result.verdict = "http_error";
+      result.reason = `HTTP status ${status}`;
+    }
     finish(result, status, sent, packed, packed ? "compressed" : "binary", [null, null, 0], now);
     return expect === null ? result : require("./expect").apply(result, expect, raw);
   }
@@ -1481,7 +1600,8 @@ function checkPage(html, opts = {}) {
     } else {
       hay = raw;
     }
-    const m = search(s._rx, hay);
+    let m = search(s._rx, hay);
+    if (m && WIDGET_IDS.has(s.id)) m = widgetGate(s._rx, reader.markup); // read again in the markup a browser reads
     if (m) signals.push(signal(s.id, s.category, `${where}: "${cpSlice(m[0], 80)}"`, s.vendor === undefined ? null : s.vendor));
   }
 
@@ -1490,8 +1610,9 @@ function checkPage(html, opts = {}) {
   const captcha = () => signals.some((x) => x.category === "captcha");
   const passwords = tlen < 1500 || captcha() ? reader.passwordInputs : 0;
   if (passwords >= 2 || (passwords && tlen >= LOGIN_SIDE_TEXT && captcha() && reader.textOutsideForms >= LOGIN_SIDE_TEXT)) {
-    signals = signals.filter((x) => x.category !== "captcha");
+    signals = signals.filter((x) => !FORM_GUARDS.has(x.id)); // a vendor's gate, a header or a captcha title stays
   } else if (tlen < 1500 && passwords && (tlen < LOGIN_SIDE_TEXT || reader.textOutsideForms < LOGIN_SIDE_TEXT)) {
+    signals = signals.filter((x) => !FORM_GUARDS.has(x.id)); // the captcha box guards the login form
     signals.push(signal("password-form", "login_wall", `password field, only ${tlen} chars of text`));
   }
   const appShell = minText <= tlen && tlen < SHELL_TEXT && reader.scripts >= SHELL_SCRIPTS && reader.notRendered;
@@ -1518,6 +1639,11 @@ function checkPage(html, opts = {}) {
           + `${reader.scripts} scripts): the content never rendered`));
       }
     }
+  }
+  if (signals.length && (disableIds !== null || (allowed && allowed.size))) {
+    // What the caller turned off is gone before the test below: a disabled main-empty leaves room for not-rendered.
+    const off = disableIds !== null ? namesOf(disableIds) : new Set();
+    signals = signals.filter((x) => !off.has(x.id) && (!(allowed && allowed.size) || !allowed.has(x.category)));
   }
   if (tlen >= minText && reader.scripts && !signals.some((x) => x.category === "empty_shell")) {
     const note = unrendered(reader, tlen);

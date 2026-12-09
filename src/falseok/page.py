@@ -115,8 +115,8 @@ _QUERY_WORDS = re.compile(r"[^\W\d_][\w -]*")
 # "Not found" phrase rules that a search with no results also says ("no pages were found"): on a search address that
 # the page answers (its term shown), they are the answer, not a missing page (_search_answered). A "404" is not.
 _NOT_FOUND_WORDS = {"not-found-short", "not-found-text", "not-found-heading", "not-found-title", "not-found-title-long"}
-# An <input> tag, and its name and quoted value: a search box filled with the term, for a page checked without its address.
-_INPUT_TAG = re.compile(r"<input\b[^>]{0,500}>", re.I)
+# An <input> tag's name and quoted value (the tag: _INPUT_TAG below): a search box filled with the term, for a page
+# checked without its address.
 _INPUT_NAME = re.compile(r"""\bname[\t\n\r\f ]*=[\t\n\r\f ]*["']?([\w-]+)""", re.I)
 _INPUT_VALUE = re.compile(r"""\bvalue[\t\n\r\f ]*=[\t\n\r\f ]*(["'])(.*?)\1""", re.I | re.S)
 # An empty-shell verdict on a status-200 page with some text (under SURE_EMPTY_TEXT) that still shows an image or a
@@ -1465,6 +1465,78 @@ def _retry_after(sent: dict) -> Optional[float]:
     return float(max(0, round((when - datetime.now(timezone.utc)).total_seconds())))
 
 
+# The captcha widget rules (a box a visitor may meet on a normal page too) and the "are you human" label beside one:
+# a form's captcha guards that form, it does not block the page (check_page drops only these, never a vendor's gate).
+_WIDGET_IDS = frozenset({"recaptcha-widget", "hcaptcha-widget", "turnstile-widget"})
+_FORM_GUARDS = _WIDGET_IDS | {"are-you-human"}
+_FORM_OPEN = re.compile(r"<%s(?=[\t\n\r\f />])" % _anycase("form"))
+_FORM_END = re.compile(r"</%s(?=[\t\n\r\f />])" % _anycase("form"))
+_TEXTAREA_TAG = re.compile(r"<%s(?=[\t\n\r\f />])([^>]*)>" % _anycase("textarea"))
+# The widget's own class name in a match; a longer name (g-recaptcha-response, search-captcha) is another class.
+_WIDGET_NAME = re.compile(r"g-recaptcha|h-captcha|cf-turnstile", re.I)
+_NAME_CHAR = re.compile(r"[\w-]")
+
+
+def _fill_fields(form: str) -> int:
+    """Fields of a form the visitor types into, the captcha's own left out (its answer box and response fields)."""
+    fields = 0
+    for tag in _INPUT_TAG.finditer(form):
+        low = tag.group(1).lower()
+        if "captcha" in low or "turnstile" in low:
+            continue
+        attrs = {m.group(1).lower(): (m.group(2) or "").strip("\"'") for m in _ATTR.finditer(tag.group(1))}
+        fields += attrs.get("type", "").lower() not in _NOT_FIELD and "disabled" not in attrs
+    for tag in _TEXTAREA_TAG.finditer(form):
+        low = tag.group(1).lower()
+        fields += "captcha" not in low and "turnstile" not in low and "disabled" not in low
+    return fields
+
+
+def _widget_gate(rx, mk: str):
+    """A captcha widget rule's first match that can be a gate, or None: inside a tag of the markup (not in script or
+    style content, a comment or the page's words), the widget's own class name (not g-recaptcha-response), and none
+    of its matches inside a form the visitor fills in (a typing field: the widget guards that form)."""
+    first = None
+    # One pass over the page for the forms, whatever the number of matches: the markup before `seen` was searched.
+    seen, start, closed, judged = 0, None, False, {}  # last <form> start, closed before `seen`; start -> fill-in form
+    upto, lt, gt = 0, -1, -1  # the last "<" and ">" before `upto`
+    for m in rx.finditer(mk):
+        at = m.start()
+        lt, gt, upto = max(lt, mk.rfind("<", upto, at)), max(gt, mk.rfind(">", upto, at)), at
+        if lt <= gt:
+            continue  # in the page's text, not in a tag
+        name = _WIDGET_NAME.search(m.group(0))
+        if name:
+            a, b = at + name.start(), at + name.end()
+            if _NAME_CHAR.match(mk, b) or (a and _NAME_CHAR.match(mk, a - 1)):
+                continue
+        for f in _FORM_OPEN.finditer(mk, seen, at):
+            start, closed = f.start(), False
+        if start is not None and not closed:
+            closed = _FORM_END.search(mk, max(start, seen), at) is not None
+        seen = at
+        if start is not None and not closed:
+            if start not in judged:
+                end = _FORM_END.search(mk, at)
+                judged[start] = bool(_fill_fields(mk[start:end.start() if end else len(mk)]))
+            if judged[start]:
+                return None  # the page's captcha guards a form the visitor fills in
+        if first is None:
+            first = m
+    return first
+
+
+def _header_signals(signatures, sent: dict) -> list:
+    """The header rules' signals alone: the service's own word, for a body that cannot be read as a page."""
+    found = []
+    for s in signatures:
+        if s.get("in") == "header" and sent:
+            value = sent.get(s.get("_header") or str(s.get("header", "")).strip().lower())
+            if value is not None and s["_rx"].search(value):
+                found.append(Signal(s["id"], s["category"], f'header: "{s["header"]}: {value[:80]}"', s.get("vendor")))
+    return found
+
+
 def _signal_confidence(sig: Signal, tlen: int = 0, signals: tuple = ()) -> str:
     """How sure one signal is, by the rules beside _SIGNAL_CONFIDENCE (tlen: the page's text; signals: all of them)."""
     if sig.detail.startswith('header: "'):
@@ -1508,6 +1580,8 @@ def _words_missing(words: tuple, result: PageResult, reader: "_Page") -> bool:
     """True when a page written in Latin letters shows at most PATH_TITLE_THIRDS thirds of an address's (distinct)
     words in its title and at most PATH_TEXT_THIRDS thirds in its visible text outside links and buttons (_LABELS)."""
     words = tuple(dict.fromkeys(words))
+    if not words:
+        return False  # no word asked for: none can be missing
     title = _fold(result.title)
     if 3 * sum(w in title for w in words) > PATH_TITLE_THIRDS * len(words):
         return False
@@ -1765,8 +1839,16 @@ def check_page(
         result.confidence = "high"  # sure by its first bytes
         return result if expect is None else _expect(result, expect, raw, utf8)
     if _looks_binary(raw):
-        result = _finish(PageResult("not_html", "binary or compressed data, not an HTML page"), status, sent, packed,
-                         "compressed" if packed else "binary")
+        result = PageResult("not_html", "binary or compressed data, not an HTML page")
+        # A body that cannot be read as a page still has its headers and status: the service's word counts first.
+        told = _header_signals(signatures, sent)
+        if told:
+            top = next(c for c in PRIORITY if c in {x.category for x in told})
+            first = next(x for x in told if x.category == top)
+            result = PageResult(top, f"{first.id} ({first.detail})", told, first.vendor)
+        elif status is not None and status >= 400:
+            result = PageResult("http_error", f"HTTP status {status}")
+        result = _finish(result, status, sent, packed, "compressed" if packed else "binary")
         return result if expect is None else _expect(result, expect, raw, utf8)
 
     if signatures is _DEFAULT and type(min_text) is int:
@@ -1844,6 +1926,8 @@ def check_page(
                 if needs[1]:  # every match starts with a word: search from the first one
                     start = min(hits) if raw.isascii() else len(low[:min(hits)].decode("utf-8", "surrogatepass"))
         m = s["_rx"].search(hay, start)
+        if m and s["id"] in _WIDGET_IDS:
+            m = _widget_gate(s["_rx"], reader.markup)  # a hit in the raw page: read again in the markup a browser reads
         if m:
             detail = f'{where}: "{m.group(0)[:80]}"'
             signals.append(Signal(s["id"], s["category"], detail, s.get("vendor")))
@@ -1857,9 +1941,12 @@ def check_page(
                           and reader.text_outside_forms >= LOGIN_SIDE_TEXT):
         # A password and its confirmation: a sign-up form, the page the visitor asked for. Its captcha box (and the
         # "verify you're a human" label beside it) guards the form, it does not block the page. The same for a login
-        # box beside the page's own content (LOGIN_SIDE_TEXT): its captcha guards the box.
-        signals = [x for x in signals if x.category != "captcha"]
+        # box beside the page's own content (LOGIN_SIDE_TEXT): its captcha guards the box. A vendor's gate, a header
+        # or a captcha title stays.
+        signals = [x for x in signals if x.id not in _FORM_GUARDS]
     elif tlen < 1500 and passwords and (tlen < LOGIN_SIDE_TEXT or reader.text_outside_forms < LOGIN_SIDE_TEXT):
+        # A short login page: its captcha box guards the login form, the page is the login wall.
+        signals = [x for x in signals if x.id not in _FORM_GUARDS]
         signals.append(Signal("password-form", "login_wall", f"password field, only {tlen} chars of text"))
     # An app that never rendered: a menu or a footer at most, under a pile of scripts, and a sign the content is missing.
     app_shell = (min_text <= tlen < SHELL_TEXT and reader.scripts >= SHELL_SCRIPTS and reader.not_rendered)
@@ -1891,6 +1978,10 @@ def check_page(
                 detail = (f"only {outside} chars of text outside header, menus and footer ({tlen} on the page, "
                           f"{reader.scripts} scripts): the content never rendered")
                 signals.append(Signal("frame-only", "empty_shell", detail))
+    if signals and (disable_ids is not None or allowed):
+        # What the caller turned off is gone before the test below: a disabled main-empty leaves room for not-rendered.
+        off = _names(disable_ids, "disable_ids") if disable_ids is not None else ()
+        signals = [x for x in signals if x.id not in off and (not allowed or x.category not in allowed)]
     if tlen >= min_text and reader.any_script and not any(x.category == "empty_shell" for x in signals):
         # The app said so itself: its "Loading..." note is still on the screen.
         note = _unrendered(reader, tlen)
