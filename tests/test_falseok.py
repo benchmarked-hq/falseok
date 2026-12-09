@@ -67,7 +67,8 @@ class PageTests(unittest.TestCase):
                   "<label>Verify you're a human</label><div class='pt-2 cf-turnstile' data-sitekey='x'></div></form>"
                   "<p>" + "Free and editable, made by people like you. " * 8 + "</p>")
         self.assertTrue(check_page(signup).ok, check_page(signup).reason)
-        self.assertEqual(check_page(signup.replace("<input type=password>", "", 1)).verdict, "captcha")
+        # One password: a short login page; its captcha box guards the login form (0.8: login_wall, not captcha).
+        self.assertEqual(check_page(signup.replace("<input type=password>", "", 1)).verdict, "login_wall")
 
     def test_empty_main(self):
         menu = "<nav>" + "".join(f'<a href="/c{n}">Category number {n}</a> ' for n in range(12)) + "</nav>"
@@ -874,7 +875,7 @@ class RoundFourTests(unittest.TestCase):
                "<div class='g-recaptcha' data-sitekey='x'></div></form>")
         side = "<p>" + "Car sharing stations, prices and how to book a car near you. " * 15 + "</p>"
         self.assertTrue(check_page(side + box).ok, check_page(side + box).reason)
-        self.assertEqual(check_page("<p>Please log in.</p>" + box).verdict, "captcha")
+        self.assertEqual(check_page("<p>Please log in.</p>" + box).verdict, "login_wall")  # the box's captcha guards it
 
     def test_error_page_redirect_with_underscore(self):
         r = check_page("<p>Ошибка в параметрах страницы, или недостаточно прав для открытия страницы.</p>",

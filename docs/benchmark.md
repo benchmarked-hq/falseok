@@ -124,6 +124,10 @@ real: 126 of the 325 unusable pages that came back without an error status are m
 a normal page, 40 as an empty one), and only one is an anti-bot block. Every tool scores lower than on the random pages; speed was not measured
 on this set.
 
+0.8.0 on the same pages (not in the table, which stays as frozen): 148 wrong verdicts instead of 150 (3.6%), 16 real
+pages flagged instead of 18, every other column the same. These pages were among those used to choose 0.8's rules, so
+this is not a fresh-set result.
+
 | tool | wrong verdicts | blocks caught | unusable "200 OK" caught | real pages flagged | other refusals caught | empty pages caught |
 |---|---:|---:|---:|---:|---:|---:|
 | **falseok** | **3.7%** | **100%** | 59.4% | 0.7% | **92.5%** | **71.8%** |

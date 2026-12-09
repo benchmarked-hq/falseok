@@ -102,7 +102,7 @@
       "id": "akamai-denied",
       "category": "challenge",
       "in": "html",
-      "pattern": "errors\\.edgesuite\\.net|Reference #\\d+\\.[0-9a-f]+|Reference:\\s*\\d+\\.[0-9a-f]{4,}\\.\\d+\\.[0-9a-f]+",
+      "pattern": "errors\\.edgesuite\\.net|Reference #\\d+\\.[0-9a-f]{4,}\\.\\d+\\.[0-9a-f]+|Reference:\\s*\\d+\\.[0-9a-f]{4,}\\.\\d+\\.[0-9a-f]+",
       "regex": true,
       "vendor": "Akamai",
       "max_text": 1500
@@ -121,10 +121,48 @@
       "id": "f5-support-id",
       "category": "challenge",
       "in": "text",
-      "pattern": "your support id is:?\\s*\\d{10,}|サポートID[】:\\s]*\\d{10,}",
+      "pattern": "your support id is:?\\s*(?:\\d{10,}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})|サポートID[】:\\s]*\\d{10,}",
       "regex": true,
       "vendor": "F5",
       "max_text": 2000
+    },
+    {
+      "id": "f5-url-rejected",
+      "category": "challenge",
+      "in": "text",
+      "pattern": "the requested url was rejected\\. please consult with your administrator",
+      "regex": true,
+      "vendor": "F5",
+      "max_text": 2000,
+      "note": "often sent with status 200"
+    },
+    {
+      "id": "cf-error-5xx",
+      "category": "soft_block",
+      "in": "text",
+      "pattern": "error code 5\\d\\d visit cloudflare\\.com for more information",
+      "regex": true,
+      "vendor": "Cloudflare",
+      "max_text": 2000,
+      "note": "the edge's own error page: the site behind it is down or misconfigured"
+    },
+    {
+      "id": "cf-error-1xxx",
+      "category": "soft_block",
+      "in": "text",
+      "pattern": "error 1\\d{3} ray id: [0-9a-f]{16}\\b",
+      "regex": true,
+      "vendor": "Cloudflare",
+      "max_text": 2000
+    },
+    {
+      "id": "fortinet-web-blocked",
+      "category": "soft_block",
+      "in": "title",
+      "pattern": "^(the url you requested has been blocked|web page blocked|waf block page)$",
+      "regex": true,
+      "vendor": "Fortinet",
+      "max_text": 1500
     },
     {
       "id": "aws-waf",
@@ -363,7 +401,7 @@
       "id": "are-you-human",
       "category": "captcha",
       "in": "text",
-      "pattern": "verify (that )?you('re| are) (a )?human|are you a robot\\?|confirm (that )?you('re| are) (a )?human|prove (that )?you('re| are) (a )?human|make sure you('re| are) not a robot|make sure you('re| are) (a )?human|ich bin kein roboter|je ne suis pas un robot|no soy un robot|non sono un robot|nu sunt (un )?robot|nie jestem robotem|verifi\u00ebren dat (onze bezoekers|je|u) .{0,20}(echte mensen|een mens|geen robot)",
+      "pattern": "verify (that )?you('re| are) (a )?human|are you a robot\\?|confirm (that )?you('re| are) (a )?human|prove (that )?you('re| are) (a )?human|make sure you('re| are) not a robot|make sure you('re| are) (a )?human|ich bin kein roboter|je ne suis pas un robot|no soy un robot|non sono un robot|nu sunt (un )?robot|nie jestem robotem|verifi\u00ebren dat (onze bezoekers|je|u) .{0,20}(echte mensen|een mens|geen robot)|bestätigen sie,? dass sie (ein mensch|kein roboter) sind",
       "regex": true,
       "max_text": 4000
     },

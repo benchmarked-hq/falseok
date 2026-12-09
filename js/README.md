@@ -83,6 +83,13 @@ const r = checkApi(body, { status: res.status, headers: Object.fromEntries(res.h
 if (r.verdict !== "ok") console.log(r.verdict, r.reason, r.action);  // e.g. rate_limited ... backoff
 ```
 
+### New in 0.8: fewer false captcha alarms, more error pages caught
+
+A captcha widget counts only in the page's real markup (a tag, the widget's exact class name), not when a cookie
+banner's settings, a script or a stylesheet merely name it, and a captcha inside a form the visitor fills in guards that
+form, not the page. Cloudflare 5xx and 1xxx, F5 "The requested URL was rejected" and Fortinet "Web Page Blocked" pages
+served with `200` are caught. Same results as the Python package.
+
 ### New in 0.7: the block that looks like "no results"
 
 Some APIs answer a blocked client with `200` and valid JSON holding zero results, for every request. Give it context:

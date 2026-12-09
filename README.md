@@ -19,7 +19,7 @@ falseok data today.json --vs yesterday.json
 Python and JavaScript (`npm install falseok`, the same page verdicts), zero dependencies, works with whatever fetches
 your pages. It recognises blocks. It never tries to get around them.
 
-Latest release: **0.7.0** (8 Dec 2026): catch an API that blocks you with a valid, empty answer (`200`, well-formed JSON, zero results for every request). [What's new](#whats-new) · [Changelog](https://github.com/benchmarked-hq/falseok/blob/main/CHANGELOG.md)
+Latest release: **0.8.0** (9 Dec 2026): fewer false captcha alarms (a captcha named in a cookie banner's settings, or guarding a contact form, no longer flags the page), and Cloudflare, F5 and Fortinet error pages served as `200` are caught. [What's new](#whats-new) · [Changelog](https://github.com/benchmarked-hq/falseok/blob/main/CHANGELOG.md)
 
 No install: the same check runs as a free actor on the Apify Store. Paste a list of URLs and get a verdict for each one:
 [Blocked Page & Fake 200 OK Checker](https://apify.com/benchmarked/blocked-page-checker).
@@ -77,7 +77,7 @@ Some of these tools were built for a narrower job (only Cloudflare challenges, o
 **Speed:** about 1.5 times faster than the most used JavaScript detector, level with the Rust classifier, about 31.9 times faster than the new Python classifier. The quickest checks (the Rust challenge detector, the proxy add-on's ban rule, the Cloudflare checks, status code, page size) are faster still, because they read almost nothing or stop at the first match. Next to a download of 500 ms or more, under 2 ms is noise.
 <!-- bench:end -->
 
-The table above was measured with 0.5.0, code frozen, on pages no version was tuned on; 0.4.0 scores the same in every column, 0.5.1 and 0.5.2 give the same verdicts as 0.5.0, and 0.6.0 differs on one of the 4,199 pages (an empty page it now catches).
+The table above was measured with 0.5.0, code frozen, on pages no version was tuned on; 0.4.0 scores the same in every column, 0.5.1 and 0.5.2 give the same verdicts as 0.5.0, 0.6.0 differs on one of the 4,199 pages (an empty page it now catches), 0.7.0 gives the same verdicts as 0.6.0, and 0.8.0 scores the same as 0.7.0 in every column: it names the kind differently on 27 pages (22 error pages now named by their service's block page, `soft_block` instead of `http_error`), none of them moved between ok and not ok.
 
 **What is inside "unusable 200 OK".** Those 332 pages are three different things, and falseok is not equally good at them:
 
@@ -102,6 +102,21 @@ The first five versions on an earlier fresh set and its made-up addresses:
 </p>
 
 ## What's new
+
+### 0.8 (9 Dec 2026): fewer false captcha alarms, more error pages caught
+
+A user reported a normal contact page that falseok called `captcha`. The page had no captcha gate: its cookie
+banner's settings listed hCaptcha among the vendors it could load. 0.8 counts a captcha widget only when it sits in
+the page's real markup (a tag, with the widget's exact class name), not in a script's JSON, a stylesheet or plain
+text, and a captcha inside a form the visitor fills in (contact, comment, newsletter) guards that form, not the page.
+It also catches four kinds of error page served with `200`: Cloudflare 5xx and 1xxx errors, F5 "The requested URL
+was rejected" and Fortinet "Web Page Blocked". Python and JavaScript still give identical results.
+
+On the three public benchmark sets, from the HTML alone (no status code; these sets also helped choose between
+candidate rules, so this is not a fresh-set proof): wrong verdicts 6.34% -> 5.93%, real pages
+flagged 56 -> 54, other refusals missed 543 -> 494. With the status code and headers, as in the table above, these
+error pages were mostly caught already: the table is unchanged, and on the harder set 2 fewer real pages are flagged
+(18 -> 16 of 2,657). [Changelog](https://github.com/benchmarked-hq/falseok/blob/main/CHANGELOG.md)
 
 ### 0.7 (8 Dec 2026): the block that looks like "no results"
 
