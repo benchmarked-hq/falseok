@@ -19,6 +19,22 @@ falseok data today.json --vs yesterday.json
 Python and JavaScript (`npm install falseok`, the same page verdicts), zero dependencies, works with whatever fetches
 your pages. It recognises blocks. It never tries to get around them.
 
+In a scraper, in three lines (Python 3.10+ or Node 18+; `check_response` takes the response of requests, httpx,
+aiohttp or scrapy, `checkFetch` the one of `fetch`; the dataset check `falseok data` is Python only for now):
+
+```python
+from falseok import check_response
+r = check_response(resp)            # no network, just reads what you downloaded
+print(r.ok, r.verdict, r.action)    # False challenge stop   (a normal page: True ok keep)
+```
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/benchmarked-hq/falseok/main/assets/flow-dark.svg">
+    <img src="https://raw.githubusercontent.com/benchmarked-hq/falseok/main/assets/flow-light.svg" alt="Where falseok sits: while you scrape, check_response gives a verdict and an action; after the run, falseok data compares today with the last good file" width="880">
+  </picture>
+</p>
+
 Latest release: **0.8.1** (10 Dec 2026): the data check no longer calls a row fake for a block phrase deep inside a long review or description, can tell which input a row came from (`--group`), and `falseok report` has a new look. Page verdicts are the same as 0.8.0. [What's new](#whats-new) · [Changelog](https://github.com/benchmarked-hq/falseok/blob/main/CHANGELOG.md)
 
 No install: the same check runs as a free actor on the Apify Store. Paste a list of URLs and get a verdict for each one:
