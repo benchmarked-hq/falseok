@@ -7,7 +7,7 @@ const { checkResponse, checkFetch } = require("./lib/adapters");
 const { RunStats } = require("./lib/run");
 const { summary, buildReport, writeReport, badgeSvg, badgeMarkdown } = require("./lib/report");
 
-const version = "0.8.0";
+const version = "0.8.1";
 
 /** checkPage over a list of pages: each item is { html, ...options } or a bare html string/Buffer. */
 function checkPages(pages, options = {}) {

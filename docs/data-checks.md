@@ -8,7 +8,7 @@ issues. Without `--vs` only the checks marked "alone" run.
 | `rows_dropped` | yes (empty file) | fewer rows than last time | more than `max_drop` lost (default 0.2 = 20%); an empty dataset always |
 | `field_missing` | | a field that was filled last time is gone from every row | the field was at least 5% filled before |
 | `field_emptied` | yes (100% empty) | a field went from filled to mostly empty | the empty share grew by more than `max_empty_jump` (default 0.15 = 15 points) |
-| `field_constant` | | a field that varied now has the same value in every row | at least 5 rows today, more than 1 distinct value before |
+| `field_constant` | | a field that varied now has the same value in every row | at least 5 rows today, more than 1 distinct value before; with `--group <field>` (or an input field such as `search`, `query`, `startUrl` found by itself) a value that is the same inside one input is not flagged |
 | `type_changed` | | the main kind of value changed (number to text, list to object...) | majority kind differs; booleans and numbers count as the same column |
 | `duplicates` | yes | whole rows that repeat exactly | more than `max_duplicates` (default 0.05 = 5%) of rows |
 | `block_text` | yes | a value contains a block page's wording, e.g. a title "Robot Check" | any row; only the rules marked "in data" in [signatures](signatures.md) |
@@ -31,6 +31,8 @@ strings against numbers):
 ```
 ok: 195 rows (before: 200)
 ```
+
+A field that is empty in every row, with no `--vs` run to compare, is reported as a note (`notes` in the JSON, `note:` in the text): it does not change `ok` or the exit code.
 
 ## Tuning
 

@@ -10,41 +10,91 @@ const { version } = require("../package.json");
 const REPO = "https://github.com/benchmarked-hq/falseok";
 const MAX_ROWS = 500; // rows of the not-ok table; the rest is counted in one "...and N more" line
 const SUGGEST_MIN = 100; // runs smaller than this never print the hint line
+const SHOW_ROWS = 50; // not-ok rows shown open; the rest (up to MAX_ROWS) sit in one folded <details>
 
 // The ghost logo (64x64 grid), drawn with currentColor so it follows light and dark.
-const GHOST = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="28" height="28" aria-hidden="true">'
+const GHOST = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="40" height="40" aria-hidden="true">'
   + '<path fill-rule="evenodd" fill="currentColor" d="M14 15 Q14 8 21 8 H40 L50 18 V50 A4.5 4.5 0 0 1 41 50 '
   + "A4.5 4.5 0 0 1 32 50 A4.5 4.5 0 0 1 23 50 A4.5 4.5 0 0 1 14 50 Z M22.5 30 a3 4.5 0 1 0 6 0 a3 4.5 0 1 0 -6 0 "
   + 'Z M35.5 30 a3 4.5 0 1 0 6 0 a3 4.5 0 1 0 -6 0 Z"/><path fill="#E8590C" d="M40 8 V18 H50 Z"/></svg>';
 
-const CSS = `:root{--bg:#FAFAF7;--card:#fff;--line:#E3E1D9;--ink:#15181C;--sub:#4A4F57;--track:#E4E2DA;--bar:#15181C;
---bad:#E8590C;--badt:#B8440A;--link:#0969da;color-scheme:light dark}
-@media (prefers-color-scheme:dark){:root{--bg:#0d1117;--card:#15181C;--line:#30353D;--ink:#FAFAF7;--sub:#B4B8BF;
---track:#2B3038;--bar:#D9D7CF;--badt:#FF9259;--link:#4493f8}}
+// Text/background pairs used by the page; each must reach WCAG 4.5:1 (asserted in the Python tests).
+// "okb" is the bar of usable pages (a shape, not text).
+const PALETTE = {
+  light: { fg: "#15181C", bg: "#FAFAF7", mu: "#565B63", hd: "#F0F0EA", card: "#FFFFFF", rule: "#DADAD2",
+    acc: "#C2410C", trk: "#E4E4DE", okb: "#15181C" },
+  dark: { fg: "#FAFAF7", bg: "#15181C", mu: "#A3A8B0", hd: "#22262D", card: "#1C2026", rule: "#2A2F36",
+    acc: "#FF8A4C", trk: "#2A2F36", okb: "#D9D7CF" },
+};
+
+// Static rules after the colour variables; system fonts only. The tile is a dark split-flap card in both themes.
+const STATIC_CSS = `:root{--sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+--mono:ui-monospace,"SF Mono",Menlo,Consolas,"DejaVu Sans Mono",monospace}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",
-"Noto Sans",Helvetica,Arial,sans-serif}
-main{max-width:960px;margin:0 auto;padding:24px 16px 40px}
-header{display:flex;align-items:center;gap:10px;color:var(--ink)}
-header b{font-size:18px}header b span{color:var(--bad)}
-h1{font-size:24px;line-height:1.25;margin:16px 0 4px}
-h2{font-size:17px;margin:28px 0 10px}
-.sub{color:var(--sub);margin:0}
-.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px}
-.bars{list-style:none;margin:0;padding:0}
-.bars li{display:grid;grid-template-columns:minmax(90px,150px) 1fr auto;gap:10px;align-items:center;margin:6px 0}
-.track{background:var(--track);height:10px;border-radius:5px;overflow:hidden}
-.fill{background:var(--bar);height:100%}
-.fill.bad{background:var(--bad)}
-.n{font-variant-numeric:tabular-nums;color:var(--sub);text-align:right}
-.wrap{overflow-x:auto}
-table{border-collapse:collapse;width:100%;font-size:14px}
-th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
-th{color:var(--sub);font-weight:600}
-td.name{word-break:break-all;max-width:320px}
-code{font:13px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--badt)}
-footer{margin-top:32px;color:var(--sub);font-size:13px}
-a{color:var(--link)}`;
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 var(--sans);overflow-wrap:anywhere}
+main{max-width:64rem;margin:0 auto;padding:2rem 1.25rem 3rem}
+code{font-family:var(--mono);font-size:.92em}
+a{color:var(--acc);text-underline-offset:2px}
+.wm{display:flex;align-items:center;gap:.6rem;color:var(--fg)}
+.wm svg{flex:none;display:block}
+.wmt{font:700 1.7rem/1 var(--sans);letter-spacing:-.04em}.wmt span{color:var(--acc)}
+.kick{margin:1.6rem 0 0;font:600 .78rem/1.3 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--mu)}
+h1{font-size:clamp(1.6rem,3.2vw,2.4rem);line-height:1.1;letter-spacing:-.03em;margin:1.4rem 0 .5rem;text-wrap:balance}
+.kick+h1{margin-top:.4rem}
+.sub{margin:0;color:var(--mu);font-size:.9rem}
+h2{font:600 .78rem/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--mu);margin:2.6rem 0 .9rem;
+padding-top:1rem;border-top:1px solid var(--rule)}
+.card{background:var(--card);border:1px solid var(--rule);border-radius:12px;padding:1.1rem;min-width:0}
+.top{display:flex;flex-wrap:wrap;gap:1rem;margin-top:2rem}
+.hero{flex:2 1 24rem;display:flex;gap:1.1rem;align-items:center}
+.hero b{display:block;font:700 1.15rem/1.3 var(--sans)}.hero .sub{margin-top:.2rem}
+.tile{flex:none;min-width:5.6rem;height:5.6rem;padding:0 .7rem;border-radius:10px;
+background:linear-gradient(#22262D 0 49%,#0E1013 49% 51%,#1C2026 51%);box-shadow:inset 0 0 0 1px #2A2F36;
+display:flex;align-items:center;justify-content:center;font:700 2.6rem/1 var(--mono);color:#FAFAF7}
+.tile small{font-size:.45em;color:#A3A8B0;margin-left:.08em}
+.stats{flex:1 1 18rem;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}
+.stat b{display:block;font:700 1.6rem/1.1 var(--mono);letter-spacing:-.02em}
+.stat span{font-size:.82rem;color:var(--mu)}.stat.bad b{color:var(--acc)}
+.m{margin:.7rem 0}.m:first-child{margin-top:0}.m:last-child{margin-bottom:0}
+.ml{display:flex;justify-content:space-between;align-items:baseline;gap:1rem;font-size:.85rem}
+.ml code{min-width:0}.ml b{font:600 .82rem var(--mono);white-space:nowrap;color:var(--mu)}
+.tr{height:.5rem;border-radius:99px;background:var(--trk);overflow:hidden;margin-top:.3rem}
+.tr i{display:block;height:100%;border-radius:99px;background:var(--okb)}.tr i.bad{background:var(--acc)}
+.tbl{background:var(--card);border:1px solid var(--rule);border-radius:12px;overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{width:100%;min-width:44rem;border-collapse:collapse;table-layout:fixed;font-size:.85rem}
+th,td{text-align:left;padding:.55rem .75rem;border-bottom:1px solid var(--rule);vertical-align:top}
+tbody tr:last-child td{border-bottom:0}
+th{font:600 .7rem/1.2 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--mu);background:var(--hd)}
+.c-page{width:33%}.c-v{width:14%}.c-c{width:11%}.c-a{width:11%}
+td.name{font:.8rem/1.45 var(--mono);word-break:break-all}
+.mu{color:var(--mu)}
+.chip{display:inline-block;max-width:100%;background:var(--hd);border:1px solid var(--rule);border-radius:7px;
+padding:.05rem .45rem;font:600 .76rem/1.5 var(--mono);word-break:break-all}
+.chip.bad{color:var(--acc)}
+.r{margin:0 0 .4rem}.r:last-child{margin:0}
+.sigs{display:flex;flex-wrap:wrap;gap:.3rem}.sigs .chip{font-weight:400;color:var(--mu)}
+details.more{margin-top:1rem}
+details.more>summary{cursor:pointer;list-style:none;display:inline-flex;align-items:center;gap:.5rem;
+background:var(--card);border:1px solid var(--rule);border-radius:99px;padding:.35rem .95rem;
+font:600 .78rem/1.4 var(--mono);color:var(--fg)}
+details.more>summary::-webkit-details-marker{display:none}
+details.more>summary::before{content:"+";color:var(--acc);font-weight:700}
+details.more[open]>summary::before{content:"−"}
+details.more>summary:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+details.more .tbl{margin-top:.8rem}
+.note{font-size:.82rem;color:var(--mu);margin:1rem 0 0}
+footer{margin-top:2.6rem}
+.id{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:.2rem 1rem;font:.75rem/1.5 var(--mono);color:var(--mu);
+margin:0}
+.id dd{margin:0}
+@media (max-width:40rem){main{padding:1.25rem .9rem 2rem}.tile{min-width:4.6rem;height:4.6rem;font-size:2rem}}`;
+
+/** Light variables first, the dark set in one media query, then the static rules (the contrast test reads this order). */
+function css() {
+  const block = (style) => Object.entries(PALETTE[style]).map(([k, v]) => `--${k}:${v}`).join(";");
+  return `:root{color-scheme:light dark;${block("light")}}\n`
+    + `@media (prefers-color-scheme:dark){:root{${block("dark")}}}\n${STATIC_CSS}`;
+}
 
 // The badge uses only fonts already on the reader's computer: a README image is shown through <img>, which loads none.
 const SANS = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif";
@@ -179,46 +229,75 @@ function buildReport(results, { title = null, generated = null } = {}) {
     "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'\">",
     '<meta name="referrer" content="no-referrer">',
     `<title>${escape(truthy(title) ? title : head)} - falseok report</title>`,
-    `<style>${CSS}</style>`,
+    `<style>${css()}</style>`,
     "</head>",
     "<body>",
     "<main>",
-    `<header>${GHOST}<b>false<span>ok</span></b></header>`,
+    `<header><div class="wm">${GHOST}<span class="wmt">false<span>ok</span></span></div>`,
   ];
-  if (truthy(title)) out.push(`<p class="sub">${escape(title)}</p>`);
+  if (truthy(title)) out.push(`<p class="kick">${escape(title)}</p>`);
   out.push(`<h1>${escape(head)}</h1>`);
+  out.push(`<p class="sub">falseok ${escape(version)}${truthy(generated) ? ` · ${escape(generated)}` : ""}</p></header>`);
   if (total) {
-    out.push(`<p class="sub">${s.usable_percent}% usable. falseok was sure (high confidence) on `
-      + `${commas(s.high_confidence)} of ${commas(total)} (${s.high_confidence_percent}%).</p>`);
+    const up = s.usable_percent;
+    out.push(`<section class="top"><div class="card hero"><div class="tile" role="img" `
+      + `aria-label="${up}% usable">${up}<small>%</small></div>`
+      + `<div><b>usable</b><p class="sub">${up}% usable. falseok was sure (high confidence) `
+      + `on ${commas(s.high_confidence)} of ${commas(total)} (${s.high_confidence_percent}%).</p></div></div>`);
+    out.push('<div class="stats">'
+      + stat(commas(total), "checked") + stat(commas(s.usable), "usable")
+      + stat(commas(s.not_usable), "not usable", s.not_usable > 0)
+      + stat(commas(s.high_confidence), "sure (high confidence)") + "</div></section>");
     out.push("<h2>Verdicts</h2>");
-    out.push('<div class="card"><ul class="bars">');
-    for (const [verdict, n] of ordered) {
-      const cls = verdict === "ok" ? "fill" : "fill bad";
-      out.push(`<li><code>${escape(verdict)}</code><div class="track"><div class="${cls}" `
-        + `style="width:${tenths(Math.floor((n * 1000) / total))}%"></div></div><span class="n">${commas(n)}</span></li>`);
-    }
-    out.push("</ul></div>");
+    out.push(`<div class="card">${ordered.map(([v, n]) => bar(v, n, total)).join("")}</div>`);
   }
   const bad = s.not_ok;
   if (bad.length) {
     out.push(`<h2>Pages not usable (${commas(bad.length)})</h2>`);
-    out.push('<div class="wrap"><table>');
-    out.push("<thead><tr><th>Page</th><th>Verdict</th><th>Confidence</th><th>Why</th><th>Do</th></tr></thead>");
-    out.push("<tbody>");
-    for (const x of bad.slice(0, MAX_ROWS)) {
-      let why = x.reason;
-      if (x.signals.length) why = why ? `${why} [${x.signals.join(", ")}]` : x.signals.join(", ");
-      out.push(`<tr><td class="name">${escape(x.name)}</td><td><code>${escape(x.verdict)}</code></td>`
-        + `<td>${escape(x.confidence)}</td><td>${escape(why)}</td><td>${escape(x.action)}</td></tr>`);
+    const shown = bad.slice(0, MAX_ROWS);
+    out.push(table(shown.slice(0, SHOW_ROWS)));
+    if (shown.length > SHOW_ROWS) {
+      out.push(`<details class="more"><summary>${commas(shown.length - SHOW_ROWS)} more pages</summary>`
+        + `${table(shown.slice(SHOW_ROWS))}</details>`);
     }
-    out.push("</tbody></table></div>");
-    if (bad.length > MAX_ROWS) out.push(`<p class="sub">...and ${commas(bad.length - MAX_ROWS)} more.</p>`);
+    if (bad.length > MAX_ROWS) out.push(`<p class="note">...and ${commas(bad.length - MAX_ROWS)} more.</p>`);
   }
   const when = truthy(generated) ? ` on ${escape(generated)}` : "";
-  out.push(`<footer>Checked with <a href="${REPO}">falseok</a> ${escape(version)}${when}. `
-    + "This page was made on the computer that ran the check and loads nothing from the internet.</footer>");
+  const ident = [["falseok", escape(version)], ["generated", truthy(generated) ? escape(generated) : "–"],
+    ["pages", `${commas(total)} checked, ${commas(s.not_usable)} not usable`]];
+  if (bad.length) ident.push(["rows listed", `${commas(Math.min(bad.length, MAX_ROWS))} of ${commas(bad.length)}`]);
+  out.push(`<footer><h2>Identity</h2><dl class="id">${ident.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}`
+    + `</dl><p class="note">Checked with <a href="${REPO}">falseok</a> ${escape(version)}${when}. `
+    + "This page was made on the computer that ran the check and loads nothing from the internet.</p></footer>");
   out.push("</main>", "</body>", "</html>", "");
   return out.join("\n");
+}
+
+/** One small number card: the value large, its label below (the value in the accent when it counts bad pages). */
+function stat(value, label, bad = false) {
+  return `<div class="card stat${bad ? " bad" : ""}"><b>${value}</b><span>${label}</span></div>`;
+}
+
+/** One labelled horizontal bar: the verdict and its count above, its share of all pages below. */
+function bar(verdict, n, total) {
+  const cls = verdict === "ok" ? "ok" : "bad";
+  return `<div class="m"><div class="ml"><code>${escape(verdict)}</code><b>${commas(n)} · ${pct(n, total)}%</b></div>`
+    + `<div class="tr"><i class="${cls}" style="width:${tenths(Math.floor((n * 1000) / total))}%"></i></div></div>`;
+}
+
+/** The not-usable pages as a table: name, verdict chip, confidence, the reason with its signal chips, what to do. */
+function table(rows) {
+  const out = ['<div class="tbl"><table><thead><tr><th class="c-page">Page</th><th class="c-v">Verdict</th>'
+    + '<th class="c-c">Confidence</th><th>Why</th><th class="c-a">Do</th></tr></thead><tbody>'];
+  for (const x of rows) {
+    const why = (x.reason ? `<p class="r">${escape(x.reason)}</p>` : "")
+      + (x.signals.length ? `<div class="sigs">${x.signals.map((g) => `<span class="chip">${escape(g)}</span>`).join("")}</div>` : "");
+    const act = x.action ? `<span class="chip">${escape(x.action)}</span>` : "";
+    out.push(`<tr><td class="name">${escape(x.name)}</td><td><span class="chip bad">${escape(x.verdict)}</span></td>`
+      + `<td class="mu">${escape(x.confidence)}</td><td>${why}</td><td>${act}</td></tr>`);
+  }
+  out.push("</tbody></table></div>");
+  return out.join("");
 }
 
 /** Write the HTML report to its own file at path and return the summary numbers (without the row list). */

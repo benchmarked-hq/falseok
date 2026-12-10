@@ -114,7 +114,7 @@ test("checkPages and SiteMemory pass expect on; a missing_content page is not le
 
 test("the report counts missing_content as not usable, in the not-ok colour", () => {
   const html = buildReport([checkPage(PAGE, { expect: "nope" }), checkPage(PAGE)]);
-  assert.match(html, /<code>missing_content<\/code><div class="track"><div class="fill bad"/);
+  assert.match(html, /<code>missing_content<\/code><b>[^<]*<\/b><\/div><div class="tr"><i class="bad"/);
 });
 
 function cli(argv) {

@@ -130,7 +130,7 @@ class Rules(unittest.TestCase):
 
     def test_report_shows_it(self):
         html = build_report([check_page(PAGE, expect="nope"), check_page(PAGE)])
-        self.assertRegex(html, r'<code>missing_content</code><div class="track"><div class="fill bad"')
+        self.assertRegex(html, r'<code>missing_content</code><b>[^<]*</b></div><div class="tr"><i class="bad"')
 
 
 class Cli(unittest.TestCase):

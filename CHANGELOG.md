@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.8.1 (2026-12-10)
+
+Fixes to the data check and a new report look. Page verdicts are unchanged in both languages.
+
+- The data check (`falseok data`, `check_rows`) no longer calls a row fake because a
+  block phrase sits deep inside a long free-text value (a description or review over 400 characters); the phrase still
+  counts when it opens the text, in a short value, or inside stored markup. Short codes and bare numbers ("530", "503")
+  never matched and a test now pins that. Python only (the data check has no JavaScript twin); page verdicts unchanged.
+- `falseok data --group <field>` (and `compare(..., group=)`): a field equal on every row of a run that read one input
+  (a hotel on its reviews) is no longer `field_constant`; it still is when the run read two or more inputs and the value
+  is the same across them. With no `--group`, the usual input-echo fields (search, query, keywords, input, startUrl ...)
+  are tried; with none found the old behaviour stays.
+- A field empty in all rows with no `--vs` run to compare is now a note (`DataReport.notes`, "note:" lines in the text
+  output, `"notes"` in the JSON), not a break: `ok` and the exit code ignore it. With a baseline where the field was
+  filled it stays a `field_emptied` break.
+- `falseok report` has a new look: the ghost logo and wordmark, a usable-share tile, four number cards, labelled bars
+  per verdict, verdict / signal / action chips in the not-usable table (rows past the first 50 folded under one
+  "more pages" button), a small identity block, and light and dark following the system setting. Same numbers, same
+  JSON, same flags and badge; the page still loads nothing from the internet and needs no JavaScript. Python and
+  JavaScript still write the same bytes. Long page names and URLs wrap inside their column.
+
 ## 0.8.0 (2026-12-09)
 
 Fewer false captcha alarms on normal pages, and more error pages served as `200` caught. Same results as 0.7.0 in

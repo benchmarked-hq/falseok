@@ -302,7 +302,7 @@ def _badge(args) -> int:
 def _data(args) -> int:
     rows = load_rows(args.file)
     before = load_rows(args.vs) if args.vs else None
-    r = compare(rows, before, max_drop=args.max_drop)
+    r = compare(rows, before, max_drop=args.max_drop, group=args.group)
     if args.json:
         print(json.dumps(r.to_dict(), indent=2, ensure_ascii=False, default=str))
     else:
@@ -310,6 +310,8 @@ def _data(args) -> int:
         print(("ok: " if r.ok else "PROBLEM: ") + head)
         for i in r.issues:
             print(f"  - {i.kind}: {i.message}")
+        for i in r.notes:
+            print(f"  note: {i.kind}: {i.message}")
     return 0 if r.ok else 1
 
 
@@ -389,6 +391,8 @@ def main(argv=None) -> int:
     dt.add_argument("file", help="today's data: .json, .jsonl or .csv")
     dt.add_argument("--vs", help="the last good run, to compare against")
     dt.add_argument("--max-drop", type=float, default=0.2, help="allowed row loss (default 0.2 = 20%%)")
+    dt.add_argument("--group", help="the field that says which input a row came from (hotel, search); a value equal "
+                    "on all rows of one input is then not called constant")
     dt.add_argument("--json", action="store_true")
     dt.set_defaults(fn=_data)
 

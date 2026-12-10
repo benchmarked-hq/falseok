@@ -19,7 +19,7 @@ falseok data today.json --vs yesterday.json
 Python and JavaScript (`npm install falseok`, the same page verdicts), zero dependencies, works with whatever fetches
 your pages. It recognises blocks. It never tries to get around them.
 
-Latest release: **0.8.0** (9 Dec 2026): fewer false captcha alarms (a captcha named in a cookie banner's settings, or guarding a contact form, no longer flags the page), and Cloudflare, F5 and Fortinet error pages served as `200` are caught. [What's new](#whats-new) · [Changelog](https://github.com/benchmarked-hq/falseok/blob/main/CHANGELOG.md)
+Latest release: **0.8.1** (10 Dec 2026): the data check no longer calls a row fake for a block phrase deep inside a long review or description, can tell which input a row came from (`--group`), and `falseok report` has a new look. Page verdicts are the same as 0.8.0. [What's new](#whats-new) · [Changelog](https://github.com/benchmarked-hq/falseok/blob/main/CHANGELOG.md)
 
 No install: the same check runs as a free actor on the Apify Store. Paste a list of URLs and get a verdict for each one:
 [Blocked Page & Fake 200 OK Checker](https://apify.com/benchmarked/blocked-page-checker).
@@ -106,6 +106,21 @@ The first five versions on an earlier fresh set and its made-up addresses:
 </p>
 
 ## What's new
+
+### 0.8.1 (10 Dec 2026): a calmer data check, a new report look
+
+Page verdicts are the same as 0.8.0 in both languages. What changed is `falseok data` and `falseok report`:
+
+- A row is no longer called fake because a block phrase sits deep inside a long free-text value (a description or a
+  review over 400 characters). The phrase still counts when it opens the text, in a short value, or in stored markup.
+- `falseok data --group <field>` (`compare(..., group=)`): when a run read one input (one hotel, one search), a field
+  equal on every row is no longer `field_constant`. It still is when the run read two or more inputs and the value is
+  the same across them. Without `--group`, the usual input fields (search, query, keywords, input, startUrl) are tried.
+- A field empty in every row, with no earlier run to compare to, is now a note (`notes` in the JSON), not a break: the
+  exit code ignores it. With a baseline where the field was filled, it stays `field_emptied`.
+- `falseok report` has a new look: logo, a usable-share tile, four number cards, labelled bars per verdict, chips in the
+  table of pages that are not usable, light and dark following the system. Same numbers, same flags, still one offline
+  file.
 
 ### 0.8 (9 Dec 2026): fewer false captcha alarms, more error pages caught
 

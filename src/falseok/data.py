@@ -26,6 +26,7 @@ class DataReport:
     rows: int
     rows_before: Optional[int]
     issues: List[Issue] = field(default_factory=list)
+    notes: List[Issue] = field(default_factory=list)  # worth a look, not a break: never part of ok
 
     @property
     def ok(self) -> bool:
@@ -37,6 +38,7 @@ class DataReport:
             "rows": self.rows,
             "rows_before": self.rows_before,
             "issues": [i.__dict__ for i in self.issues],
+            "notes": [i.__dict__ for i in self.notes],
         }
 
 
@@ -330,6 +332,46 @@ def _block_phrases():
     return _PHRASES
 
 
+_LONG_TEXT = 400  # from this length a value is free text (description, review), not a block page
+_HEAD = 200  # a block phrase in long free text only counts when it opens the text
+
+
+def _block_hit(v: str, phrases) -> bool:
+    """True when the value reads as block-page text; a phrase deep inside a long description or review is content."""
+    m = phrases.search(v)
+    if m is None:
+        return False
+    if len(v) <= _LONG_TEXT or m.start() < _HEAD or v.lstrip()[:1] == "<":
+        return True  # short value, phrase at the start, or markup (a stored page keeps its phrase deeper)
+    return False
+
+
+# Fields that echo the input of a search or a page (the hotel, the query, the start address) back on every row.
+_GROUP_FIELDS = ("search", "searchQuery", "search_query", "query", "keywords", "keyword", "input", "inputUrl",
+                 "startUrl", "searchUrl", "url")
+
+
+def _group_field(rows: List[dict], group: Optional[str]) -> Optional[str]:
+    """The field that says which input a row came from: the one asked for, else the first usual input-echo field that is
+    on every row and repeats (a field with a different value on every row, like a plain url, is no grouping)."""
+    if group is not None:
+        if not any(group in r for r in rows):
+            raise ValueError(f"group field {group!r} is not in the data")
+        return group
+    for k in _GROUP_FIELDS:
+        vals = [r.get(k) for r in rows]
+        if any(v is None or isinstance(v, (dict, list)) or _empty(v) for v in vals):
+            continue
+        if 1 < len(set(map(str, vals))) < len(vals):
+            return k
+    return None
+
+
+def _group_count(rows: List[dict], key: str) -> int:
+    """How many different inputs the rows came from."""
+    return len({str(r[key]) for r in rows if key in r and not _empty(r[key])})
+
+
 def _check_share(name: str, x: float) -> float:
     if not isinstance(x, (int, float)) or x != x or not 0 <= x <= 1:
         raise ValueError(f"{name} must be a share between 0 and 1 (0.2 = 20%), got {x!r}")
@@ -342,12 +384,19 @@ def compare(
     max_drop: float = 0.2,
     max_empty_jump: float = 0.15,
     max_duplicates: float = 0.05,
+    group: Optional[str] = None,
 ) -> DataReport:
-    """Check a dataset on its own, and against a previous good run if you pass one."""
+    """Check a dataset on its own, and against a previous good run if you pass one.
+
+    group: the field that tells which input a row came from (a hotel, a search). A field that is the same on every row
+    of a run that read one input is normal and is not reported as constant; with no group, the usual input-echo fields
+    (search, query, keywords, input, startUrl ...) are tried."""
     _check_share("max_drop", max_drop)
     _check_share("max_empty_jump", max_empty_jump)
     _check_share("max_duplicates", max_duplicates)
     rows = [r for r in rows if isinstance(r, dict)]
+    if group is not None:
+        _group_field(rows, group)  # fails now, not only when a constant turns up
     if before is not None:
         before = [r for r in before if isinstance(r, dict)]
     judged: dict = {}  # shared by both runs: most values come back from one day to the next
@@ -369,7 +418,7 @@ def compare(
     phrases = _block_phrases()
     hit_rows, example = 0, None
     # Each distinct text is searched once; rows are walked only when some text matched.
-    hits = {v for v in {v for r in rows for v in r.values() if isinstance(v, str)} if phrases.search(v)}
+    hits = {v for v in {v for r in rows for v in r.values() if isinstance(v, str)} if _block_hit(v, phrases)}
     for r in rows if hits else ():
         for k, v in r.items():
             if isinstance(v, str) and v in hits:
@@ -383,7 +432,8 @@ def compare(
         for k in now.fields:
             rate = now.empty_rate(k)
             if rate == 1.0 and now.n >= 3:
-                add(Issue("field_emptied", k, f"{k}: empty in all {now.n} rows"))
+                report.notes.append(Issue("field_emptied", k, f"{k}: empty in all {now.n} rows (no earlier run to compare: "
+                                                              "maybe never filled for this kind of search)"))
         return report
 
     old = _Profile(before, judged)
@@ -392,6 +442,7 @@ def compare(
         if drop > max_drop:
             add(Issue("rows_dropped", None, f"{now.n} rows, was {old.n} (-{_pct(drop)})"))
 
+    gkey = None  # the grouping field, found the first time a constant needs it ("" = none)
     for k in old.fields:
         if old.empty_rate(k) >= 0.95:
             continue  # was already empty, nothing to lose
@@ -406,6 +457,10 @@ def compare(
         if k_old and k_now and not _same_kind(k_old, k_now):
             add(Issue("type_changed", k, f"{k}: was mostly {k_old}, now mostly {k_now}"))
         if len(old.values.get(k, ())) > 1 and len(now.values.get(k, ())) == 1 and now.n >= 5:
+            if gkey is None:
+                gkey = _group_field(rows + before, group) or ""  # both runs: this one may hold a single input
+            if gkey and _group_count(rows, gkey) < 2:
+                continue  # one input in this run: a value equal on all its rows is that input's own
             only = next(iter(now.values[k]))
             add(Issue("field_constant", k, f"{k}: every row now has the same value {only[:40]}"))
     return report
