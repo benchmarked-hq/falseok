@@ -29,10 +29,7 @@ print(r.ok, r.verdict, r.action)    # False challenge stop   (a normal page: Tru
 ```
 
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/benchmarked-hq/falseok/main/assets/flow-dark.svg">
-    <img src="https://raw.githubusercontent.com/benchmarked-hq/falseok/main/assets/flow-light.svg" alt="Where falseok sits: while you scrape, check_response gives a verdict and an action; after the run, falseok data compares today with the last good file" width="880">
-  </picture>
+  <img src="https://raw.githubusercontent.com/benchmarked-hq/falseok/main/assets/flow.png" alt="Where falseok sits: while you scrape, check_response gives a verdict and an action (keep, retry, back off, stop); after the run, falseok data compares today.jsonl with last_good.jsonl and ends ok, or with exit code 1 so you keep yesterday's file" width="880">
 </p>
 
 Latest release: **0.8.1** (10 Dec 2026): the data check no longer calls a row fake for a block phrase deep inside a long review or description, can tell which input a row came from (`--group`), and `falseok report` has a new look. Page verdicts are the same as 0.8.0. [What's new](#whats-new) · [Changelog](https://github.com/benchmarked-hq/falseok/blob/main/CHANGELOG.md)
