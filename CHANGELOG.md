@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.8.2 (2026-12-12)
+
+Verdict fixes from real runs, the same in both languages.
+
+- An error status (400 and up) with an empty body is now `http_error` ("HTTP status 404"), not `empty_shell`
+  ("the response is empty"): the status speaks first. The action is unchanged for 404 (drop) and 5xx (retry);
+  an empty 401/403/407/451 now gets `stop`, the usual action for those statuses.
+- New rule `banned-access` (soft_block): the short "The owner of this website has banned your access / IP" page,
+  sent as 403 with no anti-bot header, was named `empty_shell`.
+- `kasada` now needs Kasada's script (`ips.js?`) or its `KPSDK` object in code (`KPSDK.x`, `window.KPSDK`): the five
+  letters alone matched random tokens on good pages.
+- Regression tests: a PerimeterX block page (`px-captcha`) stays `challenge`; a Cloudflare challenge sent as 403
+  with `cf-mitigated: challenge` stays `challenge`.
+
 ## 0.8.1 (2026-12-10)
 
 Fixes to the data check and a new report look. Page verdicts are unchanged in both languages.

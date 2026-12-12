@@ -176,6 +176,7 @@ SAMPLE = {
     "too-many-requests": "Too many requests",
     "continue-shopping": "Click the button below to continue shopping",
     "access-denied": "Access denied",
+    "banned-access": "The owner of this website has banned your access.",
     "automated-access": "We detected automated requests from your network",
     "browser-unsupported": "Your browser is not supported",
     "something-went-wrong": "Sorry! Something went wrong",

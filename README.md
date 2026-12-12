@@ -32,7 +32,7 @@ print(r.ok, r.verdict, r.action)    # False challenge stop   (a normal page: Tru
   <img src="https://raw.githubusercontent.com/benchmarked-hq/falseok/main/assets/flow.png" alt="Where falseok sits: while you scrape, check_response gives a verdict and an action (keep, retry, back off, stop); after the run, falseok data compares today.jsonl with last_good.jsonl and ends ok, or with exit code 1 so you keep yesterday's file" width="880">
 </p>
 
-Latest release: **0.8.1** (10 Dec 2026): the data check no longer calls a row fake for a block phrase deep inside a long review or description, can tell which input a row came from (`--group`), and `falseok report` has a new look. Page verdicts are the same as 0.8.0. [What's new](#whats-new) · [Changelog](https://github.com/benchmarked-hq/falseok/blob/main/CHANGELOG.md)
+Latest release: **0.8.2** (12 Dec 2026): four verdict fixes from real runs: an error status with an empty body is `http_error`, the "banned your access" page is a block, and five letters inside a random token are no longer a Kasada challenge. [What's new](#whats-new) · [Changelog](https://github.com/benchmarked-hq/falseok/blob/main/CHANGELOG.md)
 
 No install: the same check runs as a free actor on the Apify Store. Paste a list of URLs and get a verdict for each one:
 [Blocked Page & Fake 200 OK Checker](https://apify.com/benchmarked/blocked-page-checker).
@@ -119,6 +119,20 @@ The first five versions on an earlier fresh set and its made-up addresses:
 </p>
 
 ## What's new
+
+### 0.8.2 (12 Dec 2026): verdict fixes from real runs
+
+The same in both languages; the data check and the report are unchanged.
+
+- An error status (400 and up) with an empty body is now `http_error` ("HTTP status 404"), not `empty_shell`: the status
+  speaks first. The action stays `drop` for 404 and `retry` for 5xx; an empty 401, 403, 407 or 451 now gets `stop`, the
+  usual action for those statuses.
+- New rule `banned-access` (`soft_block`): the short "The owner of this website has banned your access" page, sent as
+  403 with no anti-bot header, was named `empty_shell`.
+- `kasada` now needs Kasada's script (`ips.js?`) or its `KPSDK` object in code: the five letters alone matched random
+  tokens inside good pages of several hundred KB.
+- Two block pages that were already caught are now locked by tests: a PerimeterX page (`px-captcha`) and a Cloudflare
+  challenge sent as 403 with `cf-mitigated: challenge`.
 
 ### 0.8.1 (10 Dec 2026): a calmer data check, a new report look
 

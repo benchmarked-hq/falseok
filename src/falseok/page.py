@@ -1953,7 +1953,9 @@ def check_page(
     # = bool(raw.strip()) (strip() removes exactly the isspace() characters), without copying a page of megabytes
     filled = bool(raw) and not raw.isspace()
     kind = "html" if filled else "empty"
-    if ((tlen < min_text or app_shell) and (status is None or status < 400) and filled
+    if not filled and status is not None and status >= 400:
+        pass  # an error status with nothing under it: the status says it all (http_error below), not an empty page
+    elif ((tlen < min_text or app_shell) and (status is None or status < 400) and filled
             and _is_data(raw, sent.get("content-type", ""))):
         kind = "data"  # a short JSON, XML or plain-text answer is data, not an empty HTML page
     elif tlen < min_text or app_shell:

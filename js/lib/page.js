@@ -1618,7 +1618,9 @@ function checkPage(html, opts = {}) {
   const appShell = minText <= tlen && tlen < SHELL_TEXT && reader.scripts >= SHELL_SCRIPTS && reader.notRendered;
   const filled = !!raw && !isspace(raw);
   let kind = filled ? "html" : "empty";
-  if ((tlen < minText || appShell) && (status === null || status < 400) && filled
+  if (!filled && status !== null && status >= 400) {
+    // An error status with nothing under it: the status says it all (http_error below), not an empty page.
+  } else if ((tlen < minText || appShell) && (status === null || status < 400) && filled
       && isData(raw, sent.get("content-type") || "")) {
     kind = "data";
   } else if (tlen < minText || appShell) {

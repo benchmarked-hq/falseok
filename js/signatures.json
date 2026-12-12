@@ -177,10 +177,11 @@
       "id": "kasada",
       "category": "challenge",
       "in": "html",
-      "pattern": "/ips\\.js\\?|KPSDK",
+      "pattern": "/ips\\.js\\?|\\bKPSDK\\.\\w|window\\.KPSDK\\b",
       "regex": true,
       "vendor": "Kasada",
-      "max_text": 1500
+      "max_text": 1500,
+      "note": "its script (ips.js) or its KPSDK object in code; the five letters alone sit inside random tokens on good pages"
     },
     {
       "id": "anubis-challenge",
@@ -470,6 +471,15 @@
       "regex": true,
       "max_text": 1500,
       "note": "the words alone are also film, book and song titles: they count only as the whole page, or with the server's wording around them"
+    },
+    {
+      "id": "banned-access",
+      "category": "soft_block",
+      "in": "text",
+      "pattern": "owner of this (?:website|site)\\W.{0,80}?has banned your (?:access|ip)",
+      "regex": true,
+      "max_text": 1500,
+      "note": "a ban page for the visitor's address (seen as HTTP 403 for datacenter IPs, with no anti-bot header)"
     },
     {
       "id": "automated-access",
