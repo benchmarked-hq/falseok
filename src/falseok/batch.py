@@ -51,17 +51,19 @@ def check_pages(items, jobs=None, **common) -> List[PageResult]:
     items: an iterable of html (str or bytes) or of dicts with check_page's keyword arguments (html, status,
         headers, url, final_url, ...); a dict's values win over `common`.
     jobs: worker processes; None means os.cpu_count(), but at most one per 8 items (fewer than 16 items: no pool);
-        1 runs a plain loop in this process, no pool. With the fork start method (Linux before Python 3.14) the
+        0 uses all available cores and 1 runs a plain loop in this process, no pool. With the fork start method (Linux before Python 3.14) the
         workers read the items they inherited and only item numbers are sent to them; otherwise items are pickled.
     common: check_page keyword arguments applied to every page (signatures=, min_text=, status=, ...).
     Each result equals what check_page gives for that page. A result's lazy text length and script count are
     resolved in the worker before it travels back (PageResult.__getstate__ does this when it is pickled).
     """
     items = list(items)
+    if type(jobs) is int and jobs == 0:
+        jobs = os.cpu_count() or 1
     if jobs is None:  # starting a worker costs about as much as checking a few pages: at least 8 items per worker
         jobs = max(1, min(os.cpu_count() or 1, len(items) // 8))
     if not isinstance(jobs, int) or jobs < 1:
-        raise ValueError(f"jobs must be a whole number of 1 or more, got {jobs!r}")
+        raise ValueError(f"jobs must be a whole number of 0 or more, got {jobs!r}")
     jobs = min(jobs, len(items))
     if jobs <= 1:
         return [_one(i, common) for i in items]

@@ -61,3 +61,8 @@ to make a report. It is never printed with `--json`, into a pipe or a file, or f
 hides it.
 
 All three work the same way in the JavaScript package (`npx falseok report ...`, `npx falseok badge ...`).
+
+The HTML report hides URL query values in page names and reasons. Use `--show-query`, Python `show_query=True`
+or JavaScript `showQuery: true` only for private output. Review other text before sharing, especially API error
+excerpts, file names and paths. Raw JSON retains the original values. Report and badge commands read the
+`results` array of the version 1 envelope and still read earlier single objects and lists.

@@ -348,7 +348,7 @@ class CliTests(unittest.TestCase):
         self.assertEqual(self.run_cli("page", str(PAGES / "ok_product.html")).returncode, 0)
         bad = self.run_cli("page", str(PAGES / "block_datadome.html"), "--json")
         self.assertEqual(bad.returncode, 1)
-        self.assertEqual(json.loads(bad.stdout)["verdict"], "challenge")
+        self.assertEqual(json.loads(bad.stdout)["results"][0]["verdict"], "challenge")
 
     def test_page_headers_file(self):
         import tempfile, os
@@ -455,7 +455,7 @@ class DataBodyTests(unittest.TestCase):
 
     def test_json_error_with_error_status_stays_flagged(self):
         page = '{"message":"This service is not available from your current location."}'
-        self.assertEqual(check_page(page, status=403).verdict, "empty_shell")
+        self.assertEqual(check_page(page, status=403).verdict, "http_error")
 
     def test_short_html_stays_empty(self):
         self.assertEqual(check_page("<html><body><p>hi</p></body></html>").verdict, "empty_shell")
@@ -1188,13 +1188,13 @@ class NextStepTests(unittest.TestCase):
                     r = check_page(path.read_bytes(), **kw)
                     bare = dataclasses.replace(r, action="", confidence="", retry_after=None).to_dict()
                     d = r.to_dict()
-                    self.assertEqual(list(d), old + ["action", "confidence", "retry_after", "content_kind",
+                    self.assertEqual(list(d), ["ok"] + old + ["action", "confidence", "retry_after", "content_kind",
                                                      "canonical_url", "meta_refresh", "script_count"])
                     self.assertEqual({k: d[k] for k in old}, {k: bare[k] for k in old})
 
     def test_cli(self):
         run = CliTests.run_cli
-        out = json.loads(run(self, "page", str(PAGES / "block_datadome.html"), "--json").stdout)
+        out = json.loads(run(self, "page", str(PAGES / "block_datadome.html"), "--json").stdout)["results"][0]
         self.assertEqual((out["action"], out["confidence"], out["retry_after"]), ("stop", "high", None))
         line = run(self, "page", str(PAGES / "ok_product.html")).stdout.strip()
         self.assertTrue(line.startswith("ok: ") and line.endswith("-> keep (high confidence)"), line)
@@ -1224,7 +1224,7 @@ class PageFactTests(unittest.TestCase):
         self.assertEqual(check_page(self.junk).content_kind, "binary")
         self.assertEqual(check_page(b"").content_kind, "empty")
         self.assertEqual(check_page("  \n ").content_kind, "empty")
-        self.assertEqual(check_page('{"message": "blocked"}', status=403).content_kind, "html")  # not let through as data
+        self.assertEqual(check_page('{"message": "blocked"}', status=403).content_kind, "data")  # not let through as data
 
     def test_canonical(self):
         head = '<html><head>{}</head><body><p>hi</p></body></html>'
@@ -1481,8 +1481,9 @@ class BatchTests(unittest.TestCase):
         a = [r.to_dict() for r in check_pages(pages, jobs=1, signatures=sigs)]
         self.assertEqual(a, [r.to_dict() for r in check_pages(pages, jobs=3, signatures=sigs)])
         self.assertEqual(check_pages([], jobs=4), [])
+        self.assertEqual(a, [r.to_dict() for r in check_pages(pages, jobs=0)])
         with self.assertRaises(ValueError):
-            check_pages(pages, jobs=0)
+            check_pages(pages, jobs=-1)
 
     def test_cli_jobs_output_identical(self):
         files = [str(f) for f in sorted(PAGES.glob("*.html"))[:30]] + ["/nonexistent/x.html"]

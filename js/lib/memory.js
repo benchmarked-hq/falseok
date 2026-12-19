@@ -8,7 +8,7 @@ const { checkPage, Page, parts, pyStr, search, signal, asBytes, statusOf, HOME_P
 const { decode, crc32 } = require("./decode");
 const { rx, WORD } = require("./pyre");
 const { cpSlice, split, strip } = require("./text");
-const { loads, dumps, floatRepr } = require("./pyjson");
+const { loads, dumps } = require("./pyjson");
 const C = require("./classes.json");
 
 const NEAR = 2; // simhash bits that may differ between two fetches of one page
@@ -237,7 +237,15 @@ function isDict(v) {
   return proto === Object.prototype || proto === null;
 }
 
-/** dict.get(key) for a Map or a plain object, undefined when absent. */
+/** JSON request identity is independent of property insertion order. */
+function canonical(value) {
+  if (Array.isArray(value)) return "[" + value.map(canonical).join(",") + "]";
+  if (value && typeof value === "object") {
+    return "{" + Object.keys(value).sort(byCodePoint).map(k => JSON.stringify(k) + ":" + canonical(value[k])).join(",") + "}";
+  }
+  return JSON.stringify(value);
+}
+
 function dictGet(d, key) {
   if (d instanceof Map) return d.get(key);
   return Object.prototype.hasOwnProperty.call(d, key) ? d[key] : undefined;
@@ -271,83 +279,9 @@ function reprStr(s) {
   return out + q;
 }
 
-/** Python repr() of a loaded JSON value. */
-function pyRepr(v) {
-  if (typeof v === "string") return reprStr(v);
-  if (typeof v === "number") {
-    if (Number.isNaN(v)) return "nan";
-    if (!Number.isFinite(v)) return v > 0 ? "inf" : "-inf";
-    return floatRepr(v);
-  }
-  if (typeof v === "bigint") return v.toString();
-  if (v === null || v === undefined || typeof v === "boolean") return pyStr(v);
-  if (Array.isArray(v)) return "[" + v.map(pyRepr).join(", ") + "]";
-  const pairs = v instanceof Map ? Array.from(v.entries()) : Object.entries(v);
-  return "{" + pairs.map(([k, x]) => `${pyRepr(k)}: ${pyRepr(x)}`).join(", ") + "}";
-}
-
-/** Python str() of a loaded JSON value. */
-function pyText(v) {
-  return typeof v === "string" ? v : pyRepr(v);
-}
-
-/** Python bool() of a loaded JSON value (empty list, dict and string are false; NaN is true). */
-function pyBool(v) {
-  if (v === null || v === undefined) return false;
-  if (typeof v === "boolean") return v;
-  if (typeof v === "bigint") return v !== 0n;
-  if (typeof v === "number") return v !== 0;
-  if (typeof v === "string" || Array.isArray(v)) return v.length > 0;
-  return v instanceof Map ? v.size > 0 : Object.keys(v).length > 0;
-}
-
-/** Python int() of a loaded JSON value as a BigInt: floats truncated, strings of any-script digits with _ and a sign. */
-function pyInt(v) {
-  if (typeof v === "bigint") return v;
-  if (typeof v === "boolean") return v ? 1n : 0n;
-  if (typeof v === "number") {
-    if (Number.isNaN(v)) throw pyError("ValueError", "cannot convert float NaN to integer");
-    if (!Number.isFinite(v)) throw pyError("OverflowError", "cannot convert float infinity to integer");
-    return BigInt(Math.trunc(v));
-  }
-  if (typeof v !== "string") {
-    throw pyError("TypeError", `int() argument must be a string, a bytes-like object or a real number, not '${typeName(v)}'`);
-  }
-  const s = strip(v);
-  const sign = s[0] === "+" || s[0] === "-" ? s[0] : "";
-  let digits = "";
-  let afterDigit = false;
-  let ok = s.length > sign.length;
-  for (const c of s.slice(sign.length)) {
-    const d = C.digits[c];
-    if (d !== undefined && d >= 0) {
-      digits += d;
-      afterDigit = true;
-    } else if (c === "_" && afterDigit) afterDigit = false;
-    else {
-      ok = false;
-      break;
-    }
-  }
-  if (!ok || !afterDigit) throw pyError("ValueError", `invalid literal for int() with base 10: ${reprStr(v)}`);
-  if (digits.length > 4300) {
-    throw pyError("ValueError", `Exceeds the limit (4300 digits) for integer string conversion: value has ${digits.length} digits; `
-      + "use sys.set_int_max_str_digits() to increase the limit");
-  }
-  return BigInt(sign + digits);
-}
-
 /** A BigInt as a Number when it is exact as one (records keep plain numbers), else the BigInt. */
 function small(n) {
   return n >= -Number.MAX_SAFE_INTEGER && n <= Number.MAX_SAFE_INTEGER ? Number(n) : n;
-}
-
-/** What Python's `for r in records` walks: list items, dict keys, string characters; TypeError for anything else. */
-function items(records) {
-  if (Array.isArray(records)) return records;
-  if (typeof records === "string") return Array.from(records);
-  if (isDict(records)) return records instanceof Map ? Array.from(records.keys()) : Object.keys(records);
-  throw pyError("TypeError", `'${typeName(records)}' object is not iterable`);
 }
 
 /** r[key] as Python reads it from a record: KeyError when absent, TypeError when r is not a dict. */
@@ -482,7 +416,7 @@ class SiteMemory {
    * query). After the endpoint (host + path) answered with items, EMPTY_RUN different requests in a row answered with
    * no items make that answer, and every next empty one, empty_shell with low confidence, signal api-empty-run. */
   checkApi(body, opts = {}) {
-    const { checked, hollow, quietEmpty } = require("./api");
+    const { checked, collectionState, quietEmpty } = require("./api");
     const { request = null, ...rest } = opts;
     const seen = {};
     const res = checked(body, seen, rest);
@@ -496,12 +430,18 @@ class SiteMemory {
     this.endpoints.delete(name);
     this.endpoints.set(name, point);
     while (this.endpoints.size > ENDPOINTS) this.endpoints.delete(this.endpoints.keys().next().value);
-    if (!hollow(seen.data)) {
-      point.full = true;
+    const state = collectionState(seen.data);
+    if (state !== "empty") {
+      point.full ||= state === "populated";
       point.run = [];
       return res;
     }
-    let key = request !== null && request !== undefined ? addrText(request) : at[4] + (at[3] ? `?${at[3]}` : "");
+    let key;
+    if (request === null || request === undefined) key = at[4] + (at[3] ? `?${at[3]}` : "");
+    else if (typeof request === "object" && !asBytes(request)) {
+      try { key = canonical(request); }
+      catch { key = addrText(request); } // non-JSON descriptors
+    } else key = addrText(request);
     // a big POST body is kept as a hash, so 1,000 endpoints stay small (Python counts code points, JS UTF-16 units)
     if (key.length > 256) key = crypto.createHash("sha256").update(key).digest("hex");
     if (!point.run.includes(key)) {
@@ -576,7 +516,7 @@ class SiteMemory {
   /** The core result turned into the core's "not found" verdict when the memory found a match. */
   _judge(result, sig, record, host) {
     if (sig === null) return result;
-    return { ...result, verdict: "soft_404", action: "drop", reason: `${sig.id} (${sig.detail})`,
+    return { ...result, ok: false, verdict: "soft_404", action: "drop", reason: `${sig.id} (${sig.detail})`,
       signals: [...result.signals, sig], vendor: null, confidence: this._confidence(sig, record, host) };
   }
 
@@ -780,25 +720,39 @@ class SiteMemory {
 
   /** Write the memory to a JSON file (readable by the Python package too). */
   save(path) {
-    fs.writeFileSync(path, this.dumps(), "utf8");
+    const tmp = path + "." + crypto.randomBytes(12).toString("hex");
+    const existing = fs.statSync(path, { throwIfNoEntry: false });
+    // For a new file let the OS apply the umask. Keep replacements private until complete.
+    const fd = fs.openSync(tmp, "wx", existing ? 0o600 : 0o666);
+    try {
+      try { fs.writeFileSync(fd, this.dumps(), "utf8"); }
+      finally { fs.closeSync(fd); }
+      if (existing) fs.chmodSync(tmp, existing.mode & 0o7777);
+      fs.renameSync(tmp, path);
+    } finally {
+      if (fs.existsSync(tmp)) fs.unlinkSync(tmp);
+    }
   }
 
   /**
-   * A memory rebuilt from toDict's data or Python's to_dict() (unknown fields ignored). Accepts and refuses what Python's
-   * from_dict does (its int(), bool(), str() and .items()); anything else throws Error("not a falseok memory file (...)").
+   * Rebuild a version 1 memory from toDict() or Python's to_dict().
    */
   static fromDict(data) {
     try {
       if (!isDict(data)) throw pyError("AttributeError", `'${typeName(data)}' object has no attribute 'get'`);
       const perHost = dictGet(data, "per_host");
-      const mem = new SiteMemory(small(pyInt(perHost === undefined ? BigInt(PER_HOST) : perHost)));
-      const got = dictGet(data, "hosts");
-      const hosts = got === undefined ? new Map() : got;
-      if (!isDict(hosts)) throw pyError("AttributeError", `'${typeName(hosts)}' object has no attribute 'items'`);
+      const whole = v => typeof v === "bigint" || Number.isInteger(v);
+      if (![1, 1n].includes(dictGet(data, "version")) || !whole(perHost)) throw new Error("expected version 1 and per_host");
+      const mem = new SiteMemory(small(perHost));
+      const hosts = dictGet(data, "hosts");
+      if (!isDict(hosts)) throw new Error("expected hosts");
       for (const [host, records] of hosts instanceof Map ? hosts.entries() : Object.entries(hosts)) {
-        for (const r of items(records)) {
-          mem.learn(host, { k: pyText(field(r, "k")), r: pyBool(field(r, "r")), n: small(pyInt(field(r, "n"))),
-            h: pyInt(field(r, "h")), t: small(pyInt(field(r, "t"))) });
+        if (!Array.isArray(records)) throw new Error("expected record list");
+        for (const r of records) {
+          if (!isDict(r) || typeof field(r, "k") !== "string" || typeof field(r, "r") !== "boolean"
+              || !["n","h","t"].every(k => whole(field(r, k)))) throw new Error("invalid record");
+          mem.learn(host, { k: field(r, "k"), r: field(r, "r"), n: small(field(r, "n")),
+            h: BigInt(field(r, "h")), t: small(field(r, "t")) });
         }
       }
       const probes = dictGet(data, "probes");

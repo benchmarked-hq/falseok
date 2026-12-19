@@ -138,7 +138,7 @@ test("CLI: --expect, --expect-all, --expect-pattern, --expect-keys", () => {
   assert.strictEqual(cli(["page", page, "--expect-pattern", "(?>a)"])[2], 2);
   const [out, , code] = cli(["page", page, "--expect", "nope", "--json"]);
   assert.strictEqual(code, 1);
-  assert.strictEqual(JSON.parse(out).expected, false);
+  assert.strictEqual(JSON.parse(out).results[0].expected, false);
   assert.strictEqual(cli(["api", body, "--expect-keys", "data.items.0"])[2], 0);
   assert.strictEqual(cli(["api", body, "--expect-keys", "data.items.0,data.next"])[2], 1);
   assert.strictEqual(cli(["api", body, "--expect", "items"])[2], 0);
@@ -146,6 +146,6 @@ test("CLI: --expect, --expect-all, --expect-pattern, --expect-keys", () => {
   assert.strictEqual(bad, 2);
   assert.match(err, /must not hold an empty string/);
   const [o2] = cli(["page", page, "--json"]);
-  assert.ok(!("expected" in JSON.parse(o2)));
+  assert.ok(!("expected" in JSON.parse(o2).results[0]));
   fs.rmSync(dir, { recursive: true });
 });

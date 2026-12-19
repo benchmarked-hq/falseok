@@ -30,7 +30,7 @@ FINE = ("ok",)
 def compare_rendered(html, rendered_html, *, status: Optional[int] = None, headers=None, url: Optional[str] = None,
                      final_url: Optional[str] = None, rendered_status: Optional[int] = None,
                      rendered_final_url: Optional[str] = None) -> dict:
-    """Return plain facts about a fetched page and the same page after scripts ran; no verdict is changed.
+    """Experimental. Return plain facts about a fetched page and the same page after scripts ran; no verdict is changed.
 
     html, status, headers, url, final_url: the fetched page, as for check_page.
     rendered_html: the page's HTML from your browser (str or bytes; None or empty is read as an empty page).

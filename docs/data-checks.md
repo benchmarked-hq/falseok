@@ -62,3 +62,7 @@ dicts are ignored.
 
 Measured on the test machine (Intel i7-10700, Python 3.12): `compare()` of 1,000,000 rows x 10 fields against itself
 takes about 37 seconds and peaks at about 1.3 GB of memory. For bigger files, compare a sample.
+
+The CLI also accepts `--max-empty-jump` and `--max-duplicates`. Equality with the limit passes.
+An empty collection such as `{"items":[]}` counts as zero rows. When several collections exist, the largest
+list of objects still wins. Use a top-level row array to avoid ambiguity.

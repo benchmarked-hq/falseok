@@ -19,6 +19,7 @@ _PATTERN = type(re.compile(""))
 _KEYS = ("all", "any", "pattern", "keys")
 REASON_CAP = 200
 _NOT_JSON = object()
+_UNPARSED = object()
 
 
 def _texts(value, what: str) -> tuple:
@@ -179,7 +180,7 @@ class _Haystack:
         return folded in self.spaced
 
 
-def missing(rule: tuple, text: str, data=None, utf8=None) -> list:
+def missing(rule: tuple, text: str, data=_UNPARSED, utf8=None) -> list:
     """What the page lacks, one phrase per failed part (empty: everything expected is there). data: the parsed JSON
     body when the caller has it already; else the text is parsed when keys are asked for. utf8: the text's exact
     UTF-8 bytes, when the caller has them (saves encoding it)."""
@@ -196,7 +197,7 @@ def missing(rule: tuple, text: str, data=None, utf8=None) -> list:
     if pattern is not None and not pattern.search(text):
         gaps.append(f"no match for /{pattern.pattern}/")
     if keys:
-        if data is None:
+        if data is _UNPARSED:
             data = parse_json(text.strip())
         if data is _NOT_JSON:
             gaps.append(f"{_key_word(keys)} {_quoted(p for p, _ in keys)} (the body is not JSON)")
@@ -207,7 +208,7 @@ def missing(rule: tuple, text: str, data=None, utf8=None) -> list:
     return gaps
 
 
-def apply(result, rule: tuple, text: str, data=None, utf8=None):
+def apply(result, rule: tuple, text: str, data=_UNPARSED, utf8=None):
     """Fill result.expected; an "ok" page that lacks the content becomes missing_content (high, drop); any other
     verdict stays, with the signal added. Returns the result."""
     from .page import Signal

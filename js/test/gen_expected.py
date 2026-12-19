@@ -93,7 +93,7 @@ def build_report(all_json):
     """report.py on the stored pages' --json output, the hostile fixture and made-up runs; badges and hint lines."""
     from falseok import report
     hostile = report.load_results(f"{FIX}/report_results.json")
-    pages = json.loads(all_json)
+    pages = json.loads(all_json)["results"]
     when = "2026-12-06 12:00"
     return {
         "badge_cases": BADGE_CASES,

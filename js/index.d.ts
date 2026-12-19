@@ -5,7 +5,7 @@ export type Category =
   | "challenge" | "captcha" | "rate_limited" | "login_wall" | "consent_wall" | "soft_block" | "soft_404" | "empty_shell";
 
 /** Every verdict checkPage can return (the values of VERDICTS). */
-export type Verdict = "ok" | "not_html" | Category | "http_error" | "missing_content";
+export type Verdict = "ok" | "not_html" | "invalid_payload" | Category | "http_error" | "missing_content";
 
 /** What to do with the page. */
 export type Action = "keep" | "render_js" | "backoff" | "retry" | "stop" | "drop" | "decompress";
@@ -19,7 +19,7 @@ export type ContentKind = "html" | "empty" | "data" | "document" | "binary" | "c
 export interface Signal {
   id: string;
   /** "missing_content" only for the signal expect-missing (the `expect` option). */
-  category: Category | "missing_content";
+  category: Verdict;
   /** Where it matched and what, e.g. `title: "Just a moment..."`. */
   detail: string;
   /** The anti-bot vendor this signal belongs to, when known. */
@@ -28,6 +28,7 @@ export interface Signal {
 
 /** The verdict on one page; the same keys and values as the Python package's PageResult.to_dict(). */
 export interface PageResult {
+  readonly ok: boolean;
   verdict: Verdict;
   reason: string;
   vendor: string | null;
@@ -103,7 +104,7 @@ export interface CheckOptions {
   /** The address you ended up at after redirects; may be relative to `url`. */
   finalUrl?: string | null;
   /** Below this many characters of visible text a page is an empty shell (default 150). A number; other values are coerced as before (numeric strings, null), and TypeError only for what cannot be compared with a number (a Symbol). */
-  minText?: number;
+  minText?: number | string | null;
   /** Your own rules instead of the bundled ones. An array (or any iterable of compiled rules); TypeError if it is not iterable. */
   signatures?: Signatures | null;
   /** Ignore these signal ids: one id as a string, or any iterable of ids: array, Set, Map keys, generator (TypeError if not iterable). */
@@ -168,6 +169,9 @@ export interface CheckApiOptions {
 /** The verdict on one answer from a JSON endpoint: the body as text or bytes, or JSON you already parsed. */
 export function checkApi(body: PageInput | object | unknown[] | null, options?: CheckApiOptions): PageResult;
 
+export function checkApiResponse(res: HttpResponseLike, body?: ResponseBody | object | null, options?: CheckApiOptions): PageResult;
+export function checkFetchApi(res: { clone(): { arrayBuffer(): Promise<ArrayBuffer> } }, options?: CheckApiOptions): Promise<PageResult>;
+
 /** One remembered page: path key, home page or not, text length, 64-bit simhash, title hash. */
 export interface MemoryRecord {
   k: string;
@@ -207,7 +211,7 @@ export class SiteMemory {
   /** checkApi with the endpoint's memory (url needed): after the endpoint answered with items, 4 different requests in
    * a row answered with no items make each further empty answer empty_shell (low confidence, signal api-empty-run).
    * request: what tells requests at the same address apart (a POST or GraphQL body); default the url's path and query. */
-  checkApi(body: PageInput | object | unknown[] | null, options?: CheckApiOptions & { request?: string | null }): PageResult;
+  checkApi(body: PageInput | object | unknown[] | null, options?: CheckApiOptions & { request?: string | object | null }): PageResult;
   /** A made-up sibling of url (same scheme, host and directory) that cannot exist; `seed` makes it repeatable. */
   probeUrl(url: string, options?: { seed?: number | string | null }): string;
   /** Remember the site's answer to a probeUrl address (the caller fetched it); later pages that are the same
@@ -230,6 +234,7 @@ export function checkPagesWithMemory(
   options?: CheckOptions & { memory?: SiteMemory },
 ): PageResult[];
 
+export type RunResult = PageResult | { verdict?: string; ok?: boolean; url?: string; finalUrl?: string; kind?: string };
 /** Run brake: ok / not-ok counts per site over the last `window` pages, plus totals. Detection only. */
 export class RunStats {
   constructor(window?: number, minPages?: number);
@@ -237,8 +242,15 @@ export class RunStats {
   readonly minPages: number;
   readonly pages: number;
   readonly notOk: number;
+  readonly recovered: number;
+  readonly verdicts: Map<string, number>;
+  readonly kinds: Map<string, number>;
+  summary(): ReturnType<RunStats["toDict"]> & { recovered: number; pending: number;
+    verdicts: Record<string, number>; kinds: Record<string, number> };
+  eligible(): boolean;
+  finalize(requestId: string | number, result?: RunResult): RunResult;
   /** Count one result; the site comes from url, or from the result's url / finalUrl. */
-  add(result: PageResult | { verdict?: string; ok?: boolean; url?: string }, url?: string | null): void;
+  add(result: RunResult, url?: string | null, options?: {kind?: string; requestId?: string | number}): void;
   /** Share of not-ok pages: the whole run, or one site's recent window. */
   rate(host?: string | null): number;
   hosts(): string[];
@@ -268,6 +280,8 @@ export interface ReportSummary {
   high_confidence: number;
   high_confidence_percent: number;
   verdicts: Record<string, number>;
+  kinds: Record<string, number>;
+  recovered: number;
   not_ok: ReportRow[];
 }
 
@@ -275,14 +289,14 @@ export interface ReportSummary {
 export type ReportInput = PageResult | Record<string, unknown> | Map<string, unknown>;
 
 /** The numbers behind the report: pages checked, usable, high confidence, verdict counts, the not-usable rows. */
-export function summary(results: Iterable<ReportInput>): ReportSummary;
+export function summary(results: Iterable<ReportInput> | RunStats): ReportSummary;
 /** One self-contained HTML page for these results that loads nothing; the same bytes as the Python package. */
-export function buildReport(results: Iterable<ReportInput>, options?: { title?: string | null; generated?: string | null }): string;
+export function buildReport(results: Iterable<ReportInput> | RunStats, options?: { title?: string | null; generated?: string | null; showQuery?: boolean }): string;
 /** Write buildReport() to path and return the summary without the row list. */
 export function writeReport(
-  results: Iterable<ReportInput>,
+  results: Iterable<ReportInput> | RunStats,
   path: string,
-  options?: { title?: string | null; generated?: string | null },
+  options?: { title?: string | null; generated?: string | null; showQuery?: boolean },
 ): Omit<ReportSummary, "not_ok">;
 /** The README badge as one SVG that loads nothing: "falseok | checked" or "falseok | 1,240 pages · 97% usable". */
 export function badgeSvg(checked?: number | null, usable?: number | null): string;

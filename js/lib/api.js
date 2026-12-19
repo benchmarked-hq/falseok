@@ -1,7 +1,7 @@
 "use strict";
 // API check: is this "200 OK" JSON answer the data, or an error, a block page or nothing at all? Same verdicts as
 // checkPage; reads only the top-level object and one level down in an envelope key, never data rows.
-const { checkPage, pyStr, search, signal, asBytes, statusOf, headersOf, looksBinary, retryAfter, startsWithBytes,
+const { checkPage, transport, finish, pyStr, search, signal, asBytes, statusOf, headersOf, looksBinary, retryAfter, startsWithBytes,
   LOGIN_TITLE, PACKED_HEADER, PACKED_START } = require("./page");
 const { decode } = require("./decode");
 const { rx } = require("./pyre");
@@ -143,19 +143,21 @@ function retryField(...objs) {
 
 /** One result with every field checkApi sets (the page-only fields stay empty). */
 function result(verdict, reason, signals, sent, kind, action, confidence, now, length = 0, retry = null) {
-  return { verdict, reason, vendor: null, title: "", text_length: length, signals, action, confidence,
+  return { get ok() { return this.verdict === "ok"; }, verdict, reason, vendor: null, title: "", text_length: length, signals, action, confidence,
     retry_after: retry !== null ? retry : retryAfter(sent, now), content_kind: kind, canonical_url: null,
     meta_refresh: null, script_count: 0 };
 }
 
 /** Map an error (its code and its words) to the closest page verdict, with its action. */
 function error(code, words, found, sent, kind, confidence, where, now, length = 0, data = null) {
+  const bareStatus = !found.length && !words;
   if (!found.length) found = [["api-http-status", code !== null ? `status ${code}` : "error status"]];
   if (words) words = words.replace(/_/g, " ");
   const n = code === null ? null : Number(code);
   let verdict;
   let action;
-  if (search(CAPTCHA, words)) [verdict, action] = ["captcha", "stop"];
+  if (bareStatus) [verdict, action] = ["http_error", "drop"]; // checked applies the shared HTTP decision
+  else if (search(CAPTCHA, words)) [verdict, action] = ["captcha", "stop"];
   else if (search(CHALLENGE, words)) [verdict, action] = ["challenge", "stop"];
   else if (n === 429 || search(RATE, words)) [verdict, action] = ["rate_limited", "backoff"];
   else if (n === 401 || n === 407) [verdict, action] = ["login_wall", "stop"];
@@ -191,7 +193,7 @@ function empty(v, depth) {
       saw = true;
     } else if (COLLECTION_KEYS.has(key) && val === null) saw = true;
     else if (COUNT_KEYS.has(key)) {
-      if (isNum(val) && val > 0) return false;
+      if (positive(val)) return false;
     } else if (!PAGING_KEYS.has(key)) return false;
   }
   return saw;
@@ -285,8 +287,10 @@ function judge(data, code, sent, ctype, emptyIsError, length, now) {
 function html(body, code, headers, url, finalUrl, ctype, now) {
   const res = checkPage(body, { status: code, headers, url, finalUrl, now });
   const note = `HTML where JSON was expected${ctype ? " (sent as " + ctype.split(";")[0] + ")" : ""}`;
-  res.signals.push(signal("api-html-not-json", res.verdict, note));
+  res.signals.push(signal("api-html-not-json", res.ok ? "invalid_payload" : res.verdict, note));
   if (res.verdict === "ok") {
+    res.verdict = "invalid_payload";
+    res.action = "drop";
     res.reason = `api-html-not-json (${note}; no block sign on the page)`;
     res.confidence = "low";
   } else {
@@ -313,7 +317,23 @@ function checked(body, seen, opts) {
   let rule = null;
   if (opts.expect !== undefined && opts.expect !== null) rule = require("./expect").prepare(opts.expect);
   if (seen === null && (rule !== null || opts.expectMore)) seen = {};
-  let res = checkApiCore(body, opts, seen);
+  const code = statusOf(opts.status);
+  const sent = headersOf(opts.headers);
+  let res = checkApiCore(body, opts, seen, code, sent);
+  if (!res.signals.some(s => s.id === "api-html-not-json")) {
+    const evidence = transport(null, sent, code);
+    if (evidence && (evidence.signals || ["binary","compressed","empty"].includes(res.content_kind)
+        || (res.verdict === "http_error" && res.signals[0]?.id === "api-http-status"))) {
+      if (!evidence.signals) evidence.signals = res.content_kind === "data"
+        ? [signal("api-http-status", "http_error", `status ${code}`)] : [];
+      const retry = res.retry_after;
+      finish(Object.assign(res, evidence), code, sent, false, res.content_kind, [null,null,0], opts.now ?? Date.now());
+      if (retry !== null) {
+        res.retry_after = retry;
+        if (res.action === "retry") res.action = "backoff";
+      }
+    }
+  }
   if (opts.expectMore && res.verdict === "ok" && seen.data !== undefined && hollow(seen.data)) {
     res = quietEmpty(res, signal("api-empty-after-more", "empty_shell", "no items, although the previous page said there were more"));
   }
@@ -334,37 +354,41 @@ function quietEmpty(res, sig) {
   return res;
 }
 
-/** True for parsed JSON that holds no items: no list anywhere (dicts read to depth 6) has an element, no count field is
- * above 0, and at least one empty list is there. A record without lists is never hollow, nor one with a dict deeper than
- * that (it was not read, so it may hold items). */
+function positive(v) {
+  return typeof v === "string" ? /^[0-9]+$/.test(v) && /[1-9]/.test(v) : isNum(v) && v > 0;
+}
+
 function hollow(data) {
+  return collectionState(data) === "empty";
+}
+
+function collectionState(data) {
+  let uncertain = false;
   const stack = [[data, 0]];
   let saw = false;
   while (stack.length) {
     const [v, depth] = stack.pop();
     if (Array.isArray(v)) {
-      if (v.length) return false;
+      if (v.length) return "populated";
       saw = true;
     } else if (isDict(v) && v.size && depth >= 6) {
-      return false;
+      uncertain = true;
     } else if (isDict(v)) {
       for (const [key, val] of v) {
-        if (COUNT_KEYS.has(key) && isNum(val) && val > 0) return false;
+        if (COUNT_KEYS.has(key) && positive(val)) uncertain = true;
         if (Array.isArray(val) || isDict(val)) stack.push([val, depth + 1]);
       }
     }
   }
-  return saw;
+  return saw && !uncertain ? "empty" : "unknown";
 }
 
 /** checkApi without expect; seen (an object, or null) receives the decoded text and the parsed JSON. */
-function checkApiCore(body, opts, seen) {
+function checkApiCore(body, opts, seen, code, sent) {
   const now = opts.now === undefined ? Date.now() : opts.now;
   const url = opts.url === undefined ? null : opts.url;
   const finalUrl = opts.finalUrl === undefined ? null : opts.finalUrl;
   const emptyIsError = !!opts.emptyIsError;
-  const code = statusOf(opts.status);
-  const sent = headersOf(opts.headers);
   const ctype = pyLower(sent.get("content-type") || "");
   let packed = !!search(PACKED_HEADER, sent.get("content-encoding") || "");
   if (body !== null && body !== undefined && typeof body === "object" && !asBytes(body)) {
@@ -389,20 +413,19 @@ function checkApiCore(body, opts, seen) {
     if (code === 204 || (code !== null && code < 300 && sent.get("content-length") === "0" && code !== 200)) {
       return result("ok", "no content, as the status says", [], sent, "empty", "keep", "medium", now);
     }
-    if (code !== null && code >= 400) return error(code, "", [], sent, "empty", "medium", new Map(), now);
     const sig = signal("api-empty-body", "empty_shell", "the response is empty");
     return result("empty_shell", "api-empty-body (the response is empty, JSON was expected)", [sig], sent, "empty", "retry", "medium", now);
   }
   if (looksBinary(stripped)) {
-    const sig = signal("api-not-json", "not_html", "binary or compressed data");
-    return result("not_html", "api-not-json (binary or compressed data, not JSON)", [sig], sent,
+    const sig = signal("api-not-json", "invalid_payload", "binary or compressed data");
+    return result("invalid_payload", "api-not-json (binary or compressed data, not JSON)", [sig], sent,
       packed ? "compressed" : "binary", packed ? "decompress" : "drop", "medium", now);
   }
   if (stripped[0] === "<") {
-    if (search(HTML, cpSlice(stripped, 2048))) return html(body, code, opts.headers, url, finalUrl, ctype, now);
+    if (search(HTML, cpSlice(stripped, 2048))) return html(body, code, sent, url, finalUrl, ctype, now);
     if (code !== null && code >= 400) return error(code, cpSlice(stripped, 300), [], sent, "data", "medium", new Map(), now);
-    const sig = signal("api-not-json", "not_html", "XML or markup where JSON was expected");
-    return result("not_html", "api-not-json (XML or markup where JSON was expected)", [sig], sent, "data", "drop", "medium", now);
+    const sig = signal("api-not-json", "invalid_payload", "XML or markup where JSON was expected");
+    return result("invalid_payload", "api-not-json (XML or markup where JSON was expected)", [sig], sent, "data", "drop", "medium", now);
   }
   const hijack = search(HIJACK, stripped);
   const cleaned = hijack ? stripped.slice(hijack[0].length) : stripped;
@@ -425,12 +448,12 @@ function checkApiCore(body, opts, seen) {
       const pos = e.pos || 0;
       const cut = (cleaned === "" || '{["'.includes(String.fromCodePoint(cleaned.codePointAt(0)))) && pos >= cpLen(cleaned) - 1;
       const detail = cut ? `JSON cut off at character ${pos}` : `not valid JSON (${cpSlice(e.message, 80)})`;
-      const sig = signal(cut ? "api-truncated" : "api-not-json", "not_html", detail);
-      return result("not_html", `${sig.id} (${detail})`, [sig], sent, "data", cut ? "retry" : "drop", "medium", now);
+      const sig = signal(cut ? "api-truncated" : "api-not-json", "invalid_payload", detail);
+      return result("invalid_payload", `${sig.id} (${detail})`, [sig], sent, "data", cut ? "retry" : "drop", "medium", now);
     }
   }
   if (seen !== null) seen.data = data;
   return judge(data, code, sent, ctype, emptyIsError, cpLen(text), now);
 }
 
-module.exports = { checkApi, checked, hollow, quietEmpty };
+module.exports = { collectionState, checkApi, checked, hollow, quietEmpty };

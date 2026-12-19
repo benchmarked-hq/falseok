@@ -20,7 +20,7 @@ bytes ──> decode ──> binary? ──> read like a browser ──> rules �
    declared. Without the server's character set, a page in Russian, Japanese or Thai that has no `<meta charset>`
    comes out as garbage, and no rule can read it. Text you pass in is used as-is.
 2. **Binary check.** If more than 5% of the first 4 KB are control characters or broken characters, the verdict is
-   `not_html` and nothing else runs. An image or a compressed body saved as `.html` stops here.
+   `not_html` unless block headers or an error status take precedence. JSON and declared XML still get wording checks but skip raw HTML markers. An image or a compressed body saved as `.html` stops here.
 3. **Read the page like a browser.** A handful of regular expressions read the page the way Python's own HTML parser
    (`html.parser`) does, with the same result on 798 saved real pages, about 6 times faster, and the same on every
    Python version. Every pattern is linear: a tag that never closes runs to the end of the page, so a hostile page
@@ -90,6 +90,7 @@ file ──> guess format ──> rows ──> profile (per field) ──> check
 | `0` | everything checked is fine |
 | `1` | at least one page is not `ok`, or the dataset has at least one issue |
 | `2` | bad input: a file that cannot be read, a status outside 100-599, a threshold outside 0-1, a broken signatures file |
+| `3` | run brake tripped, unless an input error takes precedence |
 
 With several files, `falseok page` reports every readable file and returns the worst code. When its output is cut
 short (`falseok page *.html | head -1`) it stops quietly.

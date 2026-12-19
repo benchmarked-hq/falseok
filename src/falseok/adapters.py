@@ -152,3 +152,10 @@ def check_response(resp, body=None, *, url=None, **options) -> PageResult:
     """
     html, kw = response_values(resp, body, url=url, **options)
     return check_page(html, **kw)
+
+
+def check_api_response(resp, body=None, **options) -> PageResult:
+    """Apply check_api with the response fields read by check_response."""
+    from .api import check_api
+    data, kw = response_values(resp, body, **options)
+    return check_api(data, **kw)

@@ -3,7 +3,106 @@
 How often is falseok right, and how does it compare with the checks people already use? Two questions, measured
 separately: pages, and datasets.
 
-## Pages (0.5.0)
+## Pages (0.9.2)
+
+### The short version
+
+**4,200 fresh pages** on 3,378 sites in 37 languages, drawn at random from 7,385 fresh pages that no earlier table,
+test or rule had used. 12 tools, the same bytes for each, with the status code and the response headers. The
+conditions (what counts as wrong, which rows are shown, which truth is the headline) were written down before any
+tool scored any of these pages, and whatever came out is published. Brackets are 95% confidence intervals.
+
+Two truths, both fixed in advance:
+
+- **With the address given (the headline).** falseok also gets the address that was requested and the address the
+  request ended at (`url` and `final_url`, what `check_response` fills in). None of the other tools judges a page by the
+  address that was requested, and that is the difference being measured. A made-up address on
+  a real site (a path that cannot exist) answered with a normal status counts as unusable for every tool, whatever the
+  page looks like: the caller asked for a page that does not exist and got something else. 14 such pages had been
+  labelled real. Labels: **2,919** real, **512** anti-bot blocks, **560** other refusals, **207** empty; 2 pages got
+  no label and are left out. Of the 1,279 unusable pages, **336** came back without an error status.
+- **From the page alone.** falseok gets the body, status and headers only; labels exactly as the reviewers gave them
+  (2,933 real, 512 blocks, 546 other refusals, 207 empty; 322 unusable pages without an error status).
+
+**Wrong verdicts, with the address given** (an unusable page let through, or a real page flagged, out of all 4,198):
+falseok **1.88%** (79), the next best tool 7.58% (318), the best tool built for the same job 14.96%: 4.0 times fewer
+wrong verdicts than the next best.
+
+| tool | built to catch (its own claim) | wrong verdicts | blocks caught /512 | real pages flagged /2,919 | unusable "200 OK" /336 | all unusable /1,279 | correct |
+|---|---|---|---|---|---|---|---|
+| **falseok 0.9.2** | any unusable page: blocks, refusals, not found, empty | **1.9% [1.5, 2.3]** | **509** (99.4% [98.3, 99.8]) | 17 (0.6% [0.4, 0.9]) | **274** (81.5% [77.1, 85.3]) | **1,217** | **98.1%** |
+| the ban rule of the most used proxy-rotation add-on | bans: any status but 200/301/302, or an empty 200 | 7.6% [6.8, 8.4] | 488 | 1 (0.0% [0.0, 0.2]) | 19 (5.7%) | 962 | 92.4% |
+| status-code check (4xx/5xx = bad) | the server's own error status | 8.0% [7.2, 8.9] | 487 | **0** (0.0% [0.0, 0.1]) | 0 (0.0%) | 943 | 92.0% |
+| page-size check (under 10 KB = bad) | pages too small to be real | 13.1% [12.1, 14.1] | 454 | 54 (1.8% [1.4, 2.4]) | 174 (51.8%) | 785 | 86.9% |
+| a Rust scraper's anti-bot classifier | anti-bot blocks and silent blocks, from status + HTML | 15.0% [13.9, 16.1] | 484 | 3 (0.1% [0.0, 0.3]) | 111 (33.0%) | 654 | 85.0% |
+| the blocked-page detector of a popular Python crawler | anti-bot blocks, silent blocks and empty shells, from status + HTML | 15.0% [13.9, 16.1] | 483 | 3 (0.1% [0.0, 0.3]) | 111 (33.0%) | 653 | 85.0% |
+| the blocked-request rule of a major crawling framework | status 401/403/429 or a known challenge element | 19.0% [17.8, 20.2] | 473 | **0** (0.0% [0.0, 0.1]) | 2 (0.6%) | 482 | 81.0% |
+| a new Python response classifier | blocks, challenges, soft 404, login walls, empty shells | 21.5% [20.3, 22.8] | 322 | 11 (0.4% [0.2, 0.7]) | 65 (19.3%) | 388 | 78.5% |
+| the most used anti-bot detector, JavaScript | anti-bot vendors' blocks | 23.3% [22.0, 24.6] | 288 | 1 (0.0% [0.0, 0.2]) | 14 (4.2%) | 303 | 76.7% |
+| the challenge checks of the most used Cloudflare library | Cloudflare challenges and firewall blocks only | 30.5% [29.1, 31.9] | 0 | **0** (0.0% [0.0, 0.1]) | 0 (0.0%) | 0 | 69.5% |
+| a Rust challenge detector | anti-bot challenges (to decide when to call a solver) | 37.5% [36.1, 39.0] | 335 | 760 (26.0% [24.5, 27.7]) | 35 (10.4%) | 463 | 62.5% |
+| keyword search (captcha, blocked, access denied...) | block wording anywhere in the HTML | 63.6% [62.2, 65.1] | 397 | 2,236 (76.6% [75.0, 78.1]) | 166 (49.4%) | 844 | 36.4% |
+
+**From the page alone** (out of all 4,198; real pages /2,933, unusable "200 OK" /322, all unusable /1,265):
+
+| tool | wrong verdicts | blocks caught /512 | real pages flagged /2,933 | unusable "200 OK" /322 | all unusable /1,265 | correct |
+|---|---|---|---|---|---|---|
+| **falseok 0.9.2** | **2.2% [1.8, 2.7]** (93) | **509** | 16 (0.5% [0.3, 0.9]) | **245** (76.1% [71.1, 80.4]) | **1,188** | **97.8%** |
+| the ban rule of the most used proxy-rotation add-on | 7.2% [6.5, 8.1] (304) | 488 | 1 (0.0% [0.0, 0.2]) | 19 (5.9%) | 962 | 92.8% |
+| status-code check (4xx/5xx = bad) | 7.7% [6.9, 8.5] | 487 | **0** (0.0% [0.0, 0.1]) | 0 (0.0%) | 943 | 92.3% |
+| page-size check (under 10 KB = bad) | 12.7% [11.8, 13.8] | 454 | 54 (1.8% [1.4, 2.4]) | 174 (54.0%) | 785 | 87.3% |
+| a Rust scraper's anti-bot classifier | 14.6% [13.6, 15.7] | 484 | 3 (0.1% [0.0, 0.3]) | 111 (34.5%) | 654 | 85.4% |
+| the blocked-page detector of a popular Python crawler | 14.6% [13.6, 15.8] | 483 | 3 (0.1% [0.0, 0.3]) | 111 (34.5%) | 653 | 85.4% |
+| the blocked-request rule of a major crawling framework | 18.7% [17.5, 19.9] | 473 | **0** (0.0% [0.0, 0.1]) | 2 (0.6%) | 482 | 81.3% |
+| a new Python response classifier | 21.2% [19.9, 22.4] | 322 | 11 (0.4% [0.2, 0.7]) | 65 (20.2%) | 388 | 78.8% |
+| the most used anti-bot detector, JavaScript | 22.9% [21.7, 24.2] | 288 | 1 (0.0% [0.0, 0.2]) | 14 (4.3%) | 303 | 77.1% |
+| the challenge checks of the most used Cloudflare library | 30.1% [28.8, 31.5] | 0 | **0** (0.0% [0.0, 0.1]) | 0 (0.0%) | 0 | 69.9% |
+| a Rust challenge detector | 37.4% [36.0, 38.9] | 335 | 764 (26.0% [24.5, 27.7]) | 31 (9.6%) | 459 | 62.6% |
+| keyword search (captcha, blocked, access denied...) | 63.8% [62.4, 65.3] | 397 | 2,247 (76.6% [75.0, 78.1]) | 155 (48.1%) | 833 | 36.2% |
+
+The other tools get the same input in both tables; only the truth changes (the 14 made-up addresses), so their rows
+move a little too. "Correct" counts every labelled page: a real page left alone, or an unusable page flagged; "wrong
+verdicts" is the rest. Tools built for a narrower job are not wrong to skip what they never claimed.
+
+**0.9.2 against 0.8.2.** Both were run on this set. With the address given they differ on one page (79 against 80
+wrong verdicts: one more made-up address caught); from the page alone they give the same verdicts. This set does not
+show 0.9 to be more accurate than 0.8.
+
+**Where falseok loses: real pages flagged.** 17 of 2,919 (0.6%) with the address given; three tools flagged none, two
+more flagged a single page. Those tools judge only the status code or a few known signatures, or decline to judge many
+pages, and they catch 0 to 2 of the 336 unusable pages that came back without an error status, where falseok caught
+274. **What it missed:** 3 of the 512 blocks.
+
+**Speed** was not measured on this set; the 0.5 figures below are the last measured ones.
+
+### How far a sure verdict goes
+
+With the address given, falseok 0.9.2 was sure (`high`) on 3,393 of 4,198 pages (80.8% [79.6, 82.0]) and wrong on 8
+of them (2.4 in 1,000): 1 of 1,061 sure "not ok" verdicts, 7 of 2,332 sure "ok" verdicts. 7 of the 336 unusable "200 OK"
+pages were called ok with `high` confidence; 1 of 2,919 real pages was flagged with `high` confidence. Made-up
+addresses answered with a status below 400: 49 of 68 caught (72.1% [60.4, 81.3]).
+
+### How it was measured
+
+1. **Conditions.** Written before the pages were downloaded: the two truths, the rows, what "next best" means, and
+   that the numbers are published whatever they show.
+2. **Freeze.** The code (Python and JavaScript) was frozen and hashed before the download.
+3. **Pages.** The recipe of the 0.5 set, on sites no earlier set used: once each, from a home connection, with an
+   honest user agent, no retries, no browser, no proxies. Home pages, deeper pages, searches and made-up addresses.
+4. **Sample.** 4,200 pages drawn at random (fixed seed) from the 7,385 saved pages, after the freeze.
+5. **Label.** From each page's status, title and visible text, never any tool's verdict. Two independent automatic
+   reviewers from two vendors labelled every page and a third settled their disagreements: **R** real content,
+   **A** anti-bot block, **O** other refusal, **E** nothing usable, **U** unclear. The 408 pages that came back `404`
+   or `410` count as refusals without review.
+6. **Re-check.** Every page with no majority label, every page where the label disagreed with a verdict of falseok
+   0.8.2, falseok 0.9.2 or the next best tool (the proxy add-on's ban rule), and 100 random pages were judged again,
+   blind, by stronger automatic reviewers: 460 pages. Of the 416 that already had a majority label, 41 changed; 2 pages
+   stayed unclear and are left out.
+7. **Score.** falseok counts a page as unusable when its verdict is anything but `ok`. Every other tool is run as its
+   own code decides (or, for the crawling framework, its rule rebuilt from its source), on the same bytes, with the
+   status and headers when it can use them.
+
+## Pages: 0.5.0 on the 0.5 benchmark set (history)
 
 ### The short version
 
@@ -115,7 +214,7 @@ half. Method and limits: [memory](memory.md).
 
 ## Pages: 0.6.0 on a harder set (whole sites, made-up addresses)
 
-The table above is random pages. This set was built to be harder, to measure what 0.6 adds around the single page.
+The 0.5 table above is random pages. This set was built to be harder, to measure what 0.6 adds around the single page.
 
 The 0.6 benchmark set: 4,096 pages from 600 sites drawn at random from 1,557 fresh sites that no earlier table, test or rule had used; every answer of a drawn site is in: the home page, up to five deep links, a search and two made-up addresses. The code was frozen before any tool scored any of these pages; the sample was drawn and labelled after that, by reviewers who never saw falseok's output. Two independent reviewers labelled every page and a third settled their disagreements, so a page counts when at least two gave it the same label; pages that came back `404` or `410` count as refusals without review. Pages with no majority label or a missing review, pages where a label disagreed with a verdict of falseok 0.5.2, falseok 0.6 or the next best tool, and 100 random pages were re-judged blind by stronger reviewers; a page counts when two of them agreed. Every tool judged the same bytes, with the status code and the response headers. 4,090 pages got a label: 2,657 real, 216 anti-bot blocks, 1,022 other refusals, 195 empty. 325 of the 1,433 unusable pages came back without an error status; the table calls them "200 OK". A wrong verdict is an unusable page let through or a real page flagged, out of all 4,090.
 

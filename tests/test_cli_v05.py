@@ -53,14 +53,14 @@ class PageUnchangedTests(unittest.TestCase):
     def test_json(self):
         code, out, _ = run("page", BLOCK, "--json")
         self.assertEqual(code, 1)
-        self.assertEqual(json.loads(out), {"file": BLOCK, **check_page(Path(BLOCK).read_bytes()).to_dict()})
+        self.assertEqual(json.loads(out)["results"][0], {"file": BLOCK, **check_page(Path(BLOCK).read_bytes()).to_dict()})
 
     def test_version(self):
         out = io.StringIO()
         with redirect_stdout(out), self.assertRaises(SystemExit):
             main(["--version"])
         self.assertEqual(out.getvalue().strip(), f"falseok {__version__}")
-        self.assertEqual(__version__, "0.8.2")
+        self.assertEqual(__version__, "0.9.2")
 
 
 class UrlsFileTests(unittest.TestCase):
@@ -104,11 +104,11 @@ class MemoryTests(unittest.TestCase):
             code, out, err = run("page", files["deep.html"], files["home.html"], "--urls", urls, "--memory", mem,
                                  "--json")
             self.assertEqual((code, err), (1, ""))
-            self.assertEqual([x["verdict"] for x in json.loads(out)], ["soft_404", "ok"])
+            self.assertEqual([x["verdict"] for x in json.loads(out)["results"]], ["soft_404", "ok"])
             self.assertTrue(os.path.exists(mem))
             # A later run with only the deep page still knows the site from the saved file.
             code, out, _ = run("page", files["deep.html"], "--urls", urls, "--memory", mem, "--json")
-            self.assertEqual((code, json.loads(out)["verdict"]), (1, "soft_404"))
+            self.assertEqual((code, json.loads(out)["results"][0]["verdict"]), (1, "soft_404"))
             self.assertEqual(run("page", files["deep.html"], "--urls", urls)[0], 0)
 
     def test_needs_addresses(self):
@@ -142,7 +142,7 @@ class ApiTests(unittest.TestCase):
             path = os.path.join(d, "a.json")
             Path(path).write_text(json.dumps({"data": [{"id": 1, "name": "lamp"}]}))
             code, out, _ = run("api", path, "--status", "200", "--json")
-            self.assertEqual((code, json.loads(out)["verdict"], json.loads(out)["file"]), (0, "ok", path))
+            self.assertEqual((code, json.loads(out)["results"][0]["verdict"], json.loads(out)["results"][0]["file"]), (0, "ok", path))
 
     def test_empty_is_error(self):
         with tempfile.TemporaryDirectory() as d:
@@ -157,7 +157,7 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(run("api", "/nonexistent/a.json")[0], 2)
         self.assertEqual(run("api", OK, "--status", "42")[0], 2)
         code, out, _ = run("api", "/nonexistent/a.json", "--json")
-        self.assertEqual((code, json.loads(out)["verdict"]), (2, None))
+        self.assertEqual((code, json.loads(out)["errors"][0]["verdict"]), (2, None))
 
 
 class ReportBadgeTests(unittest.TestCase):

@@ -67,3 +67,7 @@ the home page, the text length and two fingerprints; no page text is stored. A m
 `"probes"` key (per host: the probe paths, at most 3 fingerprints and 3 redirect targets); a memory without probes is
 saved exactly as before, and files without the key load as before. The JavaScript package reads and writes
 the same file, so a memory made in one language works in the other.
+
+Since 0.9, a file must contain version 1, a positive integer `per_host` and a `hosts` object of record arrays.
+The CLI exits 2 on invalid memory. Saving writes a temporary file in the same directory and replaces the destination
+only after the write succeeds.

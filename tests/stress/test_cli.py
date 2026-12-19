@@ -85,17 +85,17 @@ class Cli(unittest.TestCase):
     def test_stdin_twice(self):
         """'falseok page - -' reads stdin once; the second '-' is silently judged as an empty page."""
         p = cli("page", "-", "-", "--json", stdin="<title>Just a moment...</title>")
-        out = json.loads(p.stdout)
+        out = json.loads(p.stdout)["results"]
         self.assertEqual(out[0]["verdict"], out[1]["verdict"])
 
     def test_json_one_file_is_object(self):
-        self.assertIsInstance(json.loads(cli("page", OK, "--json").stdout), dict)
+        self.assertIsInstance(json.loads(cli("page", OK, "--json").stdout)["results"][0], dict)
 
     def test_json_many_files_is_list(self):
-        self.assertIsInstance(json.loads(cli("page", OK, BLOCK, "--json").stdout), list)
+        self.assertIsInstance(json.loads(cli("page", OK, BLOCK, "--json").stdout)["results"], list)
 
     def test_json_same_file_twice(self):
-        self.assertEqual(len(json.loads(cli("page", OK, OK, "--json").stdout)), 2)
+        self.assertEqual(len(json.loads(cli("page", OK, OK, "--json").stdout)["results"]), 2)
 
     def test_one_missing_file_loses_all(self):
         """One missing file among many aborts with exit 2 and prints no verdict for the readable ones (--json)."""

@@ -35,7 +35,7 @@ test("a string and a Buffer of the same UTF-8 page give the same result", () => 
 
 test("result has every field with its type", () => {
   const r = falseok.checkPage("<html><title>x</title></html>", { status: 429, headers: { "Retry-After": "30" } });
-  assert.deepStrictEqual(Object.keys(r), ["verdict", "reason", "vendor", "title", "text_length", "signals", "action",
+  assert.deepStrictEqual(Object.keys(r), ["ok", "verdict", "reason", "vendor", "title", "text_length", "signals", "action",
     "confidence", "retry_after", "content_kind", "canonical_url", "meta_refresh", "script_count"]);
   assert.ok(falseok.VERDICTS.includes(r.verdict));
   assert.strictEqual(r.verdict, "rate_limited");

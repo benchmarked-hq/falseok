@@ -1,0 +1,10 @@
+[
+  ["{\"error\":\"Access Denied\",\"message\":\"Please verify you are human. Captcha required.\"}", 200, "captcha", "medium", "stop"],
+  ["{\"error\":\"Access Denied\",\"message\":\"Please verify you are human. Captcha required.\"}", 403, "captcha", "medium", "stop"],
+  ["{\"message\":\"Too many requests, rate limit exceeded\"}", 200, "rate_limited", "medium", "backoff"],
+  ["{\"note\":\"awswaf\"}", 200, "ok", "medium", "keep"],
+  ["{\"items\":[{\"token\":\"xx_cf_chl_yy\"}]}", 200, "ok", "medium", "keep"],
+  ["{\"q\":\"bm-verify=1\"}", 200, "ok", "medium", "keep"],
+  ["<?xml version=\"1.0\"?><message>Too many requests, rate limit exceeded</message>", 200, "rate_limited", "medium", "backoff"],
+  ["{\"markup\":\"<script>window._cf_chl_opt={}</script>\"}", 200, "ok", "medium", "keep"]
+]

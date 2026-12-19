@@ -57,14 +57,28 @@ class RunStats {
     this.window = whole(window, "window", 1);
     this.minPages = whole(minPages, "min_pages", 1);
     this.pages = 0;
-    this.notOk = 0;
+    this.notOk = this.recovered = this.highConfidence = 0;
+    this.verdicts = new Map();
+    this.kinds = new Map();
+    this._pending = new Map();
     // host -> { ring: Uint8Array (grows up to window), start, size, bad } (insertion order = least recently seen first)
     this._hosts = new Map();
   }
 
   /** Count one checked page; its site comes from url, or from the result when it carries an address. */
-  add(result, url = null) {
+  add(result, url = null, { kind = null, requestId = null } = {}) {
+    if (requestId !== null) {
+      const prev = this._pending.get(requestId);
+      this._pending.set(requestId, { result, url: url || prev?.url, kind: kind || prev?.kind,
+        failed: !isOk(result) || !!prev?.failed });
+      return;
+    }
     const bad = isOk(result) ? 0 : 1;
+    const verdict = result?.verdict || (bad ? "error" : "ok");
+    this.verdicts.set(verdict, (this.verdicts.get(verdict) || 0) + 1);
+    const label = kind || result?.kind || "default";
+    this.kinds.set(label, (this.kinds.get(label) || 0) + 1);
+    if (result?.confidence === "high") this.highConfidence++;
     this.pages += 1;
     this.notOk += bad;
     const host = hostOf(result, url);
@@ -92,6 +106,26 @@ class RunStats {
       e.size += 1;
     }
     e.bad += bad;
+  }
+
+  finalize(requestId, result = null) {
+    const pending = this._pending.get(requestId);
+    if (!pending) throw new Error(`unknown request ID: ${requestId}`);
+    this._pending.delete(requestId);
+    const final = result ?? pending.result;
+    this.add(final, pending.url, { kind: pending.kind });
+    if (pending.failed && isOk(final)) this.recovered++;
+    return final;
+  }
+
+  summary() {
+    return { ...this.toDict(), recovered: this.recovered, pending: this._pending.size,
+      verdicts: Object.fromEntries(this.verdicts), kinds: Object.fromEntries(this.kinds) };
+  }
+
+  eligible() {
+    for (const e of this._hosts.values()) if (e.size >= this.minPages) return true;
+    return false;
   }
 
   /** Share of not-ok pages: of the whole run (no host), or of the site's recent window; 0 with no pages. */

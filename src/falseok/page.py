@@ -14,13 +14,26 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
 from functools import lru_cache
-from html import unescape
+from html import unescape as _unescape
 from importlib import resources
 from typing import List, Optional, Union
 import ipaddress
 from urllib.parse import parse_qsl, unquote
 from urllib.parse import urljoin as _stdlib_urljoin
 from urllib.parse import urlsplit as _stdlib_urlsplit
+
+_LONG_ENTITY = re.compile(r"&#(x[0-9a-f]{13,}|[0-9]{13,});?", re.I)
+
+
+def unescape(text):
+    """Bound integer conversion while preserving zero-padded character references."""
+    def shorten(match):
+        value = match[1]
+        base = 16 if value[0] in "xX" else 10
+        digits = (value[1:] if base == 16 else value).lstrip("0") or "0"
+        return "\ufffd" if len(digits) > 12 else f"&#{int(digits, base)};"
+    return _unescape(_LONG_ENTITY.sub(shorten, text) if "&#" in text else text)
+
 
 # When several signals fire, the strongest category wins.
 PRIORITY = [
@@ -33,7 +46,7 @@ PRIORITY = [
     "soft_404",
     "empty_shell",
 ]
-VERDICTS = ["ok", "not_html", *PRIORITY, "http_error", "missing_content"]
+VERDICTS = ["ok", "not_html", "invalid_payload", *PRIORITY, "http_error", "missing_content"]
 
 # A rule without its own max_text only counts on pages with at most this much visible text.
 # Real block pages measured so far carry 0 to ~2,000 characters; real content pages carry far more.
@@ -83,6 +96,9 @@ SURE_EMPTY_TEXT = 40
 SURE_TEXT = 1000
 SURE_PARAGRAPHS = 3
 SURE_PARAGRAPH_TEXT = 120
+# A long explanation of a server failure can itself have paragraphs.
+_SERVER_ERROR = re.compile(r"^(?:http )?5\d\d(?:$|\s*[-:|])|\b(?:error|service (?:temporarily )?unavailable|"
+                           r"bad gateway|gateway time[ -]?out|under maintenance|access denied|forbidden)\b", re.I)
 # A vendor's marker found only in the markup of a page that shows this much text is its script riding along on a
 # page, not its challenge: medium, unless a second signal agrees.
 VENDOR_PAGE_TEXT = 50
@@ -315,6 +331,7 @@ _SIGNAL_CONFIDENCE = {
     "redirect-error": "medium",
     "redirect-home": "low",  # an invented address sent home: most often the site's real home page
     "too-little-text": "low",  # high when "the response is empty" or under SURE_EMPTY_TEXT chars
+    "lost-slug": "low",
     "main-empty": "low",
     "frame-only": "low",
     "not-rendered": "low",
@@ -353,6 +370,7 @@ class PageResult:
 
     def to_dict(self) -> dict:
         out = {
+            "ok": self.ok,
             "verdict": self.verdict,
             "reason": self.reason,
             "vendor": self.vendor,
@@ -1006,16 +1024,16 @@ def _is_document(text: str) -> bool:
 def _is_data(text: str, content_type: str) -> bool:
     """A JSON or XML answer, not an HTML page: valid JSON, or an XML body sent or declared as such."""
     body = text.strip()
-    low = body[:2048].lower()
-    if "<html" in low or "<body" in low or "<head" in low:
-        return False
-    ctype = content_type.lower()
     if body[:1] in ("{", "["):
         try:
             json.loads(body)
             return True
         except (ValueError, RecursionError):  # JSON nested too deep for the parser counts as not valid
             return False
+    low = body[:2048].lower()
+    if "<html" in low or "<body" in low or "<head" in low:
+        return False
+    ctype = content_type.lower()
     # Plain text is not trusted: sites answered "OK" or a two-line notice in place of their home page.
     return low.startswith("<") and ("xml" in ctype and "xhtml" not in ctype or low.startswith("<?xml"))
 
@@ -1369,7 +1387,7 @@ def _term_kept(term: str, parts: tuple) -> bool:
 
 def _canonical_url(markup: str, page: str) -> Optional[str]:
     """The canonical address a page names in its first <link rel="canonical"> (read against the page's own address),
-    or None. Not used by any signal: reported as PageResult.canonical_url."""
+    or None."""
     for tag in _LINK_REL.finditer(markup):
         if "canonical" not in tag.group(1).lower():  # stylesheets, icons...: no attribute parsing
             continue
@@ -1445,7 +1463,7 @@ def _address_signals(url, final_url) -> List[Signal]:
     return found
 
 
-def _retry_after(sent: dict) -> Optional[float]:
+def _retry_after(sent: dict, now=None) -> Optional[float]:
     """Seconds to wait from the Retry-After header (a number of seconds or an HTTP date, never below 0); None if absent
     or unreadable."""
     value = sent.get("retry-after", "").strip()
@@ -1462,11 +1480,34 @@ def _retry_after(sent: dict) -> Optional[float]:
         return None
     if when.tzinfo is None:
         when = when.replace(tzinfo=timezone.utc)
-    return float(max(0, round((when - datetime.now(timezone.utc)).total_seconds())))
+    current = datetime.now(timezone.utc) if now is None else datetime.fromtimestamp(now / 1000, timezone.utc)
+    return float(max(0, round((when - current).total_seconds())))
 
 
 # The captcha widget rules (a box a visitor may meet on a normal page too) and the "are you human" label beside one:
 # a form's captcha guards that form, it does not block the page (check_page drops only these, never a vendor's gate).
+_SHORT_MARKERS = {"cf-chl-opt", "aws-waf", "akamai-bm-verify", "perimeterx", "kasada"}
+_SCRIPT_BODY = re.compile(r"<script\b[^<>]*>(.*?)(?:</script\s*>|\Z)", re.I | re.S)
+
+
+def _vendor_match(rule, reader, raw):
+    """Look in markup and executable scripts, skipping JSON embedded in the page."""
+    rx = rule["_rx"]
+    for tag in re.finditer(r"<[a-zA-Z][^<>]*", reader.markup):
+        match = rx.search(tag[0])
+        if match:
+            return match
+    if rule["id"] in {"perimeterx", "akamai-bm-verify"}:
+        return None
+    for script in _SCRIPT_BODY.finditer(raw):
+        code = script[1].lstrip()
+        if code and code[0] not in '[{"':
+            match = rx.search(code)
+            if match:
+                return match
+    return None
+
+
 _WIDGET_IDS = frozenset({"recaptcha-widget", "hcaptcha-widget", "turnstile-widget"})
 _FORM_GUARDS = _WIDGET_IDS | {"are-you-human"}
 _FORM_OPEN = re.compile(r"<%s(?=[\t\n\r\f />])" % _anycase("form"))
@@ -1535,6 +1576,30 @@ def _header_signals(signatures, sent: dict) -> list:
             if value is not None and s["_rx"].search(value):
                 found.append(Signal(s["id"], s["category"], f'header: "{s["header"]}: {value[:80]}"', s.get("vendor")))
     return found
+
+
+def _transport(signatures, sent, status, off=(), allowed=None):
+    """Header and status signals in priority order for responses without HTML."""
+    global _DEFAULT
+    if sent and signatures is None:
+        if _DEFAULT is None:
+            _DEFAULT = load_signatures()
+        signatures = _DEFAULT
+    signals = _header_signals(signatures, sent) if sent else []
+    return _response_verdict(signals, status, off, allowed)
+
+
+def _response_verdict(signals, status, off, allowed):
+    """Combine the available signals with the HTTP status before falling back to the body format."""
+    if status == 429:
+        signals.append(Signal("http-429", "rate_limited", "status 429"))
+    signals = [x for x in signals if x.id not in off and (not allowed or x.category not in allowed)]
+    if signals:
+        first = min(signals, key=lambda x: PRIORITY.index(x.category))
+        return PageResult(first.category, f"{first.id} ({first.detail})", signals, first.vendor)
+    if status is not None and status >= 400:
+        return PageResult("http_error", f"HTTP status {status}")
+    return None
 
 
 def _signal_confidence(sig: Signal, tlen: int = 0, signals: tuple = ()) -> str:
@@ -1632,6 +1697,183 @@ def _addresses(url, final_url) -> tuple:
     return was, at, was or at
 
 
+def _fragments(words, n):
+    return {word[i:i+n] for word in words for i in range(len(word) - n + 1)}
+
+
+def _lost_slug(url, page, canonical, reader: "_Page") -> Optional[Signal]:
+    """Look for a missing page name, checking the site's own spelling in links and other markup."""
+    was, at = _parts(str(url)), _parts(page)
+    if not was or not at or not was[0] or was[0] != at[0] or was[3] or at[3]:
+        return None
+    path = was[1].rstrip("/")
+    parent, _, leaf = path.rpartition("/")
+    if len(leaf) > 256 or not re.fullmatch(r"[a-z0-9._+-]+", leaf):
+        return None
+    stem = _PATH_EXT.sub("", leaf)
+    if not re.search(r"[-_+]", stem):
+        return None
+    if re.fullmatch("[a-f0-9._+-]+", stem) or re.search("[a-z][A-Z]", was[4].rstrip("/").rpartition("/")[2]):
+        return None  # hex or mixed-case identifiers need not resemble the document's words
+    words = re.findall("[a-z]+", stem)
+
+    grams = _fragments(words, 4)
+    if len(grams) < 6:
+        return None  # too little spelling evidence in short names and numeric IDs
+    moved = at[1].rstrip("/") != path
+    target = at if moved or not canonical else _parts(canonical)
+    if not target or target[0] != was[0] or target[3] or (moved and _HOME_PATH.match(target[1])):
+        return None
+    dest = target[1].rstrip("/")
+    replaced = dest != path and (path.startswith(dest + "/") or dest.rpartition("/")[0] == parent)
+    if dest != path:
+        address = _fold(unquote(dest + " " + (canonical or "")))
+        if any(g in address for g in grams):
+            return None
+    start = _fold(reader.title + " " + reader._text)
+    if any(g in start for g in grams):
+        return None
+    if reader.partial:
+        full = _fold(reader.text)
+        if any(g in full for g in grams):
+            return None
+    # Ignore verbatim URL echoes. Related links, localized labels and image names can support a real alias.
+    markup = _fold(reader.markup).replace(stem, " ")
+    triples = _fragments(words, 3)
+    hits = sum(g in markup for g in triples)
+    if 3 * hits >= len(triples):
+        return None
+    if replaced and len(grams) >= 8:
+        source = "redirect" if moved else "canonical link"
+        return Signal("lost-slug", "soft_404", f"{source} points elsewhere and the page lacks the requested name")
+
+    # With weaker address evidence skip sparse pages and transliterations.
+    if 6 * hits > len(triples) or any(g in markup for g in grams):
+        return None
+    pairs = _fragments(words, 2)
+    if 4 * sum(g in markup for g in pairs) > 3 * len(pairs):
+        return None
+    sample = reader.text[:3000]
+    letters = len(_ANY_LETTER.findall(sample))
+    if not letters or len(_LATIN_LETTER.findall(sample)) < LATIN_SHARE * letters:
+        return None
+    if len(set(re.findall(r"(?=([a-z]{2}))", markup[:65536]))) < 256:
+        return None
+    return Signal("lost-slug", "soft_404", "requested name absent and its spelling is unusual across the page")
+
+
+def _linked_paths(reader: "_Page", page: str, host: str, requested: str) -> set:
+    """Distinct paths in this document's same-host navigation, without queries or fragments."""
+    paths = set()
+    for tag in _LINK_TAG.finditer(reader.shown):
+        attrs = {m[1].lower(): (m[2] or "").strip("\"'") for m in _ATTR.finditer(tag[1])}
+        href = unescape(attrs.get("href", "")).strip()
+        if not href or href[0] in "?#":
+            continue
+        try:
+            link = _parts(urljoin(page, href))
+        except ValueError:
+            continue
+        if link and link[0] == host and link[1].rstrip("/"):
+            target = link[1].rstrip("/")
+            # A sort link or a jump on this very page can copy any requested path.
+            if target != requested or not (link[3] or "#" in href):
+                paths.add(target)
+    return paths
+
+
+def _unlinked_name(url, page, reader: "_Page") -> Optional[Signal]:
+    """Compare the requested leaf to actual route names, independently of script and asset spelling."""
+    was, at = _parts(str(url)), _parts(page)
+    if not was or not at or not was[0] or was[0] != at[0] or was[3]:
+        return None
+    path = was[1].rstrip("/")
+    parent, _, leaf = path.rpartition("/")
+    if not re.fullmatch(r"[a-z0-9._+-]{6,256}", leaf) or re.search("[a-z][A-Z]", was[4].rstrip("/").rpartition("/")[2]):
+        return None
+    stem = _PATH_EXT.sub("", leaf)
+    dest = at[1].rstrip("/")
+    moved = dest != path
+    if (at[3] and not moved) or (moved and (stem in dest or _HOME_PATH.match(at[1]))):
+        return None
+    if leaf.isdigit():
+        # A dropped ID or an index served in place of it. A normal next ID can be one digit longer.
+        if leaf in reader.raw or at[3]:
+            return None
+        paths = _linked_paths(reader, page, was[0], path)
+        peers = [p.rpartition("/")[2] for p in paths if p.rpartition("/")[0] == parent]
+        ids = [n for n in peers if re.fullmatch("[0-9]+", n)]
+        # A redirect to a linked sibling identifies the replacement directly.
+        replaced = dest in paths and dest.rpartition("/")[0] == parent and dest.rpartition("/")[2] in ids
+        if (len(ids) >= 5 or replaced) and len(leaf) >= max(map(len, ids)) + 2:
+            return Signal("lost-slug", "soft_404", "requested ID absent and longer than the linked IDs under this path")
+        return None
+    if re.fullmatch("[a-f0-9._+-]+", stem):
+        return None
+    words = re.findall("[a-z]+", stem)
+
+    triples, quads = _fragments(words, 3), _fragments(words, 4)
+    if len(triples) < 5:
+        return None
+
+    def supported(text):
+        return (8 * sum(g in text for g in triples) > len(triples)
+                or 16 * sum(g in text for g in quads) > len(quads))
+
+    visible = _fold(reader.title + " " + reader.text)
+    # A generated title can repeat a slug with spaces. Require every triple to be
+    # missing outside these exact echoes, including in the linked vocabulary.
+    echo = re.sub("[-_+]", " ", stem)
+    reflected = echo != stem and len(triples) >= 8 and echo in _fold(reader.title)
+    if reflected:
+        visible = visible.replace(echo, " ")
+    if supported(visible) or any(len(w) >= 5 and w in visible for w in words):
+        return None
+    paths = _linked_paths(reader, page, was[0], path)
+    if len(paths) < 4 or path in paths:
+        return None
+    # Relative links resolved below the requested path merely inherit its spelling.
+    linked = " ".join(p[len(path):] if p.startswith(path + "/") else p for p in paths)
+    if supported(linked) or (reflected and any(g in visible or g in linked for g in triples)):
+        return None
+    # Sparse navigation is a poor guide to transliterations. Require a larger sample there,
+    # and keep names that have independent spelling support in the markup.
+    sample = reader.text[:3000]
+    latin = len(_LATIN_LETTER.findall(sample)) >= LATIN_SHARE * len(_ANY_LETTER.findall(sample))
+    if not latin:
+        # A long directory of codes may supply no usable spelling evidence at all.
+        if len(paths) < 32 or len(_fragments(re.findall("[a-z]+", linked), 3)) < 128:
+            return None
+        markup = _fold(reader.markup).replace(stem, " ")
+        if 3 * sum(g in markup for g in triples) >= len(triples):
+            return None
+    if reflected or len(paths) < 32:
+        if not moved and len(triples) < 8 and sum(p.rpartition("/")[0] == parent for p in paths) < 5:
+            return None
+        pairs = _fragments(words, 2)
+        if any(2 * sum(g in text for g in pairs) > len(pairs) for text in (linked, visible)):
+            return None
+    if reflected:
+        return Signal("lost-slug", "soft_404", "requested name only echoed and unlike the site's linked paths")
+    return Signal("lost-slug", "soft_404", "requested name missing and unlike the site's linked paths")
+
+
+def _named_landing(url, final_url, title: str) -> bool:
+    """A home redirect can be a named landing page or a move to a dedicated host."""
+    was, at, _ = _addresses(url, final_url)
+    if not was or not at or was[3] or at[3] or _SEARCH_PATH.search(was[1]):
+        return False
+    path = was[1].rstrip("/")
+    parent, _, leaf = path.rpartition("/")
+    name = re.sub("[-_]", "", leaf)
+    if not re.fullmatch("[a-z]{5,100}", name):
+        return False
+    if was[0] != at[0] and name == at[0].split(".")[0].replace("-", ""):
+        return True
+    lead = re.split(r"[|:/]| - ", _fold(title), 1)[0]
+    return parent == at[1].rstrip("/") and name == re.sub(r"[-_ ']", "", lead)
+
+
 def _search_terms(was, at, asked) -> List[str]:
     """What a search address searched for (lowercase): the _SEARCH_KEYS values, or on a _SEARCH_PATH the word values."""
     terms = [v.strip().lower() for p in (was, at) if p for k, v in p[2] if k.lower() in _SEARCH_KEYS and v.strip()]
@@ -1713,12 +1955,12 @@ def _ok_doubt(result: PageResult, reader: "_Page", raw: str, url, final_url, con
 
 
 def _finish(result: PageResult, status: Optional[int], sent: dict, packed: bool, kind: str,
-            facts: tuple = (None, None, 0)) -> PageResult:
+            facts: tuple = (None, None, 0), now=None) -> PageResult:
     """Fill in action, confidence and retry_after from the verdict already decided, plus the page facts (content_kind;
     canonical_url, meta_refresh, script_count); nothing else is touched."""
     result.content_kind = kind
     result.canonical_url, result.meta_refresh, result.script_count = facts
-    result.retry_after = _retry_after(sent)
+    result.retry_after = _retry_after(sent, now)
     verdict = result.verdict
     if verdict == "not_html":
         result.action, result.confidence = ("decompress" if packed else "drop"), "high"
@@ -1786,12 +2028,13 @@ def check_page(
     disable_ids=None,
     allow_categories=None,
     expect=None,
+    now=None,
 ) -> PageResult:
     """Return a verdict for one HTML page.
 
     html: the page, as text or as the raw bytes you received.
     status: the HTTP status you got, if you know it. Strings like "404" work; values outside 100-599 are ignored.
-    min_text: below this many characters of visible text, a page counts as empty. A number (TypeError for anything else).
+    min_text: below this many characters of visible text, a page counts as empty. A number or decimal string.
     headers: the response headers, if you have them (a dict, your HTTP client's headers object, a list of pairs or
         the raw text). Some anti-bot services mark a blocked response there, whatever the page looks like.
     url: the address you asked for, if you know it.
@@ -1808,10 +2051,13 @@ def check_page(
         missing_content. TypeError or ValueError for a value that cannot be one, before the page is read.
     """
     global _DEFAULT, _DEFAULT_CAP
+    if isinstance(min_text, str) and re.fullmatch(r"[+-]?(?:[0-9]+\.?[0-9]*|\.[0-9]+)(?:[eE][+-]?[0-9]+)?", min_text.strip()):
+        min_text = float(min_text)
     _check_options(min_text, signatures, disable_ids, allow_categories)
     if expect is not None:
         from .expect import prepare
         expect = prepare(expect)
+    off = _names(disable_ids, "disable_ids") if disable_ids is not None else ()
     allowed = _allowed(allow_categories) if allow_categories is not None else None
     if signatures is None:
         if _DEFAULT is None:
@@ -1833,24 +2079,22 @@ def check_page(
         html, utf8 = _decode(html, sent.get("content-type"))
     raw = html or ""
 
-    if (status is None or status < 400) and _is_document(raw):
-        result = _finish(PageResult("ok", "a whole document (PDF or office file), not an HTML page"), status, sent, packed,
-                         "document")
-        result.confidence = "high"  # sure by its first bytes
-        return result if expect is None else _expect(result, expect, raw, utf8)
-    if _looks_binary(raw):
-        result = PageResult("not_html", "binary or compressed data, not an HTML page")
-        # A body that cannot be read as a page still has its headers and status: the service's word counts first.
-        told = _header_signals(signatures, sent)
-        if told:
-            top = next(c for c in PRIORITY if c in {x.category for x in told})
-            first = next(x for x in told if x.category == top)
-            result = PageResult(top, f"{first.id} ({first.detail})", told, first.vendor)
-        elif status is not None and status >= 400:
-            result = PageResult("http_error", f"HTTP status {status}")
-        result = _finish(result, status, sent, packed, "compressed" if packed else "binary")
+    document = _is_document(raw)
+    binary = not document and _looks_binary(raw)
+    if document or binary:
+        kind = "document" if document else "compressed" if packed else "binary"
+        result = _transport(signatures, sent, status, off, allowed)
+        if result is None:
+            if document:
+                result = PageResult("ok", "a whole document (PDF or office file), not an HTML page")
+            else:
+                result = PageResult("not_html", "binary or compressed data, not an HTML page")
+        _finish(result, status, sent, packed, kind, now=now)
+        if document and result.ok:
+            result.confidence = "high"
         return result if expect is None else _expect(result, expect, raw, utf8)
 
+    data = _is_data(raw, sent.get("content-type", ""))
     if signatures is _DEFAULT and type(min_text) is int:
         if _DEFAULT_CAP is None:
             _DEFAULT_CAP = _text_cap(_DEFAULT, 0)
@@ -1863,6 +2107,7 @@ def check_page(
     scanned = title if len(title) <= TITLE_SCAN else title[:TITLE_SCAN]
     # cut: the text was read only partly (more than any text threshold below looks at); tlen is then a lower bound
     cut = reader.partial
+    at = reader.cut  # paired with text_floor, even if a later check reads reader.text to the end
     both = None if cut else f"{scanned} {reader._text}"
 
     signals: List[Signal] = []
@@ -1872,6 +2117,8 @@ def check_page(
     seen: dict = {}
     for s in signatures:
         where = s.get("in", "text")
+        if data and where == "html":
+            continue  # Wording still counts, but markup inside a data value is not a gate.
         if where == "header":
             # The service's own word about this response: it counts on a page of any length.
             value = sent.get(s.get("_header") or str(s.get("header", "")).strip().lower()) if sent else None
@@ -1926,12 +2173,23 @@ def check_page(
                 if needs[1]:  # every match starts with a word: search from the first one
                     start = min(hits) if raw.isascii() else len(low[:min(hits)].decode("utf-8", "surrogatepass"))
         m = s["_rx"].search(hay, start)
+        if m and s["id"] in _SHORT_MARKERS:
+            m = _vendor_match(s, reader, raw)
         if m and s["id"] in _WIDGET_IDS:
             m = _widget_gate(s["_rx"], reader.markup)  # a hit in the raw page: read again in the markup a browser reads
         if m:
             detail = f'{where}: "{m.group(0)[:80]}"'
             signals.append(Signal(s["id"], s["category"], detail, s.get("vendor")))
 
+    if data:
+        result = _response_verdict(signals, status, off, allowed) or PageResult("ok", "no block signal found")
+        result.text_length = len(reader.text)
+        _finish(result, status, sent, packed, "data", now=now)
+        return result if expect is None else _expect(result, expect, raw, utf8)
+
+    if title.lower() == "radware block page" and (any(x.id == "hcaptcha-widget" for x in signals)
+            or re.search(r"""\b(?:src|href)\s*=\s*["'](?:https?:)?//(?:[a-z0-9-]+\.)*radware\.com/""", reader.markup, re.I)):
+        signals.insert(0, Signal("radware-block", "captcha", 'title: "Radware Block Page"', "Radware"))
     if url or final_url:
         signals.extend(_address_signals(url, final_url))
     if status == 429:
@@ -1955,9 +2213,6 @@ def check_page(
     kind = "html" if filled else "empty"
     if not filled and status is not None and status >= 400:
         pass  # an error status with nothing under it: the status says it all (http_error below), not an empty page
-    elif ((tlen < min_text or app_shell) and (status is None or status < 400) and filled
-            and _is_data(raw, sent.get("content-type", ""))):
-        kind = "data"  # a short JSON, XML or plain-text answer is data, not an empty HTML page
     elif tlen < min_text or app_shell:
         if not filled:
             detail = "the response is empty"
@@ -1982,7 +2237,6 @@ def check_page(
                 signals.append(Signal("frame-only", "empty_shell", detail))
     if signals and (disable_ids is not None or allowed):
         # What the caller turned off is gone before the test below: a disabled main-empty leaves room for not-rendered.
-        off = _names(disable_ids, "disable_ids") if disable_ids is not None else ()
         signals = [x for x in signals if x.id not in off and (not allowed or x.category not in allowed)]
     if tlen >= min_text and reader.any_script and not any(x.category == "empty_shell" for x in signals):
         # The app said so itself: its "Loading..." note is still on the screen.
@@ -1990,16 +2244,44 @@ def check_page(
         if note:
             signals.append(Signal("not-rendered", "empty_shell", f"{note}, {tlen} chars, {reader.scripts} scripts"))
 
+    # Page facts, read from the head only (a page's body can be megabytes; scanning it all cost over 3% of the check),
+    # and only when the word is there in some usual case.
+    canonical = refresh = None
+    head = reader.head()
+    has_canonical = "anonical" in head or "ANONICAL" in head
+    has_refresh = "efresh" in head or "EFRESH" in head
+    # On a server error require the stronger paragraph test even for long pages.
+    # Keep CDN errors and let a missing address veto recovery without changing the original error.
+    full_5xx = (not signals and status is not None and status >= 500 and not 520 <= status < 530
+                and bool(title) and tlen >= SURE_TEXT and _shows_content(reader.shown)
+                and not _SERVER_ERROR.search(scanned) and not _SERVER_ERROR.search(reader._text[:SURE_TEXT])
+                and not any(map(_SERVER_ERROR.search, reader.headings)))
+    check_slug = not signals and url and (status is None or 200 <= status < 300 or full_5xx)
+    if has_canonical or has_refresh or check_slug:
+        try:
+            page = (urljoin(str(url), str(final_url)) if url and final_url else str(final_url or url or ""))
+        except ValueError:
+            page = ""
+        if has_canonical:
+            canonical = _canonical_url(head, page)
+        if has_refresh:
+            refresh = _meta_refresh(head, page)
+        if check_slug and page:
+            lost = _lost_slug(url, page, canonical, reader) or _unlinked_name(url, page, reader)
+            if lost and full_5xx:
+                full_5xx = False
+            elif lost:
+                signals.append(lost)
+
     if signals and (disable_ids is not None or allowed):
         # The caller's own adjustments, in this one place: what they turned off or accept is not a signal.
-        off = _names(disable_ids, "disable_ids") if disable_ids is not None else ()
         signals = [x for x in signals if x.id not in off and (not allowed or x.category not in allowed)]
     result = PageResult("ok", "no block signal found", signals, None, title, tlen)
     if cut:
         # The rest of the text is measured when text_length is read, from where reading stopped; until then the
         # result holds the reader (the page, and its markup as far as it was read; the first pass ends on that read).
         # (_shed below makes the reader's shown start at the old cut.)
-        at, read = reader.cut, tlen
+        read = tlen
         result._count_text = lambda: read + len(_joined("x", _visible(reader.shown))) - 1  # = len(_joined(text, rest))
     if signals:
         cats = {x.category for x in signals}
@@ -2013,35 +2295,27 @@ def check_page(
             # The request was answered: "nothing found" for this search. The signals stay listed, for the record.
             result.verdict, result.vendor = "ok", None
             result.reason = f"a search that found nothing ({in_top[0].id} ({in_top[0].detail}))"
+        elif (len(signals) == 1 and signals[0].id == "redirect-home" and url and final_url
+              and (status is None or 200 <= status < 300) and _named_landing(url, final_url, title)):
+            result.verdict, result.vendor = "ok", None
+            result.reason = "the landing page matches the requested name"
     elif status is not None and status >= 400:
         result.verdict = "http_error"
         result.reason = f"HTTP status {status}"
-    # Page facts, read from the head only (a page's body can be megabytes; scanning it all cost over 3% of the check),
-    # and only when the word is there in some usual case.
-    canonical = refresh = None
-    head = reader.head()
-    has_canonical = "anonical" in head or "ANONICAL" in head
-    has_refresh = "efresh" in head or "EFRESH" in head
-    if has_canonical or has_refresh:
-        try:
-            page = (urljoin(str(url), str(final_url)) if url and final_url else str(final_url or url or ""))
-        except ValueError:
-            page = ""
-        if has_canonical:
-            canonical = _canonical_url(head, page)
-        if has_refresh:
-            refresh = _meta_refresh(head, page)
     counted = reader._pos is None  # the pass may still end below (_ok_doubt): the count is then taken when read
     if counted:
-        result = _finish(result, status, sent, packed, kind, (canonical, refresh, reader.scripts))
+        result = _finish(result, status, sent, packed, kind, (canonical, refresh, reader.scripts), now)
     else:
-        result = _finish(result, status, sent, packed, kind, (canonical, refresh, 0))
+        result = _finish(result, status, sent, packed, kind, (canonical, refresh, 0), now)
+    if full_5xx and not _ok_doubt(result, reader, raw, url, final_url, content=True):
+        result.verdict, result.confidence, result.action = "ok", "low", "keep"
+        result.reason = f"error status over a full page (HTTP {status})"
     content = False  # _shows_content(raw) known true
     if result.confidence == "medium" and result.verdict == "ok" and tlen >= SURE_TEXT and title and _shows_content(raw):
         result.confidence, content = "high", True  # shorter than DEFAULT_MAX_TEXT, but its paragraphs are real content
     if result.confidence == "high" and result.verdict == "ok" and (result.signals or _ok_doubt(result, reader, raw, url,
                                                                                                final_url, content)):
-        result.confidence = "medium"  # (an "ok" with signals left is a search that found nothing: medium at most)
+        result.confidence = "medium"  # (an answered search or named landing stays medium at most)
     elif (result.verdict == "empty_shell" and result.confidence == "high" and 0 < tlen < SURE_EMPTY_TEXT
           and (status is None or status < 400) and all(x.id == "too-little-text" for x in result.signals)
           and _WAY_ON.search(raw)):
@@ -2062,4 +2336,4 @@ def check_page(
 def _expect(result: PageResult, rule: tuple, raw: str, utf8: Optional[bytes]) -> PageResult:
     """expect= applied to a finished result (expect.py); utf8: the page's bytes when they are exactly raw in UTF-8."""
     from .expect import apply
-    return apply(result, rule, raw, None, utf8)
+    return apply(result, rule, raw, utf8=utf8)

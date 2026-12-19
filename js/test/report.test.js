@@ -83,7 +83,7 @@ test("suggestion line: the same text and threshold as Python, hidden by FALSEOK_
 });
 
 test("buildReport: the same HTML as Python on the stored pages, hostile entries and big runs", () => {
-  const pages = JSON.parse(ALL_JSON);
+  const pages = JSON.parse(ALL_JSON).results;
   assert.strictEqual(falseok.buildReport(pages, { title: "Stored <pages> & 'quotes'", generated: WHEN }), E.pages);
   assert.deepStrictEqual(falseok.summary(pages), E.pages_summary);
   const hostile = loadResults(path.join(ROOT, "js/test/fixtures/report_results.json"));

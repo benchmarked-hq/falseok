@@ -163,8 +163,8 @@ of pages and wrong 5 times in 3,385 when sure). The four new rules changed no co
 
 - **Site memory:** thresholds chosen on half of the sites, measured once on the other half
   ([memory](memory.md)).
-- **JavaScript package:** the same result, field by field, as the Python package on 44,244 stored results and on the
-  4,200 new pages with and without addresses: 0 differences, on Node 18 and newer. Memory files written by one are
+- **JavaScript package:** the same result, field by field, as the Python package on 12,614 stored pages and on the
+  4,200 pages of the 0.9 benchmark with and without addresses: 0 differences, on Node 18 and newer. Memory files written by one are
   read by the other. One known exception: an encoding that no stored page declares.
 - **API check:** unit-tested against the documented conventions; not benchmarked ([api](api.md)).
 - **A browser second look:** measured on 1,853 pages and not used to change verdicts ([limits](limits.md)).
@@ -200,7 +200,7 @@ JavaScript cannot tell `0.0` from `0`.
 
 Versions tested from installed packages (not from the source tree): Python 3.10, 3.11, 3.12, 3.13, 3.14 and Node 18,
 20, 22, 24. The published 0.5.0 and the locally built 0.5.1 both pass import, the public functions, the command and 40
-pages identical field by field with the reference. The suite now holds **2,764 tests** in Python and **339** in
+pages identical field by field with the reference. The suite now holds **3,135 tests** in Python and **580** in
 JavaScript.
 
 ## Speed (measured)

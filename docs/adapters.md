@@ -94,3 +94,7 @@ const result6 = memory.checkResponse(g);
 | got | `rawBody` | `statusCode` | `headers` | `requestUrl` | `url` |
 
 Repeated headers given as arrays (scrapy, undici, got) are joined with ", ", as `check_page` does for raw headers.
+
+Use `check_api_response(resp)`, `checkApiResponse(res)` or `await checkFetchApi(res)` for JSON endpoints.
+They use the corresponding page adapter's response fields and accept API check options.
+A Python adapter that falls back to `.read()` consumes that stream. Pass the saved body if you need it again.

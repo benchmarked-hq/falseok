@@ -71,7 +71,12 @@ class Status(unittest.TestCase):
         for st in [None] + list(range(100, 600)):
             with self.subTest(status=st):
                 r = check_page(LONG, status=st)
-                want = "rate_limited" if st == 429 else ("http_error" if st is not None and st >= 400 else "ok")
+                if st == 429:
+                    want = "rate_limited"
+                elif st is not None and (400 <= st < 500 or 520 <= st < 530):
+                    want = "http_error"
+                else:
+                    want = "ok"
                 self.assertEqual(r.verdict, want)
 
     def test_every_status_on_block_page(self):

@@ -6,6 +6,7 @@ import gzip
 import io
 import json
 import re
+import zlib
 from collections import Counter
 from itertools import chain
 from dataclasses import dataclass, field
@@ -46,7 +47,7 @@ def _decode(data: bytes) -> str:
     if data[:2] == b"\x1f\x8b":
         try:
             data = gzip.decompress(data)
-        except (OSError, EOFError):
+        except (OSError, EOFError, zlib.error):
             raise ValueError("looks gzip-compressed but cannot be unpacked") from None
     if data[:2] in (b"\xff\xfe", b"\xfe\xff"):
         return data.decode("utf-16")
@@ -58,15 +59,16 @@ def _decode(data: bytes) -> str:
         return data.decode("cp1252", errors="replace")  # what Excel on Windows saves
 
 
-def _row_lists(node, depth=0):
+def _row_lists(node, depth=0, collection=False):
     """Every list of objects inside a JSON document, up to 3 levels down."""
     if isinstance(node, list):
         dicts = sum(1 for x in node if isinstance(x, dict))
-        if dicts:
+        if dicts or (collection and not node):
             yield dicts, node
     if isinstance(node, dict) and depth < 3:
-        for v in node.values():
-            yield from _row_lists(v, depth + 1)
+        from .api import _COLLECTION_KEYS
+        for key, v in node.items():
+            yield from _row_lists(v, depth + 1, key in _COLLECTION_KEYS or len(node) == 1)
 
 
 def _loads(text: str):
@@ -142,7 +144,9 @@ def load_rows(path: str) -> List[dict]:
     """
     with open(path, "rb") as f:
         text = _decode(f.read())
-    low = path.lower()
+    low = str(path).lower().removesuffix(".gz")
+    if re.match(r"\s*(?:<!--.*?-->\s*)*<(?:!doctype\s+html|html|head|body|title|h1|div|p)\b", text, re.I | re.S):
+        raise ValueError("HTML page where rows were expected")
     start = text.lstrip()[:1]
     if low.endswith((".csv", ".tsv")) or start not in ("[", "{"):
         if not text.strip():
@@ -150,6 +154,8 @@ def load_rows(path: str) -> List[dict]:
         try:
             scalar = _loads(text)
         except json.JSONDecodeError:
+            if low.endswith((".json", ".jsonl", ".ndjson")):
+                raise ValueError("invalid JSON") from None
             return _from_csv(text)
         raise ValueError(f"the file holds a single JSON {type(scalar).__name__}, not rows")
     if low.endswith((".jsonl", ".ndjson")):
@@ -286,7 +292,7 @@ class _Profile:
                 kinds[j[1]] += n
                 if len(vals) < 50:
                     if j[2] is None:
-                        j[2] = _dump(key[1])[:200]
+                        j[2] = _dump(key[1])
                     vals.add(j[2])
             if kinds:
                 self.kinds[k] = kinds
@@ -302,7 +308,7 @@ class _Profile:
             self.kinds.setdefault(k, Counter())[_kind(v)] += 1
             vals = self.values.setdefault(k, set())
             if len(vals) < 50:
-                vals.add(_dump(v)[:200])
+                vals.add(_dump(v))
 
     def empty_rate(self, k) -> float:
         # A missing key counts as empty.
@@ -395,7 +401,7 @@ def compare(
     _check_share("max_empty_jump", max_empty_jump)
     _check_share("max_duplicates", max_duplicates)
     rows = [r for r in rows if isinstance(r, dict)]
-    if group is not None:
+    if rows and group is not None:
         _group_field(rows, group)  # fails now, not only when a constant turns up
     if before is not None:
         before = [r for r in before if isinstance(r, dict)]
@@ -450,7 +456,10 @@ def compare(
             add(Issue("field_missing", k, f"{k}: gone (was in {_pct(old.fields[k] / old.n)} of rows)"))
             continue
         e_old, e_now = old.empty_rate(k), now.empty_rate(k)
-        if e_now - e_old > max_empty_jump:
+        # Subtract exact counts first so a 3/20 increase compares equal to 0.15.
+        new_empty = now.empty[k] + now.n - now.fields[k]
+        old_empty = old.empty[k] + old.n - old.fields[k]
+        if (new_empty * old.n - old_empty * now.n) / (now.n * old.n) > max_empty_jump:
             add(Issue("field_emptied", k, f"{k}: {_pct(e_old)} empty before, {_pct(e_now)} now"))
             continue
         k_old, k_now = old.main_kind(k), now.main_kind(k)

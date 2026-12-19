@@ -308,7 +308,11 @@ function rx(pattern, flags = "", js = "g") {
   const key = flags + "\u0000" + js + "\u0000" + pattern;
   let r = cache.get(key);
   if (!r) {
-    r = new RegExp(translate(pattern, flags), "u" + js);
+    // Expanded character classes cannot make a captured string case insensitive.
+    // Use native folding for globally insensitive backreferences only.
+    const fold = /\\[1-9]/.test(pattern) && (flags.includes("i") || /^\(\?[imsux]*i[imsux]*\)/.test(pattern))
+      && !/\(\?[imsux]*-[imsux]*i/.test(pattern);
+    r = new RegExp(translate(pattern, flags), (fold ? "iu" : "u") + js);
     cache.set(key, r);
   }
   return r;

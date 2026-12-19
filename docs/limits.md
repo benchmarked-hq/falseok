@@ -4,8 +4,9 @@ falseok is a set of rules, so it is predictable and it can be wrong in predictab
 
 **A dead address served as a normal page.** Many sites answer an address that no longer exists with their home page
 or another normal page, status 200, no redirect. From the page alone this cannot be known: the page is real, just not
-the one you asked for. Pass `url` and `final_url`: falseok then checks whether the page carries the words of the
-address, and stops calling such a page sure. It still misses some: on 1,068 real deep addresses each answered with its
+the one you asked for. Pass `url` and `final_url`: falseok checks whether the page carries the words of the
+address. Strong mismatches can trigger a low-confidence `soft_404` with the `lost-slug` signal. Valid aliases,
+translated names and sites that use only a path ID can give false alarms. It still misses some: on 1,068 real deep addresses each answered with its
 own site's home page, 0.4.0 called 12% of them (about 1 in 8) `ok` with high confidence (0.3.0: 23%). Without the
 address, measured on the 4,199 labelled pages of the 0.5 benchmark set, a sure verdict was wrong 6.3 times in 1,000;
 with it, 1.5. On sites it has already seen pages of, the [site memory](memory.md) closes most of the rest: 2 of 2,154
@@ -21,7 +22,7 @@ the pages falseok is unsure or wrong about: 1,853 of them. It did not. The best 
 about 11% of the unsure pages, but was wrong about 11 times in 1,000 when it did, against 1.5 in 1,000 for a normal
 `high`; wrong verdicts did not drop. A plain headless browser was itself blocked on about 12% of its visits, and
 falseok does not get around blocks. So falseok never uses a rendered page to change a verdict or a confidence.
-`compare_rendered(html, rendered_html, ...)` only reports what it sees: both verdicts and confidences, both text
+The experimental Python helper `compare_rendered(html, rendered_html, ...)` only reports what it sees: both verdicts and confidences, both text
 lengths, and one `outcome` (`same`, `grew_after_scripts`, `browser_blocked`, `differs`). You bring the rendered HTML
 from your own browser; the library never opens one and never fetches anything.
 

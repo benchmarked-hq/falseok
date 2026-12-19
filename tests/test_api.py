@@ -40,24 +40,24 @@ class HtmlInsteadOfJson(unittest.TestCase):
     def test_normal_html_is_ok_but_low(self):
         page = "<!doctype html><html><head><title>Docs</title></head><body>" + "<p>%s</p>" % ("word " * 400) + "</body></html>"
         r = check_api(page)
-        self.assertEqual(r.verdict, "ok")
+        self.assertEqual(r.verdict, "invalid_payload")
         self.assertEqual(r.confidence, "low")
         self.assertEqual(r.signals[-1].id, "api-html-not-json")
 
     def test_xml_is_not_json(self):
         r = check_api('<?xml version="1.0"?><rss><channel/></rss>')
-        self.assertEqual((r.verdict, r.signals[0].id), ("not_html", "api-not-json"))
+        self.assertEqual((r.verdict, r.signals[0].id), ("invalid_payload", "api-not-json"))
 
 
 class NotParseable(unittest.TestCase):
     def test_truncated(self):
         r = check_api('{"items": [{"id": 1}, {"id": 2')
-        self.assertEqual((r.verdict, r.action, r.signals[0].id), ("not_html", "retry", "api-truncated"))
+        self.assertEqual((r.verdict, r.action, r.signals[0].id), ("invalid_payload", "retry", "api-truncated"))
         self.assertEqual(r.confidence, "medium")
 
     def test_garbage(self):
         r = check_api("OK")
-        self.assertEqual((r.verdict, r.action, r.signals[0].id), ("not_html", "drop", "api-not-json"))
+        self.assertEqual((r.verdict, r.action, r.signals[0].id), ("invalid_payload", "drop", "api-not-json"))
 
     def test_empty_body(self):
         r = check_api(b"")
@@ -67,7 +67,7 @@ class NotParseable(unittest.TestCase):
         self.assertEqual(check_api(b"", status=204).verdict, "ok")
 
     def test_binary(self):
-        self.assertEqual(check_api(bytes(range(256)) * 20).verdict, "not_html")
+        self.assertEqual(check_api(bytes(range(256)) * 20).verdict, "invalid_payload")
 
     def test_text_error_with_status(self):
         r = check_api("Too Many Requests", status=429, headers={"Retry-After": "30"})

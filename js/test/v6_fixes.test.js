@@ -33,11 +33,8 @@ test("S2: a saved memory Python refuses is refused, with Python's message start"
 });
 
 test("S2: what Python accepts loads with Python's int(), bool() and str()", () => {
-  const mem = SiteMemory.loads(`{"per_host":" +2_0 ","hosts":{"a":"","b":{},"c":[${REC.replace('"k":"/a"', '"k":{"x":[1.0,null,"it\'s"]}')
-    .replace('"r":true', '"r":[]').replace('"n":5', '"n":"٥"').replace('"h":9', '"h":-7')}]}}`);
-  assert.strictEqual(mem.perHost, 20);
-  assert.strictEqual(mem.dumps(),
-    '{"version":1,"per_host":20,"hosts":{"c":[{"k":"{\'x\': [1.0, None, \\"it\'s\\"]}","r":false,"n":5,"h":-7,"t":3}]}}');
+  assert.throws(() => SiteMemory.loads(`{"per_host":" +2_0 ","hosts":{"a":"","b":{},"c":[${REC.replace('"k":"/a"', '"k":{"x":[1.0,null,"it\'s"]}')
+    .replace('"r":true', '"r":[]').replace('"n":5', '"n":"٥"').replace('"h":9', '"h":-7')}]}}`), /not a falseok memory file/);
 });
 
 test("S2: a memory file that is not UTF-8 is refused", () => {
@@ -148,6 +145,6 @@ test("F-A: any iterable is taken as ids or names, and min_text keeps its 0.5 coe
 
 test("F-B: JSON nested too deep in the API check is unparseable JSON, not a throw", () => {
   const r = checkApi("[".repeat(200000) + "]".repeat(200000));
-  assert.strictEqual(r.verdict, "not_html");
+  assert.strictEqual(r.verdict, "invalid_payload");
   assert.match(r.reason, /nested too deep/);
 });

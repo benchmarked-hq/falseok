@@ -44,7 +44,7 @@ Pass the raw bytes when you have them (the charset is read from the headers and 
 response headers, and `url` and `finalUrl`: a dead address answered with a normal page cannot be told from the page
 alone.
 
-The result has the same keys as in Python: `verdict`, `reason`, `vendor`, `title`, `text_length`, `signals`, `action`
+The result has the same keys as in Python: `ok`, `verdict`, `reason`, `vendor`, `title`, `text_length`, `signals`, `action`
 (`keep`, `render_js`, `backoff`, `retry`, `stop`, `drop`, `decompress`), `confidence` (`high`, `medium`, `low`),
 `retry_after`, `content_kind`, `canonical_url`, `meta_refresh`, `script_count`. Types are included.
 
@@ -149,9 +149,13 @@ curl -s -D headers.txt -o page.html https://example.com/ && npx falseok page pag
 plus `--signatures`, `--extra-signatures`, `--disable`, `--allow`, `--urls FILE` (the address of each file) and
 `--memory FILE` (the site memory, made if missing, saved after).
 
-`falseok api <file|-> [--status N] [--headers FILE] [--url U] [--empty-is-error] [--json]` checks one JSON answer.
+`falseok api <file|-> [--status N] [--headers FILE] [--url U] [--empty-is-error] [--json]` checks one or more answers.
+Use `--expect-more` when the previous page promised more results. Both commands accept `--header`, `--final-url`,
+`--expect`, `--expect-all`, `--expect-pattern` and `--expect-keys`. JavaScript checks files serially.
+JSON output has `schema_version`, `falseok_version`, `results`, `errors` and `summary`.
+For a response object use `checkApiResponse(res)` or `await checkFetchApi(res)`.
 
-The output and exit codes are those of the Python command: 0 when every page is ok, 1 when one is not, 2 on an error.
+The output and exit codes are those of the Python command: 0 when every page is ok, 1 when one is not, 2 on an input error and 3 when the brake trips. Input errors win.
 
 ### Share the results
 
@@ -175,15 +179,16 @@ yesterday.json`: rows that silently disappeared, fields that went empty).
 
 ## How well it works
 
-The same result as the Python package, field by field: 0 differences on 44,244 stored results and on the 4,200 pages
-of the 0.5 benchmark, with and without addresses, on Node 18 and newer. A site memory file written by one package is
+The same result as the Python package, field by field: 0 differences on 12,614 stored pages and on the 4,200 pages
+of the 0.9 benchmark, with and without addresses, on Node 18 and newer. A site memory file written by one package is
 read by the other. One known exception: an encoding that no stored page declares.
 
-On those 4,200 fresh pages, against eleven other tools on the same bytes, falseok gave a wrong verdict on 2.0% of the
-labelled pages; the next best tool on 7.5%, the best tool built for the same job on 15.3%. It caught 481 of 483
-anti-bot blocks. Where it loses: it flagged 16 of 2,894 real pages (0.6%), where four tools flagged none. With `url`
-and `finalUrl`, it was sure (`high`) on 80.6% of pages and wrong 5 times in 3,385 when sure (1.5 in 1,000). With the
-site memory, on sites it had seen, 2 of 2,154 dead deep addresses answered with the home page still got a sure `ok`
+On the 0.9 benchmark set (4,200 fresh pages on 3,378 sites in 37 languages), against eleven other tools on the same
+bytes and with `url` and `finalUrl` given to falseok, it gave a wrong verdict on 1.88% of the labelled pages (79 of
+4,198); the next best tool on 7.58%, the best tool built for the same job on 14.96%. From the page alone: 2.22%. It
+caught 509 of 512 anti-bot blocks. Where it loses: it flagged 17 of 2,919 real pages (0.6%), where three tools flagged
+none. It was sure (`high`) on 80.8% of pages and wrong 8 times in 3,393 when sure (2.4 in 1,000). On this set 0.9.2
+and 0.8.2 differ by one page. With the site memory, on sites it had seen, 2 of 2,154 dead deep addresses answered with the home page still got a sure `ok`
 (242 without it). The API check is unit-tested, not benchmarked.
 
 On a harder set made for 0.6 (600 whole sites with made-up addresses) falseok gave 3.7% wrong verdicts, the next best

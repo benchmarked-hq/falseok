@@ -7,7 +7,7 @@ const { decode } = require("./decode");
 const { urlsplit, urljoin, unquote, parseQsl, hostname } = require("./url");
 
 const PRIORITY = ["challenge", "captcha", "rate_limited", "login_wall", "consent_wall", "soft_block", "soft_404", "empty_shell"];
-const VERDICTS = ["ok", "not_html", ...PRIORITY, "http_error", "missing_content"];
+const VERDICTS = ["ok", "not_html", "invalid_payload", ...PRIORITY, "http_error", "missing_content"];
 const DEFAULT_MAX_TEXT = 3000;
 // Title rules read only the first TITLE_SCAN characters (code points) of the title; the result's title stays whole.
 const TITLE_SCAN = 10000;
@@ -24,6 +24,8 @@ const SURE_EMPTY_TEXT = 40;
 const SURE_TEXT = 1000;
 const SURE_PARAGRAPHS = 3;
 const SURE_PARAGRAPH_TEXT = 120;
+// A long explanation of a server failure can itself have paragraphs.
+const SERVER_ERROR = rx(String.raw`^(?:http )?5\d\d(?:$|\s*[-:|])|\b(?:error|service (?:temporarily )?unavailable|bad gateway|gateway time[ -]?out|under maintenance|access denied|forbidden)\b`, "i", "");
 const VENDOR_PAGE_TEXT = 50;
 const HEAVY_RATIO = 30;
 const HEAVY_SCRIPTS = 20;
@@ -138,7 +140,7 @@ const SIGNAL_CONFIDENCE = {
   "http-429": "high", "redirect-block": "high", "access-denied": "high", "not-found-title": "high",
   "not-found-title-long": "high", "not-found-heading": "high", "error-404-heading": "high", "not-found-short": "high",
   "not-found-text": "high", "password-form": "medium", "redirect-login": "medium", "redirect-consent": "medium",
-  "redirect-error": "medium", "redirect-home": "low", "too-little-text": "low", "main-empty": "low", "frame-only": "low",
+  "redirect-error": "medium", "redirect-home": "low", "lost-slug": "low", "too-little-text": "low", "main-empty": "low", "frame-only": "low",
   "not-rendered": "low", "search-lost": "low",
 };
 const RANK = { high: 2, medium: 1, low: 0 };
@@ -757,6 +759,24 @@ function nameChar(s, i, after) {
 
 /** The first match of a widget rule `re` in the markup that can be a gate (inside a tag, the widget's own class
  * name, none of its matches inside a form the visitor fills in), or null; as page.py's _widget_gate. */
+const SHORT_MARKERS = new Set(["cf-chl-opt", "aws-waf", "akamai-bm-verify", "perimeterx", "kasada"]);
+
+function vendorMatch(rule, reader, raw) {
+  for (const tag of reader.markup.matchAll(/<[a-zA-Z][^<>]*/g)) {
+    const m = search(rule._rx, tag[0]);
+    if (m) return m;
+  }
+  if (rule.id === "perimeterx" || rule.id === "akamai-bm-verify") return null;
+  for (const script of raw.matchAll(/<script\b[^<>]*>(.*?)(?:<\/script\s*>|$)/gis)) {
+    const code = script[1].trimStart();
+    if (code && !'[{"'.includes(code[0])) {
+      const m = search(rule._rx, code);
+      if (m) return m;
+    }
+  }
+  return null;
+}
+
 function widgetGate(re, mk) {
   // a rule's _rx is compiled without "g" (exec always from 0): its global twin walks the matches, made once per rule
   let g = GLOBAL_RX.get(re);
@@ -805,6 +825,24 @@ function widgetGate(re, mk) {
 }
 
 /** The header rules' signals alone, for a body that cannot be read as a page. */
+function transport(signatures, sent, status, off = new Set(), allowed = null) {
+  if (sent.size && signatures === null) signatures = DEFAULT ??= loadSignatures();
+  const told = sent.size ? headerSignals(signatures, sent) : [];
+  return responseVerdict(told, status, off, allowed);
+}
+
+function responseVerdict(told, status, off, allowed) {
+  if (status === 429) told.push(signal("http-429", "rate_limited", "status 429"));
+  const signals = told.filter(x => !off.has(x.id) && !allowed?.has(x.category));
+  if (signals.length) {
+    const top = PRIORITY.find(c => signals.some(x => x.category === c));
+    const first = signals.find(x => x.category === top);
+    return { verdict: top, reason: `${first.id} (${first.detail})`, signals, vendor: first.vendor };
+  }
+  if (status !== null && status >= 400) return { verdict: "http_error", reason: `HTTP status ${status}` };
+  return null;
+}
+
 function headerSignals(signatures, sent) {
   const found = [];
   if (!sent.size) return found;
@@ -846,10 +884,10 @@ function pyJsonValid(body) {
 /** A JSON or XML answer, not an HTML page. */
 function isData(text, contentType) {
   const body = strip(text);
+  if (body[0] === "{" || body[0] === "[") return pyJsonValid(body);
   const low = cpSlice(body, 2048).toLowerCase();
   if (low.includes("<html") || low.includes("<body") || low.includes("<head")) return false;
   const ctype = contentType.toLowerCase();
-  if (body[0] === "{" || body[0] === "[") return pyJsonValid(body);
   return low.startsWith("<") && ((ctype.includes("xml") && !ctype.includes("xhtml")) || low.startsWith("<?xml"));
 }
 
@@ -1260,6 +1298,148 @@ function addresses(url, finalUrl) {
   return [was, at, was || at];
 }
 
+function fragments(words, n) {
+  const seen = new Set();
+  for (const word of words) {
+    for (let i = 0; i + n <= word.length; i++) seen.add(word.slice(i, i + n));
+  }
+  return [...seen];
+}
+
+// Test the requested name against the site's spelling in links and other markup.
+function lostSlug(url, page, canonical, reader) {
+  const was = parts(pyStr(url)), at = parts(page);
+  if (!was || !at || !was[0] || was[0] !== at[0] || was[3] || at[3]) return null;
+  const path = rstripChars(was[1], "/");
+  const parent = path.substring(0, path.lastIndexOf("/"));
+  const leaf = path.slice(path.lastIndexOf("/") + 1);
+  if (leaf.length > 256 || /[^a-z0-9._+-]/.test(leaf)) return null;
+  const stem = sub(PATH_EXT, "", leaf);
+  if (!/[-_+]/.test(stem)) return null;
+  const original = rstripChars(was[4], "/");
+  if (/^[a-f0-9._+-]+$/.test(stem) || /[a-z][A-Z]/.test(original.slice(original.lastIndexOf("/") + 1))) return null;
+  const words = stem.match(/[a-z]+/g) || [];
+  const grams = fragments(words, 4);
+  if (grams.length < 6) return null;
+  const moved = rstripChars(at[1], "/") !== path;
+  const target = moved || !canonical ? at : parts(canonical);
+  if (!target || target[0] !== was[0] || target[3] || (moved && search(HOME_PATH, target[1]))) return null;
+  const dest = rstripChars(target[1], "/");
+  const replaced = dest !== path && (path.startsWith(dest + "/") || dest.substring(0, dest.lastIndexOf("/")) === parent);
+  if (dest !== path) {
+    const address = fold(unquote(dest + " " + (canonical || "")));
+    if (grams.some(g => address.includes(g))) return null;
+  }
+  const shown = fold(reader.title + " " + reader.text);
+  if (grams.some(g => shown.includes(g))) return null;
+  const markup = fold(reader.markup).split(stem).join(" ");
+  const triples = fragments(words, 3);
+  const hits = countIn(triples, markup);
+  if (3 * hits >= triples.length) return null;
+  if (replaced && grams.length >= 8) {
+    const source = moved ? "redirect" : "canonical link";
+    return signal("lost-slug", "soft_404", source + " points elsewhere and the page lacks the requested name");
+  }
+  // With weaker address evidence skip sparse pages and transliterations.
+  if (6 * hits > triples.length || grams.some(g => markup.includes(g))) return null;
+  const pairs = fragments(words, 2);
+  if (4 * countIn(pairs, markup) > 3 * pairs.length) return null;
+  const sample = cpSlice(reader.text, 3000);
+  const letters = (sample.match(ANY_LETTER) || []).length;
+  if (!letters || (sample.match(LATIN_LETTER) || []).length < LATIN_SHARE * letters) return null;
+  const seen = new Set();
+  for (const m of markup.slice(0, 65536).matchAll(/(?=([a-z]{2}))/g)) seen.add(m[1]);
+  if (seen.size < 256) return null;
+  return signal("lost-slug", "soft_404", "requested name absent and its spelling is unusual across the page");
+}
+
+/** Distinct paths in this document's same-host navigation. */
+function linkedPaths(reader, page, host, requested) {
+  const paths = new Set();
+  for (const tag of finditer(LINK_TAG, reader.shown)) {
+    const href = strip(unescape(attrMap(tag[1]).href || ""));
+    if (!href || /^[?#]/.test(href)) continue;
+    let link;
+    try {
+      link = parts(urljoin(page, href));
+    } catch (e) {
+      continue;
+    }
+    if (link && link[0] === host) {
+      const path = rstripChars(link[1], "/");
+      // Sort and jump links on the current document can echo any path.
+      if (path && (path !== requested || !(link[3] || href.includes("#")))) paths.add(path);
+    }
+  }
+  return [...paths];
+}
+
+function unlinkedName(url, page, reader) {
+  const was = parts(pyStr(url)), at = parts(page);
+  if (!was || !at || !was[0] || was[0] !== at[0] || was[3]) return null;
+  const path = rstripChars(was[1], "/");
+  const parent = path.substring(0, path.lastIndexOf("/"));
+  const leaf = path.slice(path.lastIndexOf("/") + 1);
+  const original = rstripChars(was[4], "/");
+  if (!/^[a-z0-9._+-]{6,256}$/.test(leaf) || /[a-z][A-Z]/.test(original.slice(original.lastIndexOf("/") + 1))) return null;
+  const stem = sub(PATH_EXT, "", leaf);
+  const dest = rstripChars(at[1], "/");
+  const moved = dest !== path;
+  if ((at[3] && !moved) || (moved && (dest.includes(stem) || search(HOME_PATH, at[1])))) return null;
+  const sibling = p => p.substring(0, p.lastIndexOf("/")) === parent;
+  if (/^[0-9]+$/.test(leaf)) {
+    if (reader.raw.includes(leaf) || at[3]) return null;
+    const paths = linkedPaths(reader, page, was[0], path);
+    const ids = paths.filter(sibling)
+      .map(p => p.slice(p.lastIndexOf("/") + 1)).filter(n => /^[0-9]+$/.test(n));
+    const replaced = paths.includes(dest) && sibling(dest) && ids.includes(dest.slice(dest.lastIndexOf("/") + 1));
+    if ((ids.length >= 5 || replaced) && ids.every(n => leaf.length >= n.length + 2)) {
+      return signal("lost-slug", "soft_404", "requested ID absent and longer than the linked IDs under this path");
+    }
+    return null;
+  }
+  if (/^[a-f0-9._+-]+$/.test(stem)) return null;
+  const words = stem.match(/[a-z]+/g) || [];
+  const triples = fragments(words, 3), quads = fragments(words, 4);
+  if (triples.length < 5) return null;
+  const supported = text => 8 * countIn(triples, text) > triples.length || 16 * countIn(quads, text) > quads.length;
+  let visible = fold(reader.title + " " + reader.text);
+  const echo = stem.replace(/[-_+]/g, " ");
+  const reflected = echo !== stem && triples.length >= 8 && fold(reader.title).includes(echo);
+  if (reflected) visible = visible.split(echo).join(" ");
+  if (supported(visible) || words.some(w => w.length >= 5 && visible.includes(w))) return null;
+  const paths = linkedPaths(reader, page, was[0], path);
+  if (paths.length < 4 || paths.includes(path)) return null;
+  const linked = paths.map(p => p.startsWith(path + "/") ? p.slice(path.length) : p).join(" ");
+  if (supported(linked) || (reflected && triples.some(g => visible.includes(g) || linked.includes(g)))) return null;
+  const sample = cpSlice(reader.text, 3000);
+  const latin = (sample.match(LATIN_LETTER) || []).length >= LATIN_SHARE * (sample.match(ANY_LETTER) || []).length;
+  if (!latin) {
+    if (paths.length < 32 || fragments(linked.match(/[a-z]+/g) || [], 3).length < 128) return null;
+    const markup = fold(reader.markup).split(stem).join(" ");
+    if (3 * countIn(triples, markup) >= triples.length) return null;
+  }
+  if (reflected || paths.length < 32) {
+    if (!moved && triples.length < 8 && paths.filter(sibling).length < 5) return null;
+    const pairs = fragments(words, 2);
+    if ([linked, visible].some(text => 2 * countIn(pairs, text) > pairs.length)) return null;
+  }
+  if (reflected) return signal("lost-slug", "soft_404", "requested name only echoed and unlike the site's linked paths");
+  return signal("lost-slug", "soft_404", "requested name missing and unlike the site's linked paths");
+}
+
+function namedLanding(url, finalUrl, title) {
+  const [was, at] = addresses(url, finalUrl);
+  if (!was || !at || was[3] || at[3] || search(SEARCH_PATH, was[1])) return false;
+  const path = rstripChars(was[1], "/");
+  const parent = path.substring(0, path.lastIndexOf("/"));
+  const name = path.slice(path.lastIndexOf("/") + 1).replace(/[-_]/g, "");
+  if (!/^[a-z]{5,100}$/.test(name)) return false;
+  if (was[0] !== at[0] && name === at[0].split(".")[0].replace(/-/g, "")) return true;
+  const lead = fold(title).split(/[|:/]| - /, 1)[0];
+  return parent === rstripChars(at[1], "/") && name === lead.replace(/[-_ ']/g, "");
+}
+
 function searchTerms(was, at, asked) {
   let terms = [];
   for (const p of [was, at]) {
@@ -1486,6 +1666,7 @@ function checkPage(html, opts = {}) {
   const finalUrl = opts.finalUrl === undefined ? null : opts.finalUrl;
   const disableIds = opts.disableIds === undefined ? null : opts.disableIds;
   const now = opts.now === undefined ? Date.now() : opts.now;
+  const off = disableIds !== null ? namesOf(disableIds) : new Set();
   let allowed = null;
   if (opts.allowCategories !== undefined && opts.allowCategories !== null) {
     allowed = namesOf(opts.allowCategories);
@@ -1514,33 +1695,27 @@ function checkPage(html, opts = {}) {
   }
   const raw = html || "";
   const result = {
+    get ok() { return this.verdict === "ok"; },
     verdict: "ok", reason: "no block signal found", vendor: null, title: "", text_length: 0, signals: [], action: "",
     confidence: "", retry_after: null, content_kind: "", canonical_url: null, meta_refresh: null, script_count: 0,
   };
-  if ((status === null || status < 400) && isDocument(raw)) {
-    result.reason = "a whole document (PDF or office file), not an HTML page";
-    finish(result, status, sent, packed, "document", [null, null, 0], now);
-    result.confidence = "high";
-    return expect === null ? result : require("./expect").apply(result, expect, raw);
-  }
-  if (looksBinary(raw)) {
-    result.verdict = "not_html";
-    result.reason = "binary or compressed data, not an HTML page";
-    // A body that cannot be read as a page still has its headers and status: the service's word counts first.
-    const told = headerSignals(signatures, sent);
-    if (told.length) {
-      const cats = new Set(told.map((x) => x.category));
-      const top = PRIORITY.find((c) => cats.has(c));
-      const first = told.find((x) => x.category === top);
-      Object.assign(result, { verdict: top, reason: `${first.id} (${first.detail})`, signals: told, vendor: first.vendor });
-    } else if (status !== null && status >= 400) {
-      result.verdict = "http_error";
-      result.reason = `HTTP status ${status}`;
+  const document = isDocument(raw);
+  const binary = !document && looksBinary(raw);
+  if (document || binary) {
+    const kind = document ? "document" : packed ? "compressed" : "binary";
+    const evidence = transport(signatures, sent, status, off, allowed);
+    if (evidence) Object.assign(result, evidence);
+    else if (document) result.reason = "a whole document (PDF or office file), not an HTML page";
+    else {
+      result.verdict = "not_html";
+      result.reason = "binary or compressed data, not an HTML page";
     }
-    finish(result, status, sent, packed, packed ? "compressed" : "binary", [null, null, 0], now);
+    finish(result, status, sent, packed, kind, [null, null, 0], now);
+    if (document && result.ok) result.confidence = "high";
     return expect === null ? result : require("./expect").apply(result, expect, raw);
   }
 
+  const data = isData(raw, sent.get("content-type") || "");
   const reader = new Page(raw);
   const title = reader.title;
   const tlen = reader.textLength;
@@ -1555,6 +1730,7 @@ function checkPage(html, opts = {}) {
   for (const s of signatures) {
     const where = s.in === undefined ? "text" : s.in;
     const maxText = s.max_text === undefined ? DEFAULT_MAX_TEXT : s.max_text;
+    if (data && where === "html") continue; // Keep wording checks, skip markup inside values.
     if (where === "header") {
       const value = sent.size ? sent.get(s._header || strip(String(s.header || "")).toLowerCase()) : undefined;
       if (value !== undefined && search(s._rx, value)) {
@@ -1601,10 +1777,22 @@ function checkPage(html, opts = {}) {
       hay = raw;
     }
     let m = search(s._rx, hay);
+    if (m && SHORT_MARKERS.has(s.id)) m = vendorMatch(s, reader, raw);
     if (m && WIDGET_IDS.has(s.id)) m = widgetGate(s._rx, reader.markup); // read again in the markup a browser reads
     if (m) signals.push(signal(s.id, s.category, `${where}: "${cpSlice(m[0], 80)}"`, s.vendor === undefined ? null : s.vendor));
   }
 
+  if (data) {
+    Object.assign(result, responseVerdict(signals, status, off, allowed));
+    result.text_length = tlen;
+    finish(result, status, sent, packed, "data", [null, null, 0], now);
+    return expect === null ? result : require("./expect").apply(result, expect, raw);
+  }
+
+  if (title.toLowerCase() === "radware block page" && (signals.some(x => x.id === "hcaptcha-widget")
+      || /\b(?:src|href)\s*=\s*["'](?:https?:)?\/\/(?:[a-z0-9-]+\.)*radware\.com\//i.test(reader.markup))) {
+    signals.unshift(signal("radware-block", "captcha", 'title: "Radware Block Page"', "Radware"));
+  }
   if (url || finalUrl) signals.push(...addressSignals(url, finalUrl));
   if (status === 429) signals.push(signal("http-429", "rate_limited", "status 429"));
   const captcha = () => signals.some((x) => x.category === "captcha");
@@ -1620,9 +1808,6 @@ function checkPage(html, opts = {}) {
   let kind = filled ? "html" : "empty";
   if (!filled && status !== null && status >= 400) {
     // An error status with nothing under it: the status says it all (http_error below), not an empty page.
-  } else if ((tlen < minText || appShell) && (status === null || status < 400) && filled
-      && isData(raw, sent.get("content-type") || "")) {
-    kind = "data";
   } else if (tlen < minText || appShell) {
     let detail;
     if (!filled) detail = "the response is empty";
@@ -1644,7 +1829,6 @@ function checkPage(html, opts = {}) {
   }
   if (signals.length && (disableIds !== null || (allowed && allowed.size))) {
     // What the caller turned off is gone before the test below: a disabled main-empty leaves room for not-rendered.
-    const off = disableIds !== null ? namesOf(disableIds) : new Set();
     signals = signals.filter((x) => !off.has(x.id) && (!(allowed && allowed.size) || !allowed.has(x.category)));
   }
   if (tlen >= minText && reader.scripts && !signals.some((x) => x.category === "empty_shell")) {
@@ -1652,8 +1836,34 @@ function checkPage(html, opts = {}) {
     if (note) signals.push(signal("not-rendered", "empty_shell", `${note}, ${tlen} chars, ${reader.scripts} scripts`));
   }
 
+  let canonical = null;
+  let refresh = null;
+  const head = reader.head();
+  const hasCanonical = head.includes("anonical") || head.includes("ANONICAL");
+  const hasRefresh = head.includes("efresh") || head.includes("EFRESH");
+  // Require substantial paragraphs even on long pages. Keep CDN errors and check the requested address.
+  let full5xx = !signals.length && status >= 500 && !(status >= 520 && status < 530)
+    && !!title && tlen >= SURE_TEXT && showsContent(reader.shown)
+    && !search(SERVER_ERROR, scanned) && !search(SERVER_ERROR, cpSlice(reader.text, SURE_TEXT))
+    && !reader.headings.some((h) => search(SERVER_ERROR, h));
+  const checkSlug = !signals.length && url && (status === null || (status >= 200 && status < 300) || full5xx);
+  if (hasCanonical || hasRefresh || checkSlug) {
+    let page;
+    try {
+      page = url && finalUrl ? urljoin(pyStr(url), pyStr(finalUrl)) : finalUrl || url ? pyStr(finalUrl || url) : "";
+    } catch (e) {
+      page = "";
+    }
+    if (hasCanonical) canonical = canonicalUrl(head, page);
+    if (hasRefresh) refresh = metaRefresh(head, page);
+    if (checkSlug && page) {
+      const lost = lostSlug(url, page, canonical, reader) || unlinkedName(url, page, reader);
+      if (lost && full5xx) full5xx = false;
+      else if (lost) signals.push(lost);
+    }
+  }
+
   if (signals.length && (disableIds !== null || (allowed && allowed.size))) {
-    const off = disableIds !== null ? namesOf(disableIds) : new Set();
     signals = signals.filter((x) => !off.has(x.id) && (!(allowed && allowed.size) || !allowed.has(x.category)));
   }
   result.signals = signals;
@@ -1671,27 +1881,23 @@ function checkPage(html, opts = {}) {
       result.verdict = "ok";
       result.vendor = null;
       result.reason = `a search that found nothing (${inTop[0].id} (${inTop[0].detail}))`;
+    } else if (signals.length === 1 && signals[0].id === "redirect-home" && url && finalUrl
+        && (status === null || (status >= 200 && status < 300)) && namedLanding(url, finalUrl, title)) {
+      result.verdict = "ok";
+      result.vendor = null;
+      result.reason = "the landing page matches the requested name";
     }
   } else if (status !== null && status >= 400) {
     result.verdict = "http_error";
     result.reason = `HTTP status ${status}`;
   }
-  let canonical = null;
-  let refresh = null;
-  const head = reader.head();
-  const hasCanonical = head.includes("anonical") || head.includes("ANONICAL");
-  const hasRefresh = head.includes("efresh") || head.includes("EFRESH");
-  if (hasCanonical || hasRefresh) {
-    let page;
-    try {
-      page = url && finalUrl ? urljoin(pyStr(url), pyStr(finalUrl)) : finalUrl || url ? pyStr(finalUrl || url) : "";
-    } catch (e) {
-      page = "";
-    }
-    if (hasCanonical) canonical = canonicalUrl(head, page);
-    if (hasRefresh) refresh = metaRefresh(head, page);
-  }
   finish(result, status, sent, packed, kind, [canonical, refresh, reader.scripts], now);
+  if (full5xx && !okDoubt(result, reader, raw, url, finalUrl, true)) {
+    result.verdict = "ok";
+    result.confidence = "low";
+    result.action = "keep";
+    result.reason = `error status over a full page (HTTP ${status})`;
+  }
   let content = false;
   if (result.confidence === "medium" && result.verdict === "ok" && tlen >= SURE_TEXT && title && showsContent(raw)) {
     result.confidence = "high";
@@ -1714,7 +1920,7 @@ function checkPage(html, opts = {}) {
 }
 
 module.exports = {
-  checkPage, loadSignatures, VERDICTS, PRIORITY,
+  checkPage, loadSignatures, VERDICTS, PRIORITY, transport, finish,
   // internal, for memory.js and api.js
   Page, parts, pyStr, search, signal, asBytes, statusOf, headersOf, looksBinary, retryAfter, startsWithBytes,
   HOME_PATH, LOGIN_TITLE, PACKED_HEADER, PACKED_START,

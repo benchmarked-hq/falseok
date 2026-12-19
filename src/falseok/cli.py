@@ -130,9 +130,23 @@ def _brake(stats, limit: float) -> list:
     """The lines to print when the run is over the limit: one per site over it, else one for the whole run."""
     lines = [f"falseok: fail rate over {limit:g} for {h}: {round(r * n)} of the last {n} pages not ok"
              for h, r, n in stats.tripped(limit)]
-    if not lines and stats.pages >= stats.min_pages and stats.rate() > limit:
+    if not stats.eligible() and stats.pages >= stats.min_pages and stats.rate() > limit:
         lines.append(f"falseok: fail rate over {limit:g} for all pages: {stats.not_ok} of {stats.pages} not ok")
     return lines
+
+
+def _json(entries):
+    results = [r for r in entries if "error" not in r]
+    errors = [r for r in entries if "error" in r]
+    verdicts = {}
+    for r in results:
+        if "verdict" in r:
+            key = r["verdict"]
+            verdicts[key] = verdicts.get(key, 0) + 1
+    summary = {"checked": len(results), "not_ok": sum(not r["ok"] for r in results),
+               "errors": len(errors), "verdicts": verdicts}
+    print(json.dumps({"schema_version": 1, "falseok_version": __version__, "results": results,
+                      "errors": errors, "summary": summary}, indent=2, ensure_ascii=False, default=str))
 
 
 def _page(args) -> int:
@@ -145,9 +159,20 @@ def _page(args) -> int:
     allow = {c.strip() for v in args.allow or () for c in v.split(",") if c.strip()} or None
     if allow:
         _allowed(allow)  # a bad name stops here, before any file is read
-    sigs = load_signatures(args.signatures, extra_signatures=args.extra_signatures, disable_ids=off)
+    sigs = None if args.cmd == "api" else load_signatures(args.signatures, extra_signatures=args.extra_signatures, disable_ids=off)
     status = _status(args.status)
     headers = _headers(args.headers)
+    if args.header:
+        if not isinstance(headers, str):
+            headers = list((headers or {}).items())
+        for h in args.header:
+            name, sep, value = h.partition(":")
+            if not name or not sep:
+                raise ValueError(f"--header must look like 'Name: value', got '{h}'")
+            if isinstance(headers, str):
+                headers += "\r\n" + h
+            else:
+                headers.append((name, value))
     urls = _urls(args.urls) if args.urls else None
     if args.memory and not (args.url or urls):
         raise ValueError("--memory needs the pages' addresses: give --url or --urls")
@@ -168,6 +193,14 @@ def _page(args) -> int:
     jobs = (os.cpu_count() or 1) if jobs == 0 else jobs
     kw = dict(status=status, signatures=sigs, headers=headers,  # bytes: the headers may name the charset
               url=args.url, final_url=args.final_url, disable_ids=off, allow_categories=allow)
+    check = check_page
+    if args.cmd == "api":
+        from .api import check_api
+        check = check_api
+        kw = dict(status=status, headers=headers, url=args.url, final_url=args.final_url,
+                  empty_is_error=args.empty_is_error, expect_more=args.expect_more)
+    else:
+        kw["min_text"] = args.min_text
     expect = _expect(args)
     if expect is not None:
         kw["expect"] = expect
@@ -206,7 +239,7 @@ def _page(args) -> int:
                     pending.append((path, None, entry))  # keeps its place among the results
             continue
         if jobs == 1 and memory is None:
-            report(path, check_page(data, **{**kw, **where(path)}))
+            report(path, check(data, **{**kw, **where(path)}))
         else:
             pending.append((path, data, None))
     if pending:
@@ -224,7 +257,7 @@ def _page(args) -> int:
     if memory is not None:
         memory.save(args.memory)
     if args.json:
-        print(json.dumps(out if many else out[0], indent=2, ensure_ascii=False))
+        _json(out)
     elif len(args.files) >= 100 and sys.stderr.isatty():
         from .report import suggestion_line
         hint = suggestion_line(len(args.files))
@@ -234,34 +267,9 @@ def _page(args) -> int:
         lines = _brake(stats, brake[0])
         for line in lines:
             print(line, file=sys.stderr)
-        if lines:
+        if lines and worst != 2:
             return BRAKE
     return worst
-
-
-def _api(args) -> int:
-    from .api import check_api
-    status = _status(args.status)
-    headers = _headers(args.headers)
-    try:
-        if args.file == "-":
-            data = sys.stdin.buffer.read()
-        else:
-            with open(args.file, "rb") as f:
-                data = f.read()
-    except OSError as e:
-        print(f"falseok: {args.file}: {e.strerror or e}", file=sys.stderr)
-        if args.json:
-            print(json.dumps({"file": args.file, "verdict": None, "error": e.strerror or str(e)}, indent=2,
-                             ensure_ascii=False))
-        return 2
-    r = check_api(data, status=status, headers=headers, url=args.url, empty_is_error=args.empty_is_error,
-                  expect=_expect(args))
-    if args.json:
-        print(json.dumps({"file": args.file, **r.to_dict()}, indent=2, ensure_ascii=False))
-    else:
-        print(_say(r))
-    return 0 if r.ok else 1
 
 
 def _results(path) -> list:
@@ -271,7 +279,7 @@ def _results(path) -> list:
         return load_results(path)
     data = json.loads(sys.stdin.read())
     if isinstance(data, dict):
-        return [data]
+        return data.get("results", [data])
     if not isinstance(data, list):
         raise ValueError("-: expected a JSON list of page results or one result object")
     return data
@@ -279,7 +287,7 @@ def _results(path) -> list:
 
 def _report(args) -> int:
     from .report import write_report
-    s = write_report(_results(args.results), args.output, title=args.title,
+    s = write_report(_results(args.results), args.output, title=args.title, show_query=args.show_query,
                      generated=time.strftime("%Y-%m-%d %H:%M"))
     print(f"{args.output}: {s['checked']} page{'' if s['checked'] == 1 else 's'}, "
           f"{s['usable']} usable ({s['usable_percent']}%)")
@@ -302,9 +310,10 @@ def _badge(args) -> int:
 def _data(args) -> int:
     rows = load_rows(args.file)
     before = load_rows(args.vs) if args.vs else None
-    r = compare(rows, before, max_drop=args.max_drop, group=args.group)
+    r = compare(rows, before, max_drop=args.max_drop, group=args.group,
+                max_empty_jump=args.max_empty_jump, max_duplicates=args.max_duplicates)
     if args.json:
-        print(json.dumps(r.to_dict(), indent=2, ensure_ascii=False, default=str))
+        _json([{"file": args.file, **r.to_dict()}])
     else:
         head = f"{r.rows} rows" + (f" (before: {r.rows_before})" if r.rows_before is not None else "")
         print(("ok: " if r.ok else "PROBLEM: ") + head)
@@ -336,6 +345,8 @@ def main(argv=None) -> int:
     pg.add_argument("--disable", metavar="ID[,ID...]", action="append", help="ignore these signal ids (repeatable)")
     pg.add_argument("--allow", metavar="CATEGORY[,CATEGORY...]", action="append",
                     help="accept these categories, e.g. login_wall when you scrape behind a login (repeatable)")
+    pg.add_argument("--min-text", type=int, default=150)
+    pg.add_argument("--expect-keys", metavar="PATH[,PATH...]")
     pg.add_argument("--jobs", type=int, default=1, metavar="N",
                     help="check this many files at once (default 1; 0 = every CPU core); the results are the same")
     pg.add_argument("--urls", metavar="FILE", help="the address of each file: a JSON object {\"a.html\": \"https://...\"} "
@@ -350,7 +361,7 @@ def main(argv=None) -> int:
     pg.add_argument("--expect-all", metavar="TEXT", action="append", help="a good page contains this text too "
                     "(repeatable: all of them)")
     pg.add_argument("--expect-pattern", metavar="REGEX", help="a good page matches this regular expression")
-    pg.add_argument("--fail-rate", type=float, metavar="RATE",
+    pg.add_argument("--fail-rate", "--brake-rate", type=float, metavar="RATE",
                     help="after the run, exit with code 3 and one line per site on stderr when more than this share of "
                          "the pages (0 to 1) were not ok: per site over its last 50 pages when --url or --urls give "
                          "addresses, else over the whole run")
@@ -360,7 +371,7 @@ def main(argv=None) -> int:
     pg.set_defaults(fn=_page)
 
     ap = sub.add_parser("api", help="is this JSON answer the data, or an error dressed as 200 OK?")
-    ap.add_argument("file", help="the response body, or - for stdin")
+    ap.add_argument("files", nargs="+", help="the response body, or - for stdin")
     ap.add_argument("--status", type=int, help="the HTTP status you got")
     ap.add_argument("--headers", metavar="FILE", help="the response headers you got: a file of 'Name: value' lines "
                     "(what `curl -D FILE` saves) or a JSON object")
@@ -372,12 +383,20 @@ def main(argv=None) -> int:
     ap.add_argument("--expect-keys", metavar="PATH[,PATH...]", help="dotted paths that must exist and not be null "
                     "in the JSON (data.items, items.0.id)")
     ap.add_argument("--json", action="store_true")
-    ap.set_defaults(fn=_api)
+    ap.add_argument("--final-url")
+    ap.add_argument("--expect-more", action="store_true")
+    ap.add_argument("--expect-all", action="append")
+    ap.add_argument("--expect-pattern")
+    ap.set_defaults(fn=_page, jobs=1, disable=None, allow=None, memory=None, urls=None,
+                    signatures=None, extra_signatures=None, fail_rate=None, fail_rate_min=None)
+    for command in (pg, ap):
+        command.add_argument("--header", action="append", metavar="NAME: VALUE", help="repeatable response header")
 
     rp = sub.add_parser("report", help="turn `falseok page --json` results into one HTML page you can share")
     rp.add_argument("results", help="the saved output of `falseok page ... --json`, or - for stdin")
     rp.add_argument("-o", "--output", default="report.html", metavar="FILE", help="where to write it (default report.html)")
     rp.add_argument("--title", help="the page's title (default: the headline numbers)")
+    rp.add_argument("--show-query", action="store_true", help="include URL query values in the report")
     rp.set_defaults(fn=_report)
 
     bg = sub.add_parser("badge", help="write a README badge (SVG) and print the markdown line for it")
@@ -391,6 +410,8 @@ def main(argv=None) -> int:
     dt.add_argument("file", help="today's data: .json, .jsonl or .csv")
     dt.add_argument("--vs", help="the last good run, to compare against")
     dt.add_argument("--max-drop", type=float, default=0.2, help="allowed row loss (default 0.2 = 20%%)")
+    dt.add_argument("--max-empty-jump", type=float, default=0.15)
+    dt.add_argument("--max-duplicates", type=float, default=0.05)
     dt.add_argument("--group", help="the field that says which input a row came from (hotel, search); a value equal "
                     "on all rows of one input is then not called constant")
     dt.add_argument("--json", action="store_true")
@@ -415,6 +436,8 @@ def main(argv=None) -> int:
     except (OSError, ValueError, csv.Error, RecursionError, OverflowError) as e:
         if isinstance(e, RecursionError):
             e = "the file's JSON is nested too deep"
+        if getattr(args, "json", False):
+            _json([{"file": getattr(args, "file", None), "verdict": None, "error": str(e)}])
         print(f"falseok: {e}".splitlines()[0], file=sys.stderr)
         return 2
 

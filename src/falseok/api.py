@@ -23,7 +23,7 @@ import re
 from typing import List, Optional
 
 from .page import (_LOGIN_TITLE, _PACKED_HEADER, _PACKED_START, PageResult, Signal, _decode, _headers, _looks_binary,
-                   _retry_after, _status, check_page)
+                   _retry_after, _status, _finish, _transport, check_page)
 
 # Keys one level down that wrap a status, not data.
 _ENVELOPE = ("response", "result", "meta", "status", "header", "body")
@@ -64,7 +64,7 @@ _BAD_STATUS = {"error", "fail", "failed", "failure"}
 
 
 def check_api(body, *, status=None, headers=None, url: Optional[str] = None, final_url: Optional[str] = None,
-              empty_is_error: bool = False, expect=None, expect_more: bool = False) -> PageResult:
+              empty_is_error: bool = False, expect=None, expect_more: bool = False, now=None) -> PageResult:
     """Return a verdict for one response from a JSON endpoint.
 
     body: the response as bytes or text, or the JSON you already parsed (a dict or a list).
@@ -78,11 +78,11 @@ def check_api(body, *, status=None, headers=None, url: Optional[str] = None, fin
         api-empty-after-more: a list that ends early is often a quiet block, but it can also be a list that shrank.
     """
     return _checked(body, None, status=status, headers=headers, url=url, final_url=final_url,
-                    empty_is_error=empty_is_error, expect=expect, expect_more=expect_more)
+                    empty_is_error=empty_is_error, expect=expect, expect_more=expect_more, now=now)
 
 
 def _checked(body, seen, *, status=None, headers=None, url=None, final_url=None, empty_is_error: bool = False,
-             expect=None, expect_more: bool = False) -> PageResult:
+             expect=None, expect_more: bool = False, now=None) -> PageResult:
     """check_api's whole work; seen (a dict, or None) receives the decoded text and the parsed JSON."""
     rule = None
     if expect is not None:
@@ -90,14 +90,35 @@ def _checked(body, seen, *, status=None, headers=None, url=None, final_url=None,
         rule = prepare(expect)
     if seen is None and (rule is not None or expect_more):
         seen = {}
-    result = _check_api(body, status, headers, url, final_url, empty_is_error, seen)
+    code, sent = _status(status), _headers(headers)
+    if now is not None and "retry-after" in sent:
+        delay = _retry_after(sent, now)
+        if delay is not None:
+            sent["retry-after"] = str(delay)
+    result = _check_api(body, code, sent, url, final_url, empty_is_error, seen)
+    # HTML has already gone through check_page. Keep API-specific error envelopes,
+    # but never let parsing hide an explicit block or a status on an unreadable body.
+    if not any(s.id == "api-html-not-json" for s in result.signals):
+        evidence = _transport(None, sent, code)
+        if evidence and (evidence.signals or result.content_kind in ("binary", "compressed", "empty")
+                         or (result.verdict == "http_error" and result.signals
+                             and result.signals[0].id == "api-http-status")):
+            if not evidence.signals and result.content_kind == "data":
+                evidence.signals.append(Signal("api-http-status", "http_error", f"status {code}"))
+            evidence.text_length = result.text_length
+            _finish(evidence, code, sent, False, result.content_kind)
+            if result.retry_after is not None:
+                evidence.retry_after = result.retry_after
+                if evidence.action == "retry":
+                    evidence.action = "backoff"
+            result = evidence
     if expect_more and result.verdict == "ok" and "data" in seen and _hollow(seen["data"]):
         result = _quiet_empty(result, Signal("api-empty-after-more", "empty_shell",
                                              "no items, although the previous page said there were more"))
     if rule is None:
         return result
-    from .expect import apply
-    return apply(result, rule, seen.get("text", ""), seen.get("data"))
+    from .expect import apply, _UNPARSED
+    return apply(result, rule, seen.get("text", ""), seen.get("data", _UNPARSED))
 
 
 def _quiet_empty(result: PageResult, sig: Signal) -> PageResult:
@@ -110,33 +131,39 @@ def _quiet_empty(result: PageResult, sig: Signal) -> PageResult:
     return result
 
 
+def _positive(val):
+    if isinstance(val, str):
+        return val.isascii() and val.isdigit() and bool(val.strip("0"))
+    return isinstance(val, (int, float)) and not isinstance(val, bool) and val > 0
+
+
 def _hollow(data) -> bool:
-    """True for parsed JSON that holds no items: no list anywhere (dicts read to depth 6) has an element, no count
-    field (_COUNT_KEYS) is above 0, and at least one empty list is there. A record without lists is never hollow, nor
-    one with a dict deeper than that (it was not read, so it may hold items)."""
+    return _collection_state(data) == "empty"
+
+
+def _collection_state(data):
+    """Only an observed item establishes history. Counts can rule out emptiness."""
+    uncertain = False
     stack, saw = [(data, 0)], False
     while stack:
         v, depth = stack.pop()
         if isinstance(v, list):
             if v:
-                return False
+                return "populated"
             saw = True
         elif isinstance(v, dict) and v and depth >= 6:
-            return False
+            uncertain = True
         elif isinstance(v, dict):
             for key, val in v.items():
-                if (key in _COUNT_KEYS and isinstance(val, (int, float)) and not isinstance(val, bool)
-                        and val > 0):
-                    return False
+                if key in _COUNT_KEYS and _positive(val):
+                    uncertain = True
                 if isinstance(val, (list, dict)):
                     stack.append((val, depth + 1))
-    return saw
+    return "empty" if saw and not uncertain else "unknown"
 
 
-def _check_api(body, status, headers, url, final_url, empty_is_error: bool, seen) -> PageResult:
+def _check_api(body, code, sent, url, final_url, empty_is_error: bool, seen) -> PageResult:
     """check_api without expect; seen (a dict, or None) receives the decoded text and the parsed JSON."""
-    code = _status(status)
-    sent = _headers(headers)
     ctype = sent.get("content-type", "").lower()
     packed = bool(_PACKED_HEADER.search(sent.get("content-encoding", "")))
     if isinstance(body, (dict, list)):
@@ -158,23 +185,21 @@ def _check_api(body, status, headers, url, final_url, empty_is_error: bool, seen
     if not stripped:
         if code == 204 or (code is not None and code < 300 and sent.get("content-length") == "0" and code != 200):
             return _result("ok", "no content, as the status says", [], code, sent, "empty", "keep", "medium")
-        if code is not None and code >= 400:
-            return _error(code, "", [], sent, "empty", "medium", {})
         sig = Signal("api-empty-body", "empty_shell", "the response is empty")
         return _result("empty_shell", "api-empty-body (the response is empty, JSON was expected)", [sig], code, sent,
                        "empty", "retry", "medium")
     if _looks_binary(stripped):
-        sig = Signal("api-not-json", "not_html", "binary or compressed data")
-        return _result("not_html", "api-not-json (binary or compressed data, not JSON)", [sig], code, sent,
+        sig = Signal("api-not-json", "invalid_payload", "binary or compressed data")
+        return _result("invalid_payload", "api-not-json (binary or compressed data, not JSON)", [sig], code, sent,
                        "compressed" if packed else "binary", "decompress" if packed else "drop", "medium")
 
     if stripped[:1] == "<":
         if _HTML.search(stripped[:2048]):
-            return _html(body, code, headers, url, final_url, ctype)
+            return _html(body, code, sent, url, final_url, ctype)
         if code is not None and code >= 400:
             return _error(code, stripped[:300], [], sent, "data", "medium", {})
-        sig = Signal("api-not-json", "not_html", "XML or markup where JSON was expected")
-        return _result("not_html", "api-not-json (XML or markup where JSON was expected)", [sig], code, sent, "data",
+        sig = Signal("api-not-json", "invalid_payload", "XML or markup where JSON was expected")
+        return _result("invalid_payload", "api-not-json (XML or markup where JSON was expected)", [sig], code, sent, "data",
                        "drop", "medium")
 
     cleaned = _HIJACK.sub("", stripped, count=1)
@@ -195,8 +220,8 @@ def _check_api(body, status, headers, url, final_url, empty_is_error: bool, seen
             cut = cleaned[:1] in "{[\"" and pos >= len(cleaned) - 1
             detail = (f"JSON cut off at character {pos}" if cut
                       else f"not valid JSON ({str(e)[:80]})")
-            sig = Signal("api-truncated" if cut else "api-not-json", "not_html", detail)
-            return _result("not_html", f"{sig.id} ({detail})", [sig], code, sent, "data", "retry" if cut else "drop",
+            sig = Signal("api-truncated" if cut else "api-not-json", "invalid_payload", detail)
+            return _result("invalid_payload", f"{sig.id} ({detail})", [sig], code, sent, "data", "retry" if cut else "drop",
                            "medium")
     if seen is not None:
         seen["data"] = data
@@ -219,9 +244,9 @@ def _html(body, code, headers, url, final_url, ctype: str) -> PageResult:
     """An HTML page where JSON was expected: the page check judges it, and the mismatch is noted."""
     result = check_page(body, status=code, headers=headers, url=url, final_url=final_url)
     note = f'HTML where JSON was expected{" (sent as " + ctype.split(";")[0] + ")" if ctype else ""}'
-    result.signals.append(Signal("api-html-not-json", result.verdict, note))
+    result.signals.append(Signal("api-html-not-json", "invalid_payload" if result.ok else result.verdict, note))
     if result.verdict == "ok":
-        # A real-looking page is still not the data asked for (a home page, a docs page): kept, but not trusted.
+        result.verdict, result.action = "invalid_payload", "drop"
         result.reason = f"api-html-not-json ({note}; no block sign on the page)"
         result.confidence = "low"
     else:
@@ -379,11 +404,14 @@ def _retry_field(*objs) -> Optional[float]:
 def _error(code, words: str, found: list, sent: dict, kind: str, confidence: str, where, length: int = 0,
            data=None) -> PageResult:
     """Map an error (its code and its words) to the closest page verdict, with its action."""
+    bare_status = not found and not words
     if not found:
         found = [("api-http-status", f"status {code}" if code is not None else "error status")]
     if words:
         words = words.replace("_", " ")
-    if _CAPTCHA.search(words):
+    if bare_status:
+        verdict, action = "http_error", "drop"  # _checked applies the shared HTTP decision
+    elif _CAPTCHA.search(words):
         verdict, action = "captcha", "stop"
     elif _CHALLENGE.search(words):
         verdict, action = "challenge", "stop"
@@ -437,7 +465,7 @@ def _empty(v, depth: int) -> bool:
         elif key in _COLLECTION_KEYS and val is None:
             saw = True
         elif key in _COUNT_KEYS:
-            if isinstance(val, (int, float)) and not isinstance(val, bool) and val > 0:
+            if _positive(val):
                 return False
         elif key not in _PAGING_KEYS:
             return False

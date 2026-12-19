@@ -6,6 +6,7 @@ names and identifiers are removed.
 | verdict | means | typical cause | what to do |
 |---|---|---|---|
 | `ok` | no block signal found | real content | save it |
+| `invalid_payload` | API format mismatch | an ordinary HTML page or broken JSON | retry a truncated answer, decompress packed bytes, otherwise drop |
 | `not_html` | binary or compressed data | an image saved as `.html`, a gzip body the scraper did not unpack | decompress, or check the URL |
 | `challenge` | an anti-bot check page | Cloudflare "Just a moment...", DataDome, PerimeterX, Akamai, AWS WAF, Imperva | slow down, check your client; the page has no data |
 | `captcha` | a captcha in place of content | "Robot Check", "Enter the characters you see below", an image grid | slow down; the page has no data |
@@ -46,7 +47,7 @@ get past a block. When the page was given as text, not bytes, only the `Content-
 
 ## Page facts
 
-Four more fields describe what came back. They never change the verdict.
+Four more fields describe what came back. The address check can use the canonical link as evidence of a soft 404.
 
 - `content_kind`: `html` (a page read as HTML), `document` (a whole PDF or office file), `data` (a short JSON, XML
   or plain-text answer let through as data), `compressed` (`not_html` that arrived packed: the `decompress` case),
@@ -123,8 +124,8 @@ challenge [Anubis]: anubis-challenge (html: "id="anubis_challenge"")       # the
 
 ## Signals from the address
 
-Only when you pass `url` and `final_url` (`--url`, `--final-url`); without them none of these runs. The redirect
-signals need both addresses and a different final address.
+Pass the requested address as `url` (`--url`). Redirect checks also need the different address you reached
+as `final_url` (`--final-url`, or `finalUrl` in JavaScript). The `lost-slug` check can use `url` alone.
 
 | signal | verdict | fires when |
 |---|---|---|
@@ -132,8 +133,18 @@ signals need both addresses and a different final address.
 | `redirect-consent` | `consent_wall` | the request landed on a consent or cookie page or host |
 | `redirect-error` | `soft_404` | the request landed on an error page (`/404`, `/error.html`, `/page_error.asp`, `aspxerrorpath=` ...) |
 | `redirect-home` | `soft_404` | a deep address ended on a home page (`/`, `/index.*`, a language root like `/en/`) |
+| `lost-slug` | `soft_404` | the requested page name is missing and the response points elsewhere or has very little spelling in common with the name |
 | `redirect-block` | `captcha` or `challenge` | the request landed on Google's `/sorry/` page, or on a Cloudflare challenge address |
 | `search-lost` | `empty_shell` | a search ended on a results path without the words it searched for |
+
+A lone `redirect-home` signal can give a medium-confidence `ok` when the name in the path matches the leading
+title at the parent root or the first label of a new host. The signal remains in the result.
+
+The `lost-slug` check compares the last part of a query-free path with the redirect target, canonical link,
+page title, visible text and markup. It looks for shared letter sequences in a name such as `vintage-saxophone`.
+It can also detect a fallback that stays at the requested address. A legitimate rename or a site that uses
+a numeric ID and ignores the rest of the path can fool it. Review these low-confidence results before
+dropping them. To turn off just this check, pass `disable_ids=["lost-slug"]` or `disableIds: ["lost-slug"]`.
 
 ## `vendor`
 

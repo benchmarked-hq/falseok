@@ -158,32 +158,32 @@ def terminal(t):
 # Benchmark data, written between the two markers from the scored run (code frozen before it); not edited by hand.
 # Percentages of the labelled pages in each group; groups and their order as the README table shows them.
 # bench:start
-BENCH_SET = {'pages': 4200, 'langs': 38, 'tools': 12, 'next_best': 7.5, 'sites': 4082, 'pool': 6514}
-BENCH_OURS = ('falseok', 2.0, 99.6, 79.2, 0.6, 1.63)
+BENCH_SET = {'pages': 4200, 'langs': 37, 'tools': 12, 'next_best': 7.6, 'sites': 3378, 'pool': 7385, 'address': True}
+BENCH_OURS = ('falseok', 1.9, 99.4, 81.5, 0.6, None)
 BENCH = [  # (group, [(label, wrong verdicts %, blocks caught %, unusable 200 OK caught %, real pages flagged %, ms per page)])
     ('Built for the same job', [
-        ("A Rust scraper's anti-bot classifier", 15.3, 93.6, 40.1, 0.1, 1.66),
-        ('Blocked-page detector of a popular Python crawler', 15.3, 93.6, 40.1, 0.1, 3.26),
-        ('A new Python response classifier', 22.4, 63.1, 20.8, 0.3, 52.03),
-        ('The most used anti-bot detector, JavaScript', 23.8, 59.8, 4.2, 0.0, 2.37),
-        ('A Rust challenge detector', 38.1, 65.8, 15.1, 25.8, 0.18),
+        ("A Rust scraper's anti-bot classifier", 15.0, 94.5, 33.0, 0.1, None),
+        ('Blocked-page detector of a popular Python crawler', 15.0, 94.3, 33.0, 0.1, None),
+        ('A new Python response classifier', 21.5, 62.9, 19.3, 0.4, None),
+        ('The most used anti-bot detector, JavaScript', 23.3, 56.2, 4.2, 0.0, None),
+        ('A Rust challenge detector', 37.5, 65.4, 10.4, 26.0, None),
     ]),
     ('Rules inside scraping frameworks', [
-        ('Ban rule of the most used proxy-rotation add-on', 7.5, 94.4, 5.1, 0.0, 0.13),
-        ('Blocked-request rule of a major crawling framework', 20.3, 91.3, 0.6, 0.0, 26.0),
-        ('Challenge checks of the most used Cloudflare library', 31.1, 0.0, 0.0, 0.0, 0.01),
+        ('Ban rule of the most used proxy-rotation add-on', 7.6, 95.3, 5.7, 0.0, None),
+        ('Blocked-request rule of a major crawling framework', 19.0, 92.4, 0.6, 0.0, None),
+        ('Challenge checks of the most used Cloudflare library', 30.5, 0.0, 0.0, 0.0, None),
     ]),
     ('One-line checks', [
-        ('Status-code check (4xx/5xx = bad)', 7.9, 94.2, 0.0, 0.0, 0.0001),
-        ('Page-size check (< 10 KB = bad)', 12.6, 94.4, 54.8, 1.7, 0.0001),
-        ('Keyword search (captcha, blocked, denied…)', 63.8, 84.7, 53.9, 78.2, 2.6386),
+        ('Status-code check (4xx/5xx = bad)', 8.0, 95.1, 0.0, 0.0, None),
+        ('Page-size check (< 10 KB = bad)', 13.1, 88.7, 51.8, 1.8, None),
+        ('Keyword search (captcha, blocked, denied…)', 63.6, 77.5, 49.4, 76.6, None),
     ]),
 ]
 # Not from this page set: header services are counted in signatures.json; languages and dataset days come from
 # docs/testing.md (still true for 0.5: no wording removed, dataset checks unchanged since they were measured).
 MORE = [  # (title, figure, unit, sentence)
-    ('Page not found', '94.8%', 'of 557 made-up URLs', '76.2% of those that answer 200 OK.'),
-    ('Empty shells', '87.2%', 'of 211 empty pages', 'A menu and a footer, and nothing else.'),
+    ('Page not found', '91.8%', 'of 526 made-up URLs', '55.0% of those that answer 200 OK.'),
+    ('Empty shells', '88.9%', 'of 207 empty pages', 'A menu and a footer, and nothing else.'),
     ('Response headers', '4', 'anti-bot services', 'Reads their own block marker and names the vendor.'),
     ('Languages', '44', 'languages of wording', 'Each phrase taken from a page that really came back.'),
     ('Datasets', '1,020', 'of 1,020 broken days', 'Quiet on 200 of 200 healthy days.'),
@@ -257,7 +257,8 @@ def bench(t):
     if "sites" in BENCH_SET:  # a fresh set drawn from a bigger pool, labelled by independent automatic reviewers
         b += text(x0, 102, f"{BENCH_SET['pages']:,} random pages from {BENCH_SET['sites']:,} fresh sites in "
                            f"{BENCH_SET['langs']} languages, labelled by independent automatic reviewers,", 14, d["mut"])
-        b += text(x0, 122, "the doubtful ones re-checked blind. Every tool read the same bytes.", 14, d["mut"])
+        b += text(x0, 122, "the doubtful ones re-checked blind. Every tool read the same bytes"
+                           + ("; falseok also got the requested address." if BENCH_SET.get("address") else "."), 14, d["mut"])
     else:
         b += text(x0, 102, f"{BENCH_SET['pages']:,} saved pages in {BENCH_SET['langs']} languages, from sites sampled off a "
                            f"public top-sites list.", 14, d["mut"])
@@ -266,7 +267,9 @@ def bench(t):
     for cx, (h1, h2, hi) in zip(cols, heads):
         b += text(cx, 170, h1, 12.5, d["fg"], 600) + text(cx, 186, h2, 12.5, d["fg"], 600)
         b += text(cx, 203, "more is better" if hi else "fewer is better", 11, d["mut"], 400, MONO)
-    b += text(x1, 186, "ms / page", 12.5, d["fg"], 600, anchor="end")
+    speed = BENCH_OURS[5] is not None  # no speed measured on the set: the ms column is left out
+    if speed:
+        b += text(x1, 186, "ms / page", 12.5, d["fg"], 600, anchor="end")
     b += text(x0, 203, "bold = best in column", 11, d["mut"], 400, MONO)
     y = 216
     items = [(None, BENCH_OURS)] + [x for g, rs in BENCH for x in [(g, None)] + [(None, r) for r in rs]]
@@ -294,12 +297,13 @@ def bench(t):
                 b += (f'<rect x="{cx}" y="{cy - 4}" width="{max(2, round(tw * v / top[i], 1))}" height="8" rx="2" '
                       f'fill="{CORNER if ours else d["bar"]}"/>\n')
             b += text(cx + cw, cy + 4.5, pct_text(v), 13, d["fg"], 700 if v == best[i] else 400, MONO, "end")
-        b += text(x1, cy + 4.5, ms_text(row[5]), 13, d["fg"], 400, MONO, "end")
+        if speed:
+            b += text(x1, cy + 4.5, ms_text(row[5]), 13, d["fg"], 400, MONO, "end")
         y += rh + 2
     o = BENCH_OURS
     label = (f"Same {BENCH_SET['pages']:,} {'fresh' if 'sites' in BENCH_SET else 'saved'} pages, {n} tools. falseok: wrong verdicts {pct_text(o[1])} (next best "
              f"{pct_text(BENCH_SET['next_best'])}), anti-bot blocks caught {pct_text(o[2])}, unusable 200 OK pages caught "
-             f"{pct_text(o[3])}, real pages flagged {pct_text(o[4])}, {ms_text(o[5])} ms per page.")
+             f"{pct_text(o[3])}, real pages flagged {pct_text(o[4])}" + (f", {ms_text(o[5])} ms per page." if speed else "."))
     return svg(880, y + 22, label, b, d, rx=14)
 
 

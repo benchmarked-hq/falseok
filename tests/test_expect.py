@@ -153,7 +153,7 @@ class Cli(unittest.TestCase):
             self.assertEqual(self.run_cli("page", page, "--expect-pattern", r"\d\.\d\d")[2], 0)
             self.assertEqual(self.run_cli("page", page, page, "--expect", "price", "--jobs", "2")[2], 0)
             out, _, code = self.run_cli("page", page, "--expect", "nope", "--json")
-            self.assertEqual((code, json.loads(out)["expected"]), (1, False))
+            self.assertEqual((code, json.loads(out)["results"][0]["expected"]), (1, False))
             self.assertEqual(self.run_cli("page", page, "--expect-pattern", "(?i)A GOOD")[2], 0)
             self.assertEqual(self.run_cli("api", body, "--expect-keys", "data.items.0")[2], 0)
             self.assertEqual(self.run_cli("api", body, "--expect-keys", "data.items.0,data.next")[2], 1)
@@ -162,7 +162,7 @@ class Cli(unittest.TestCase):
             self.assertEqual(code, 2)
             self.assertIn("must not hold an empty string", err)
             out, _, _ = self.run_cli("page", page, "--json")
-            self.assertNotIn("expected", json.loads(out))
+            self.assertNotIn("expected", json.loads(out)["results"][0])
 
 
 if __name__ == "__main__":

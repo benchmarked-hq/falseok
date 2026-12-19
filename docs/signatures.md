@@ -23,7 +23,7 @@ When several rules fire, the category higher in this list wins: `challenge`, `ca
 | `cf-just-a-moment` | title | `Just a moment...` | Cloudflare | 3,000 | yes | interstitial while the browser check runs |
 | `cf-attention` | title | `Attention Required! \| Cloudflare` | Cloudflare | 3,000 | yes |  |
 | `cf-challenge-platform` | html | `/cdn-cgi/challenge-platform/h/[a-z]/orchestrate` (regex) | Cloudflare | 3,000 |  | the jsd script under the same folder runs on normal pages too; only orchestrate means a challenge |
-| `cf-chl-opt` | html | `_cf_chl\|cf_chl_opt` (regex) | Cloudflare | 3,000 |  |  |
+| `cf-chl-opt` | html | `\b_?cf_chl_opt\s*=\|[?&]__?cf_chl_\w+=\|\bwindow\._cf_chl\w*\b` (regex) | Cloudflare | 3,000 |  |  |
 | `cf-ray-blocked` | text | `Sorry, you have been blocked` | Cloudflare | 3,000 | yes |  |
 | `datadome` | html | `captcha-delivery.com` | DataDome | 2,000 |  |  |
 | `perimeterx` | html | `id=[\"']px-captcha` (regex) | PerimeterX | 1,500 |  | the vendor's settings sit on normal pages too; only the captcha box means a block |
@@ -35,7 +35,7 @@ When several rules fire, the category higher in this list wins: `challenge`, `ca
 | `akamai-error-id` | text | `error(?:\s+\d+)?\s*(?:code\|id)\s*:?\s*#?\d{1,3}\.[0-9a-f]{6,10}\.\d{9,11}\.[0-9a-f]{6,12}` (regex) | Akamai | 1,500 |  | the edge's own error page (custom wording per site), with its request id printed on it |
 | `f5-support-id` | text | `your support id is:?\s*(?:\d{10,}\|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\|サポートID[】:\s]*\d{10,}` (regex) | F5 | 2,000 |  |  |
 | `f5-url-rejected` | text | `the requested url was rejected\. please consult with your administrator` (regex) | F5 | 2,000 |  | often sent with status 200 |
-| `aws-waf` | html | `awswaf\|aws-waf-token` (regex) | AWS WAF | 500 |  |  |
+| `aws-waf` | html | `\bawswaf\.com/\|\bAwsWaf(?:Integration\|Captcha)\.\|\baws-waf-token=` (regex) | AWS WAF | 500 |  |  |
 | `kasada` | html | `/ips\.js\?\|\bKPSDK\.\w\|window\.KPSDK\b` (regex) | Kasada | 1,500 |  | its script (ips.js) or its KPSDK object in code; the five letters alone sit inside random tokens on good pages |
 | `anubis-challenge` | html | `id=[\"']anubis_challenge[\"']\|/\.within\.website/x/cmd/anubis` (regex) | Anubis | 2,000 |  | proof-of-work check page, in any language: its markers, not its words |
 | `crowdsec-challenge` | text | `crowdsec challenge\|powered by crowdsec` (regex) | CrowdSec | 2,000 |  |  |
@@ -43,7 +43,7 @@ When several rules fire, the category higher in this list wins: `challenge`, `ca
 | `enable-js-adblock` | text | `Please enable JS and disable any ad blocker` |  | 300 | yes | tiny interstitial (~800 bytes) seen on several marketplaces and review sites |
 | `security-check-title` | title | `^(security check\|just a second\|checking your browser\|one more step\|please wait\|client challenge$\|بررسی امنیتی)` (regex) |  | 1,500 |  |  |
 | `checking-browser-text` | text | `checking your browser before accessing\|verifying your browser\|verificăm browserul\|dein browser löst gerade eine kurze automatische aufgabe` (regex) |  | 1,500 |  | an anti-bot interstitial that says it is checking the browser, served with 200 |
-| `akamai-bm-verify` | html | `bm-verify=` | Akamai | 500 |  | meta refresh to a bot check instead of the results |
+| `akamai-bm-verify` | html | `[?&]bm-verify=[\w%-]` (regex) | Akamai | 500 |  | meta refresh to a bot check instead of the results |
 | `cf-enable-js-cookies` | text | `Enable JavaScript and cookies to continue` | Cloudflare | 1,500 | yes |  |
 | `pardon-interruption` | text | `pardon our interruption` (regex) |  | 3,000 |  | seen on a large marketplace |
 | `cf-mitigated-header` | header: cf-mitigated | `challenge` | Cloudflare | any |  | Cloudflare marks its own challenge responses with this header |

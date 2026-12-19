@@ -40,9 +40,38 @@ stats.tripped(0.3);   // [[host, rate, pages], ...], the worst first
 falseok page pages/*.html --urls urls.txt --fail-rate 0.3 [--fail-rate-min 20]
 ```
 
-After the run, when more than that share of pages was not ok, one line per site goes to stderr and the exit code is
+`--brake-rate` and `--fail-rate` are equivalent. After the run, when more than that share of pages was not ok, one line per site goes to stderr and the exit code is
 **3** (`falseok: fail rate over 0.3 for shop.example: 31 of the last 50 pages not ok`). Per site over its last 50 pages
 when `--url` / `--urls` give addresses; else, or when no single site has enough pages, over the whole run
 (`... for all pages: 12 of 25 not ok`). `--fail-rate-min` (default 20) is the pages a site, or the run, needs first.
 The limit must be between 0 and 1. Exit codes: 0 all ok, 1 a page not ok, 2 an unreadable file or a bad option,
-3 the brake tripped (it wins over 1 and 2). Without `--fail-rate` nothing changes. Same in the JavaScript command.
+3 the brake tripped (it wins over 1, while 2 wins over 3). Without `--fail-rate` nothing changes. Same in the JavaScript command.
+
+## Attempts and final outcomes
+
+```python
+stats.add(challenge, url, kind="detail", request_id="q7")
+stats.finalize("q7", validated_result)
+print(stats.summary())
+```
+
+```js
+stats.add(challenge, url, { kind: "detail", requestId: "q7" });
+stats.finalize("q7", validatedResult);
+console.log(stats.summary());
+```
+
+Use a distinct ID for each pending request. Calls without an ID count immediately, even at the same URL.
+With an ID, only the last attempt and whether any attempt failed need to be kept. Finalize once per ID,
+passing the final result or omitting it to count the last attempt.
+
+Attempts added with `request_id` (JavaScript `requestId`) and never finalized count only in
+`summary()["pending"]`, once per outstanding ID. They contribute nothing to any other count, report or brake rate.
+**Finalize every ID before reading the brake or deciding the exit code.** Finalizing an unknown or already finalized
+ID raises `ValueError` in Python and `Error` in JavaScript. The message includes the ID.
+
+An eventual success after a failure counts once as usable and increments `recovered`. A final failure counts once.
+The summary adds `pending`, `recovered`, `verdicts` and `kinds` to the window counts.
+Keep kind names to a small set such as `detail` and `search`. The default label is `default`.
+Pass the stats object to `build_report` or `buildReport` for aggregate totals without individual page rows.
+Storage also grows with outstanding IDs and distinct labels.

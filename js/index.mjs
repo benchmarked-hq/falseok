@@ -3,6 +3,6 @@ import falseok from "./index.js";
 
 export const {
   checkPage, checkPages, checkApi, SiteMemory, checkPagesWithMemory, loadSignatures, VERDICTS, version,
-  summary, buildReport, writeReport, badgeSvg, badgeMarkdown, checkResponse, checkFetch, RunStats,
+  summary, buildReport, writeReport, badgeSvg, badgeMarkdown, checkApiResponse, checkFetchApi, checkResponse, checkFetch, RunStats,
 } = falseok;
 export default falseok;

@@ -32,7 +32,7 @@
       "id": "cf-chl-opt",
       "category": "challenge",
       "in": "html",
-      "pattern": "_cf_chl|cf_chl_opt",
+      "pattern": "\\b_?cf_chl_opt\\s*=|[?&]__?cf_chl_\\w+=|\\bwindow\\._cf_chl\\w*\\b",
       "vendor": "Cloudflare",
       "regex": true
     },
@@ -168,7 +168,7 @@
       "id": "aws-waf",
       "category": "challenge",
       "in": "html",
-      "pattern": "awswaf|aws-waf-token",
+      "pattern": "\\bawswaf\\.com/|\\bAwsWaf(?:Integration|Captcha)\\.|\\baws-waf-token=",
       "regex": true,
       "vendor": "AWS WAF",
       "max_text": 500
@@ -277,7 +277,8 @@
       "id": "akamai-bm-verify",
       "category": "challenge",
       "in": "html",
-      "pattern": "bm-verify=",
+      "pattern": "[?&]bm-verify=[\\w%-]",
+      "regex": true,
       "vendor": "Akamai",
       "max_text": 500,
       "note": "meta refresh to a bot check instead of the results"

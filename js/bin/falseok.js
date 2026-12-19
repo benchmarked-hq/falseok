@@ -13,13 +13,13 @@ const { strip, splitlines } = require("../lib/text");
 const USAGE = "usage: falseok [-h] [--version] {page,api,report,badge,data} ...";
 const PAGE_USAGE = "usage: falseok page [-h] [--status STATUS] [--headers FILE] [--header 'NAME: VALUE'] [--url URL]\n"
   + "                    [--final-url URL] [--signatures SIGNATURES] [--extra-signatures FILE]\n"
-  + "                    [--disable ID[,ID...]] [--allow CATEGORY[,CATEGORY...]] [--jobs N] [--urls FILE]\n"
+  + "                    [--disable ID[,ID...]] [--allow CATEGORY[,CATEGORY...]] [--min-text N] [--urls FILE]\n"
   + "                    [--memory FILE] [--expect TEXT] [--expect-all TEXT] [--expect-pattern REGEX]\n"
   + "                    [--fail-rate RATE] [--fail-rate-min N] [--json]\n"
   + "                    files [files ...]";
 const API_USAGE = "usage: falseok api [-h] [--status STATUS] [--headers FILE] [--url URL] [--empty-is-error] [--expect TEXT]\n"
   + "                   [--expect-keys PATH[,PATH...]] [--json]\n"
-  + "                   file";
+  + "                   [--header NAME:VALUE] [--final-url URL] [--expect-more] [--expect-all TEXT] [--expect-pattern REGEX] file [file ...]";
 const API_HELP = `${API_USAGE}
 
 positional arguments:
@@ -39,6 +39,8 @@ options:
 `;
 const API_OPTIONS = {
   "--status": ["status", true], "--headers": ["headers", true], "--url": ["url", true],
+  "--header": ["header", true, true], "--final-url": ["finalUrl", true], "--expect-more": ["expectMore", false],
+  "--expect-all": ["expectAll", true, true], "--expect-pattern": ["expectPattern", true],
   "--empty-is-error": ["emptyIsError", false], "--json": ["json", false], "--help": ["help", false],
   "--expect": ["expect", true, true], "--expect-keys": ["expectKeys", true],
 };
@@ -52,6 +54,7 @@ options:
   -h, --help            show this help message and exit
   -o FILE, --output FILE
                         where to write it (default report.html)
+  --show-query          include URL query values in the report
   --title TITLE         the page's title (default: the headline numbers)
 `;
 const BADGE_USAGE = "usage: falseok badge [-h] [-o FILE] [results]";
@@ -69,7 +72,7 @@ options:
 // name -> [key, takes a value, repeatable, name in argparse's messages]
 const REPORT_OPTIONS = {
   "-o": ["output", true, false, "-o/--output"], "--output": ["output", true, false, "-o/--output"],
-  "--title": ["title", true], "--help": ["help", false],
+  "--show-query": ["showQuery", false], "--title": ["title", true], "--help": ["help", false],
 };
 const BADGE_OPTIONS = {
   "-o": ["output", true, false, "-o/--output"], "--output": ["output", true, false, "-o/--output"], "--help": ["help", false],
@@ -101,7 +104,8 @@ options:
   --disable ID[,ID...]  ignore these signal ids (repeatable)
   --allow CATEGORY[,CATEGORY...]
                         accept these categories, e.g. login_wall when you scrape behind a login (repeatable)
-  --jobs N              accepted for compatibility; files are checked one after another, the results are the same
+  --min-text N          minimum visible text length (default 150)
+  --expect-keys PATH    require JSON paths
   --urls FILE           the address of each file: a JSON object {"a.html": "https://..."} (or [address, final
                         address]), or lines 'a.html<TAB>address[<TAB>final address]'; a file is found by the name you
                         typed or by its file name
@@ -113,6 +117,7 @@ options:
   --expect-all TEXT     a good page contains this text too (repeatable: all of them)
   --expect-pattern REGEX
                         a good page matches this regular expression
+  --brake-rate RATE     alias for --fail-rate
   --fail-rate RATE      after the run, exit with code 3 and one line per site on stderr when more than this share of
                         the pages (0 to 1) were not ok: per site over its last 50 pages when --url or --urls give
                         addresses, else over the whole run
@@ -140,9 +145,9 @@ const PAGE_OPTIONS = {
   "--status": ["status", true], "--headers": ["headers", true], "--header": ["header", true, true],
   "--url": ["url", true], "--final-url": ["finalUrl", true], "--signatures": ["signatures", true],
   "--extra-signatures": ["extraSignatures", true], "--disable": ["disable", true, true], "--allow": ["allow", true, true],
-  "--jobs": ["jobs", true], "--urls": ["urls", true], "--memory": ["memory", true], "--json": ["json", false],
+  "--min-text": ["minText", true], "--expect-keys": ["expectKeys", true], "--urls": ["urls", true], "--memory": ["memory", true], "--json": ["json", false],
   "--expect": ["expect", true, true], "--expect-all": ["expectAll", true, true], "--expect-pattern": ["expectPattern", true],
-  "--fail-rate": ["failRate", true], "--fail-rate-min": ["failRateMin", true], "--help": ["help", false],
+  "--brake-rate": ["failRate", true], "--fail-rate": ["failRate", true], "--fail-rate-min": ["failRateMin", true], "--help": ["help", false],
 };
 const ERRNO = { ENOENT: [2, "No such file or directory"], EACCES: [13, "Permission denied"], EISDIR: [21, "Is a directory"],
   ENOTDIR: [20, "Not a directory"], EPERM: [1, "Operation not permitted"] };
@@ -167,7 +172,7 @@ function parsePage(argv) {
   if (args.help) return args;
   if (!args.files.length) throw new UsageError("the following arguments are required: files", PAGE_USAGE);
   if (args.status !== undefined) args.status = toInt(args.status, "--status", PAGE_USAGE);
-  args.jobs = toInt(args.jobs, "--jobs", PAGE_USAGE);
+  if (args.minText !== undefined) args.minText = toInt(args.minText, "--min-text", PAGE_USAGE);
   if (args.failRate !== undefined) {
     if (!/^\s*[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?\s*$/.test(args.failRate)) {
       throw new UsageError(`argument --fail-rate: invalid float value: '${args.failRate}'`, PAGE_USAGE);
@@ -178,12 +183,12 @@ function parsePage(argv) {
   return args;
 }
 
-/** The api subcommand's arguments: one file and its options. */
+/** The api subcommand's files and options. */
 function parseApi(argv) {
   const args = parseOptions(argv, API_OPTIONS, API_USAGE);
   if (args.help) return args;
   if (!args.files.length) throw new UsageError("the following arguments are required: file", API_USAGE);
-  if (args.files.length > 1) throw new UsageError(`unrecognized arguments: ${args.files.slice(1).join(" ")}`, USAGE);
+  args.api = true;
   if (args.status !== undefined) args.status = toInt(args.status, "--status", API_USAGE);
   return args;
 }
@@ -209,7 +214,7 @@ function parseBadge(argv) {
 
 /** Options and positional arguments of one subcommand, with argparse's rules (unique prefixes, --opt=value, "--"). */
 function parseOptions(argv, OPTIONS, usage) {
-  const args = { files: [], header: [], disable: [], allow: [], expect: [], expectAll: [], jobs: "1", json: false, emptyIsError: false, help: false };
+  const args = { files: [], header: [], disable: [], allow: [], expect: [], expectAll: [], json: false, emptyIsError: false, help: false };
   let rest = false;
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
@@ -424,7 +429,7 @@ function brakeLimits(args) {
 /** The lines to print when the run is over the limit: one per site over it, else one for the whole run. */
 function brakeLines(stats, limit) {
   const lines = stats.tripped(limit).map(([h, r, n]) => `falseok: fail rate over ${pyG(limit)} for ${h}: ${Math.round(r * n)} of the last ${n} pages not ok`);
-  if (!lines.length && stats.pages >= stats.minPages && stats.rate() > limit) {
+  if (!stats.eligible() && stats.pages >= stats.minPages && stats.rate() > limit) {
     lines.push(`falseok: fail rate over ${pyG(limit)} for all pages: ${stats.notOk} of ${stats.pages} not ok`);
   }
   return lines;
@@ -457,7 +462,7 @@ function page(args, out, err, tty) {
     const bad = Array.from(allow).filter((c) => !PRIORITY.includes(c)).map((c) => `'${c}'`).sort();
     if (bad.length) throw new Error(`unknown category ${bad.join(", ")}: valid ones are ${PRIORITY.join(", ")}`);
   }
-  const sigs = loadSignatures({
+  const sigs = args.api ? null : loadSignatures({
     signatures: args.signatures ? readJson(args.signatures, "not valid JSON") : null,
     extraSignatures: args.extraSignatures ? readJson(args.extraSignatures, "not valid JSON") : null,
     disableIds: off,
@@ -468,10 +473,10 @@ function page(args, out, err, tty) {
   const urls = args.urls ? readUrls(args.urls) : null;
   if (args.memory && !(args.url || (urls && urls.size))) throw new Error("--memory needs the pages' addresses: give --url or --urls");
   const memory = args.memory ? readMemory(args.memory) : null;
-  if (args.jobs < 0) throw new Error(`--jobs must be 0 (all cores) or more, got ${args.jobs}`);
   const many = args.files.length > 1;
-  const opts = { status, signatures: sigs, headers, url: args.url === undefined ? null : args.url,
+  const opts = { status, minText: args.minText, signatures: sigs, headers, url: args.url === undefined ? null : args.url,
     finalUrl: args.finalUrl === undefined ? null : args.finalUrl, disableIds: off, allowCategories: allow };
+  if (args.api) Object.assign(opts, { emptyIsError: args.emptyIsError, expectMore: args.expectMore });
   const expect = expectOf(args);
   if (expect !== null) opts.expect = expect;
   const where = (path) => {
@@ -506,7 +511,7 @@ function page(args, out, err, tty) {
       continue;
     }
     if (memory) pending.push([path, data, null]);
-    else report(path, checkPage(data, { ...opts, ...where(path) }));
+    else report(path, (args.api ? checkApi : checkPage)(data, { ...opts, ...where(path) }));
   }
   if (pending.length) {
     // One process, two passes: every page is judged against all the others.
@@ -519,7 +524,7 @@ function page(args, out, err, tty) {
     }
   }
   if (memory) memory.save(args.memory);
-  if (args.json) out(`${pyJson(many ? results : results[0], new Set(["retry_after"]))}\n`);
+  if (args.json) out(`${envelope(results)}\n`);
   else if (args.files.length >= 100 && tty) {
     const hint = suggestionLine(args.files.length);
     if (hint) err(`${hint}\n`);
@@ -527,7 +532,7 @@ function page(args, out, err, tty) {
   if (stats) {
     const lines = brakeLines(stats, brake[0]);
     for (const line of lines) err(`${line}\n`);
-    if (lines.length) return BRAKE;
+    if (lines.length && worst !== 2) return BRAKE;
   }
   return worst;
 }
@@ -552,7 +557,7 @@ function readResults(path) {
     if (e instanceof RangeError) throw new Error("the file's JSON is nested too deep");
     throw e;
   }
-  if (data instanceof Map) return [data];
+  if (data instanceof Map) return data.get("results") ?? [data];
   if (!Array.isArray(data)) throw new Error("-: expected a JSON list of page results or one result object");
   return data;
 }
@@ -567,7 +572,7 @@ function now() {
 /** The report subcommand: write the HTML report and print one line of numbers. */
 function reportCmd(args, out) {
   const results = readResults(args.files[0]);
-  writeText(args.output, buildReport(results, { title: args.title === undefined ? null : args.title, generated: now() }));
+  writeText(args.output, buildReport(results, { title: args.title === undefined ? null : args.title, generated: now(), showQuery: args.showQuery }));
   const s = summary(results);
   out(`${args.output}: ${s.checked} page${s.checked === 1 ? "" : "s"}, ${s.usable} usable (${s.usable_percent}%)\n`);
   return 0;
@@ -610,24 +615,14 @@ function expectOf(args) {
   return parts;
 }
 
-/** The api subcommand: check one JSON answer, print one line (or JSON); exit code 0 ok, 1 not ok, 2 unreadable. */
-function api(args, out, err) {
-  const status = args.status === undefined ? null : args.status;
-  if (status !== null && !(status >= 100 && status <= 599)) throw new Error(`--status must be between 100 and 599, got ${status}`);
-  const headers = readHeaders(args);
-  let data;
-  try {
-    data = args.files[0] === "-" ? fs.readFileSync(0) : fs.readFileSync(args.files[0]);
-  } catch (e) {
-    err(`falseok: ${args.files[0]}: ${strerror(e)}\n`);
-    if (args.json) out(`${pyJson({ file: args.files[0], verdict: null, error: strerror(e) }, new Set())}\n`);
-    return 2;
-  }
-  const r = checkApi(data, { status, headers, url: args.url === undefined ? null : args.url, emptyIsError: args.emptyIsError,
-    expect: expectOf(args) });
-  if (args.json) out(`${pyJson({ file: args.files[0], ...r }, new Set(["retry_after"]))}\n`);
-  else out(`${say(r)}\n`);
-  return r.verdict === "ok" ? 0 : 1;
+/** Version 1 JSON for a batch of any size. */
+function envelope(entries) {
+  const results = entries.filter(r => !("error" in r));
+  const errors = entries.filter(r => "error" in r);
+  const verdicts = {};
+  for (const r of results) verdicts[r.verdict] = (verdicts[r.verdict] || 0) + 1;
+  const summary = { checked: results.length, not_ok: results.filter(r => !r.ok).length, errors: errors.length, verdicts };
+  return pyJson({schema_version: 1, falseok_version: version, results, errors, summary}, new Set(["retry_after"]));
 }
 
 /** Run the command line on argv; returns the exit code. out/err write text (stdout/stderr by default); tty says whether
@@ -656,7 +651,7 @@ function main(argv = process.argv.slice(2), out = (s) => process.stdout.write(s)
     // name -> [parse, help, run]
     const COMMANDS = {
       page: [parsePage, PAGE_HELP, (a) => page(a, out, err, tty)],
-      api: [parseApi, API_HELP, (a) => api(a, out, err)],
+      api: [parseApi, API_HELP, (a) => page(a, out, err, tty)],
       report: [parseReport, REPORT_HELP, (a) => reportCmd(a, out)],
       badge: [parseBadge, BADGE_HELP, (a) => badgeCmd(a, out)],
     };
@@ -671,6 +666,9 @@ function main(argv = process.argv.slice(2), out = (s) => process.stdout.write(s)
     }
     return run(args);
   } catch (e) {
+    if (!(e instanceof UsageError) && argv.includes("--json")) {
+      out(envelope([{ file: null, verdict: null, error: e.message }]) + "\n");
+    }
     if (e instanceof UsageError) {
       const SUBS = { [PAGE_USAGE]: " page", [API_USAGE]: " api", [REPORT_USAGE]: " report", [BADGE_USAGE]: " badge" };
       const sub = SUBS[e.usage] || "";

@@ -7,6 +7,9 @@ its only links are the footer's links to the falseok repository.
 import html
 import json
 import os
+import re
+from collections import Counter
+from .run import RunStats
 from typing import Iterable, List, Optional
 
 from . import __version__
@@ -131,13 +134,18 @@ def _pct(part: int, whole: int) -> int:
 
 def summary(results: Iterable) -> dict:
     """The numbers behind the report, as a JSON-serialisable dict (rows of the not-ok pages included, uncapped)."""
-    rows = [_row(r, i) for i, r in enumerate(results)]
-    counts: dict = {}
-    high = 0
-    for x in rows:
-        counts[x["verdict"]] = counts.get(x["verdict"], 0) + 1
-        high += x["confidence"] == "high"
-    total = len(rows)
+    if isinstance(results, RunStats):
+        rows = []
+        total, high, recovered = results.pages, results.high_confidence, results.recovered
+        counts, kinds = results.verdicts, results.kinds
+    else:
+        results = list(results)
+        rows = [_row(r, i) for i, r in enumerate(results)]
+        counts = Counter(x["verdict"] for x in rows)
+        kinds = Counter(_get(r, "kind") or "default" for r in results)
+        high = sum(x["confidence"] == "high" for x in rows)
+        recovered = sum(bool(_get(r, "recovered")) for r in results)
+        total = len(rows)
     usable = counts.get("ok", 0)
     ordered = sorted(counts.items(), key=lambda kv: (kv[0] != "ok", -kv[1], kv[0]))
     return {
@@ -149,6 +157,7 @@ def summary(results: Iterable) -> dict:
         "high_confidence": high,
         "high_confidence_percent": _pct(high, total),
         "verdicts": dict(ordered),
+        "kinds": dict(kinds), "recovered": recovered,
         "not_ok": [x for x in rows if x["verdict"] != "ok"],
     }
 
@@ -166,7 +175,10 @@ def _headline(s: dict) -> str:
     return f"{n:,} {word} checked: {s['usable']:,} usable, {s['not_usable']:,} not"
 
 
-def build_report(results: Iterable, *, title: Optional[str] = None, generated: Optional[str] = None) -> str:
+_QUERY_VALUE = re.compile(r"""([?&][^\s?&=#]*=)[^\s&#]*""")
+
+
+def build_report(results: Iterable, *, title: Optional[str] = None, generated: Optional[str] = None, show_query: bool = False) -> str:
     """Return one self-contained HTML page for these results; same input, same bytes (the caller passes the time)."""
     s = summary(results)
     e = html.escape
@@ -203,7 +215,16 @@ def build_report(results: Iterable, *, title: Optional[str] = None, generated: O
                    + _stat(f"{s['high_confidence']:,}", "sure (high confidence)") + "</div></section>")
         out.append("<h2>Verdicts</h2>")
         out.append('<div class="card">' + "".join(_bar(v, n, total) for v, n in s["verdicts"].items()) + "</div>")
+        if s["kinds"].keys() != {"default"}:
+            out.append("<h2>Kinds</h2>")
+            out.append('<div class="card">' + "".join(_bar(k, n, total) for k, n in s["kinds"].items()) + "</div>")
+        if s["recovered"]:
+            out.append(f'<p>Recovered: {s["recovered"]:,}</p>')
     bad = s["not_ok"]
+    if not show_query:
+        for row in bad:
+            for field in ("name", "reason"):
+                row[field] = _QUERY_VALUE.sub(r"\1[redacted]", row[field])
     if bad:
         out.append(f"<h2>Pages not usable ({len(bad):,})</h2>")
         shown = bad[:MAX_ROWS]
@@ -254,10 +275,11 @@ def _table(rows: list) -> str:
 
 
 def write_report(results: Iterable, path: str, *, title: Optional[str] = None,
-                 generated: Optional[str] = None) -> dict:
+                 generated: Optional[str] = None, show_query: bool = False) -> dict:
     """Write the HTML report to its own file at path and return summary-style numbers (without the row list)."""
-    results = list(results)
-    page = build_report(results, title=title, generated=generated)
+    if not isinstance(results, RunStats):
+        results = list(results)
+    page = build_report(results, title=title, generated=generated, show_query=show_query)
     with open(path, "w", encoding="utf-8") as f:
         f.write(page)
     s = summary(results)
@@ -273,7 +295,7 @@ def load_results(path: str) -> list:
         except RecursionError:
             raise ValueError(f"{path}: not valid JSON (nested too deep)") from None
     if isinstance(data, dict):
-        return [data]
+        return data.get("results", [data])
     if not isinstance(data, list):
         raise ValueError(f"{path}: expected a JSON list of page results or one result object")
     return data

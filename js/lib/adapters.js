@@ -104,7 +104,7 @@ function finalUrl(res) {
 
 /** [body, checkPage options] read from res; explicit values win, a missing piece is left out. */
 function responseValues(res, body, options = {}) {
-  const html = has(body) ? body : bodyOf(res);
+  const html = has(body) ? usable(body) ?? body : bodyOf(res);
   const status = get(res, "status") ?? get(res, "statusCode");
   const found = {
     status: typeof status === "function" ? undefined : status,
@@ -139,4 +139,13 @@ async function checkFetch(res, options) {
   return checkResponse(res, body, options);
 }
 
-module.exports = { checkResponse, checkFetch, responseValues };
+function checkApiResponse(res, body, options) {
+  const [data, opts] = responseValues(res, body, options);
+  return require("./api").checkApi(data, opts);
+}
+
+async function checkFetchApi(res, options) {
+  return checkApiResponse(res, await res.clone().arrayBuffer(), options);
+}
+
+module.exports = { checkApiResponse, checkFetchApi, checkResponse, checkFetch, responseValues };

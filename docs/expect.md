@@ -62,7 +62,7 @@ falseok api answer.json --expect-keys data.items,data.items.0.id
 ## What it changes
 
 - `expected`: `True` or `False`; the key is in `to_dict()` (and in the JavaScript result) only when `expect` was given,
-  so results without it keep the exact keys of earlier versions.
+  and every result includes the boolean `ok`.
 - Content missing on a page that would be `ok`: the verdict becomes `missing_content`, confidence `high`, action
   `drop`, reason `expected content missing: none of "price", "in stock"` (what was missing, capped at 200
   characters), and a signal `expect-missing` (category `missing_content`).

@@ -109,7 +109,8 @@ class V6Fixes(unittest.TestCase):
 
     def test_f2_option_types(self):
         page = "<html><body>hello</body></html>"
-        for bad in ("150", "abc", None, [], 1j):
+        self.assertEqual(check_page(page, min_text="150").to_dict(), check_page(page, min_text=150).to_dict())
+        for bad in ("abc", None, [], 1j):
             with self.assertRaisesRegex(TypeError, "^min_text must be a number$"):
                 check_page(page, min_text=bad)
         for name in ("disable_ids", "allow_categories"):
@@ -152,7 +153,7 @@ class V6Fixes(unittest.TestCase):
 
     def test_f2_deep_json_api(self):
         r = check_api("[" * 200000 + "]" * 200000)
-        self.assertEqual(r.verdict, "not_html")
+        self.assertEqual(r.verdict, "invalid_payload")
         self.assertIn("nested too deep", r.reason)
 
 

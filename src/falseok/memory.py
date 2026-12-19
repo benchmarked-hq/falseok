@@ -20,7 +20,9 @@ Without a registered probe nothing changes.
 from __future__ import annotations
 
 import json
+import os
 import re
+import stat
 import zlib
 from collections import OrderedDict
 from dataclasses import replace
@@ -404,7 +406,7 @@ class SiteMemory:
         url's path and query). After the endpoint (host + path) answered with items, EMPTY_RUN different requests in a
         row answered with no items make that answer, and every next empty one, empty_shell with low confidence,
         action "retry", signal api-empty-run. Answers with an error verdict are judged as usual and not counted."""
-        from .api import _checked, _hollow, _quiet_empty
+        from .api import _checked, _collection_state, _quiet_empty
         seen = {}
         result = _checked(body, seen, url=url, **options)
         url, request = (v.decode("utf-8", "replace") if isinstance(v, (bytes, bytearray)) else v for v in (url, request))
@@ -418,9 +420,16 @@ class SiteMemory:
         self.endpoints[name] = point
         while len(self.endpoints) > ENDPOINTS:
             self.endpoints.popitem(last=False)
-        if not _hollow(seen["data"]):
-            point["full"], point["run"] = True, []
+        state = _collection_state(seen["data"])
+        if state != "empty":
+            point["full"] |= state == "populated"
+            point["run"] = []
             return result
+        if isinstance(request, (dict, list)):
+            try:
+                request = json.dumps(request, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+            except (TypeError, ValueError, RecursionError):
+                request = str(request)  # retain support for non-JSON request descriptors
         key = str(request) if request is not None else at[4] + (f"?{at[3]}" if at[3] else "")
         if len(key) > 256:  # a big POST body is kept as a hash, so 1,000 endpoints stay small
             key = blake2b(key.encode("utf-8", "surrogatepass"), digest_size=16).hexdigest()
@@ -443,18 +452,39 @@ class SiteMemory:
 
     def save(self, path) -> None:
         """Write the memory to a JSON file."""
-        with open(path, "w", encoding="utf-8") as f:
-            json.dump(self.to_dict(), f, separators=(",", ":"))
+        import secrets
+        try:
+            mode = stat.S_IMODE(os.stat(path).st_mode)
+        except FileNotFoundError:
+            mode = None
+        tmp = os.path.join(os.path.dirname(os.path.abspath(path)), ".falseok-" + secrets.token_hex(12))
+        # For a new file let the OS apply the umask. Keep replacements private until complete.
+        fd = os.open(tmp, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o666 if mode is None else 0o600)
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as f:
+                json.dump(self.to_dict(), f, separators=(",", ":"))
+            if mode is not None:
+                os.chmod(tmp, mode)
+            os.replace(tmp, path)
+        except BaseException:
+            os.unlink(tmp)
+            raise
 
     @classmethod
     def from_dict(cls, data: dict) -> "SiteMemory":
         """A memory rebuilt from to_dict's data (unknown fields ignored)."""
         try:
-            mem = cls(int(data.get("per_host", PER_HOST)))
-            for host, records in data.get("hosts", {}).items():
+            if type(data.get("version")) is not int or data["version"] != 1:
+                raise ValueError("expected version 1")
+            mem = cls(data["per_host"])
+            for host, records in data["hosts"].items():
+                if not isinstance(records, list):
+                    raise ValueError("expected record list")
                 for r in records:
-                    mem.learn(host, {"k": str(r["k"]), "r": bool(r["r"]), "n": int(r["n"]), "h": int(r["h"]),
-                                     "t": int(r["t"])})
+                    if not (isinstance(r["k"], str) and isinstance(r["r"], bool)
+                            and all(type(r[k]) is int for k in "nht")):
+                        raise ValueError("invalid record")
+                    mem.learn(host, {k: r[k] for k in "krnht"})
             if data.get("probes") is not None:
                 mem.probes = _probes_from(data["probes"])
         except (ValueError, RecursionError, OverflowError, KeyError, TypeError, AttributeError) as e:

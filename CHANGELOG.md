@@ -1,5 +1,47 @@
 # Changelog
 
+## 0.9.2 (2026-12-19)
+
+One release for everything since 0.8.2. Read "Breaking" before you upgrade: the JSON shape of the CLI changed.
+
+### Breaking
+
+- Python result dictionaries and JavaScript results include the boolean `ok`.
+- CLI JSON now has one shape for page, API and data checks. Read `results` and `errors` as arrays alongside
+  `schema_version` (1), `falseok_version` and `summary`. Input errors (2) take precedence over a tripped brake (3).
+- API checks return `invalid_payload` for broken JSON, XML, binary data and ordinary HTML. HTML block verdicts remain.
+  Block headers and HTTP 429 count across body formats. JSON and declared XML skip page markup rules.
+- Memory files require the version 1 schema. Invalid files stop the CLI with exit code 2.
+- Data checks reject HTML and malformed JSON files and count empty collection envelopes as zero rows.
+- The JavaScript CLI no longer accepts the unused `--jobs` option.
+- HTML reports hide query values by default. Use `--show-query` to include them.
+  Report summaries include kind counts and recoveries.
+- Python wildcard imports omit the experimental `compare_rendered`. Explicit imports still work.
+
+### Fixes and additions
+
+- Memory writes replace the file atomically. API history needs evidence of items and distinguishes object requests.
+- Both ports handle long character references, rule exclusions on binary bodies, iterator exclusions, text totals,
+  JSONP null and case-insensitive backreferences. Short challenge markers need vendor context.
+- A healthy qualifying host window prevents a whole-run brake. RunStats can track kinds and finalize retries by ID.
+- Data comparison uses whole values and exact counts at the empty-share threshold. Empty grouped scrapes report
+  lost rows. Path objects and damaged gzip inputs are handled.
+- Python accepts decimal strings for `min_text`, epoch milliseconds for `now` and `jobs=0` for all cores.
+  `--brake-rate` also works as a name for `--fail-rate`.
+- Added API response adapters, inline Python CLI headers, API batches and expectation flags, page `--min-text`
+  and CLI controls for both remaining data thresholds. JavaScript response adapters accept byte views.
+
+### Detection
+
+- More soft 404s caught when you pass the address you asked for (`url`) and the address you reached
+  (`final_url` in Python, `finalUrl` in JavaScript): misplaced or invented addresses answered with a normal page.
+  The new `lost-slug` signal has low confidence. Check the result before dropping a page if your site identifies
+  content by a numeric ID.
+- A redirect to a home page can pass when the requested name matches the landing page title or the new host.
+- A full page with substantial visible paragraphs and no signs of failure can return `ok` with low confidence
+  behind a 5xx status. The reason includes the status code. CDN errors in the 52x range stay flagged.
+- An exact Radware block title with a matching gate or vendor resource gives a high-confidence captcha verdict.
+
 ## 0.8.2 (2026-12-12)
 
 Verdict fixes from real runs, the same in both languages.

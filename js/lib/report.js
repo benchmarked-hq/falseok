@@ -5,6 +5,7 @@
 const fs = require("fs");
 const { loads, floatRepr } = require("./pyjson");
 const { strip } = require("./text");
+const { RunStats } = require("./run");
 const { version } = require("../package.json");
 
 const REPO = "https://github.com/benchmarked-hq/falseok";
@@ -172,14 +173,21 @@ function tenths(t) {
 
 /** The summary plus the verdict counts in display order (ok first, then most frequent, then by name). */
 function tally(results) {
-  const rows = Array.from(results, (r, i) => row(r, i));
-  const counts = new Map();
-  let high = 0;
-  for (const x of rows) {
+  const stats = results instanceof RunStats;
+  const list = stats ? [] : Array.from(results);
+  const rows = list.map(row);
+  const counts = stats ? results.verdicts : new Map();
+  const kinds = stats ? results.kinds : new Map();
+  let high = stats ? results.highConfidence : 0;
+  let recovered = stats ? results.recovered : 0;
+  for (const [i, x] of rows.entries()) {
     counts.set(x.verdict, (counts.get(x.verdict) || 0) + 1);
+    const label = get(list[i], "kind") || "default";
+    kinds.set(label, (kinds.get(label) || 0) + 1);
+    if (get(list[i], "recovered")) recovered++;
     if (x.confidence === "high") high += 1;
   }
-  const total = rows.length;
+  const total = stats ? results.pages : rows.length;
   const usable = counts.get("ok") || 0;
   const ordered = Array.from(counts).sort((a, b) => (a[0] !== "ok") - (b[0] !== "ok") || b[1] - a[1]
     || (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
@@ -194,6 +202,7 @@ function tally(results) {
       high_confidence: high,
       high_confidence_percent: pct(high, total),
       verdicts: Object.fromEntries(ordered),
+      kinds: Object.fromEntries(kinds), recovered,
       not_ok: rows.filter((x) => x.verdict !== "ok"),
     },
   };
@@ -215,7 +224,7 @@ function headline(s) {
 }
 
 /** One self-contained HTML page for these results; same input, same bytes (the caller passes the time). */
-function buildReport(results, { title = null, generated = null } = {}) {
+function buildReport(results, { title = null, generated = null, showQuery = false } = {}) {
   const { s, ordered } = tally(results);
   const head = headline(s);
   const total = s.checked;
@@ -250,8 +259,18 @@ function buildReport(results, { title = null, generated = null } = {}) {
       + stat(commas(s.high_confidence), "sure (high confidence)") + "</div></section>");
     out.push("<h2>Verdicts</h2>");
     out.push(`<div class="card">${ordered.map(([v, n]) => bar(v, n, total)).join("")}</div>`);
+    if (Object.keys(s.kinds).some(k => k !== "default")) {
+      out.push("<h2>Kinds</h2>");
+      out.push(`<div class="card">${Object.entries(s.kinds).map(([k,n]) => bar(k,n,total)).join("")}</div>`);
+    }
+    if (s.recovered) out.push(`<p>Recovered: ${commas(s.recovered)}</p>`);
   }
   const bad = s.not_ok;
+  if (!showQuery) {
+    for (const row of bad) for (const field of ["name", "reason"]) {
+      row[field] = row[field].replace(/([?&][^\s?&=#]*=)[^\s&#]*/gu, "$1[redacted]");
+    }
+  }
   if (bad.length) {
     out.push(`<h2>Pages not usable (${commas(bad.length)})</h2>`);
     const shown = bad.slice(0, MAX_ROWS);
@@ -301,9 +320,9 @@ function table(rows) {
 }
 
 /** Write the HTML report to its own file at path and return the summary numbers (without the row list). */
-function writeReport(results, path, { title = null, generated = null } = {}) {
-  const list = Array.from(results);
-  fs.writeFileSync(path, buildReport(list, { title, generated }), "utf8");
+function writeReport(results, path, { title = null, generated = null, showQuery = false } = {}) {
+  const list = results instanceof RunStats ? results : Array.from(results);
+  fs.writeFileSync(path, buildReport(list, { title, generated, showQuery }), "utf8");
   const s = summary(list);
   delete s.not_ok;
   return s;
@@ -318,7 +337,7 @@ function parseResults(text, where) {
     if (e instanceof RangeError) throw new Error(`${where}: not valid JSON (nested too deep)`);
     throw e;
   }
-  if (data instanceof Map) return [data];
+  if (data instanceof Map) return data.get("results") ?? [data];
   if (!Array.isArray(data)) throw new Error(`${where}: expected a JSON list of page results or one result object`);
   return data;
 }

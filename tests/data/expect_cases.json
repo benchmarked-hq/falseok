@@ -7,6 +7,7 @@
   "expect": "Add to cart",
   "opts": {},
   "result": {
+   "ok": true,
    "verdict": "ok",
    "reason": "no block signal found",
    "vendor": null,
@@ -31,6 +32,7 @@
   "expect": "Add to cart",
   "opts": {},
   "result": {
+   "ok": false,
    "verdict": "missing_content",
    "reason": "expected content missing: \"Add to cart\"",
    "vendor": null,
@@ -62,6 +64,7 @@
   "expect": "NEWS OF THE DAY",
   "opts": {},
   "result": {
+   "ok": true,
    "verdict": "ok",
    "reason": "no block signal found",
    "vendor": null,
@@ -86,6 +89,7 @@
   "expect": "class=\"price\"",
   "opts": {},
   "result": {
+   "ok": true,
    "verdict": "ok",
    "reason": "no block signal found",
    "vendor": null,
@@ -110,6 +114,7 @@
   "expect": "\"offers\"",
   "opts": {},
   "result": {
+   "ok": true,
    "verdict": "ok",
    "reason": "no block signal found",
    "vendor": null,
@@ -134,6 +139,7 @@
   "expect": "in stock",
   "opts": {},
   "result": {
+   "ok": true,
    "verdict": "ok",
    "reason": "no block signal found",
    "vendor": null,
@@ -158,6 +164,7 @@
   "expect": "In    STOCK",
   "opts": {},
   "result": {
+   "ok": true,
    "verdict": "ok",
    "reason": "no block signal found",
    "vendor": null,
@@ -182,6 +189,7 @@
   "expect": "12,50 lei",
   "opts": {},
   "result": {
+   "ok": false,
    "verdict": "missing_content",
    "reason": "expected content missing: \"12,50 lei\"",
    "vendor": null,
@@ -213,6 +221,7 @@
   "expect": "12,50&nbsp;lei",
   "opts": {},
   "result": {
+   "ok": true,
    "verdict": "ok",
    "reason": "no block signal found",
    "vendor": null,
@@ -237,6 +246,7 @@
   "expect": "grösse",
   "opts": {},
   "result": {
+   "ok": false,
    "verdict": "missing_content",
    "reason": "expected content missing: \"grösse\"",
    "vendor": null,
@@ -268,6 +278,7 @@
   "expect": "GRÖSSE",
   "opts": {},
   "result": {
+   "ok": false,
    "verdict": "missing_content",
    "reason": "expected content missing: \"GRÖSSE\"",
    "vendor": null,
@@ -299,6 +310,7 @@
   "expect": "i̇stanbul",
   "opts": {},
   "result": {
+   "ok": true,
    "verdict": "ok",
    "reason": "no block signal found",
    "vendor": null,
@@ -323,6 +335,7 @@
   "expect": "σοφος",
   "opts": {},
   "result": {
+   "ok": true,
    "verdict": "ok",
    "reason": "no block signal found",
    "vendor": null,
@@ -347,6 +360,7 @@
   "expect": "istanbul",
   "opts": {},
   "result": {
+   "ok": false,
    "verdict": "missing_content",
    "reason": "expected content missing: \"istanbul\"",
    "vendor": null,
@@ -378,6 +392,7 @@
   "expect": "PREIS",
   "opts": {},
   "result": {
+   "ok": true,
    "verdict": "ok",
    "reason": "no block signal found",
    "vendor": null,
@@ -402,6 +417,7 @@
   "expect": "kelvin",
   "opts": {},
   "result": {
+   "ok": true,
    "verdict": "ok",
    "reason": "no block signal found",
    "vendor": null,
@@ -426,6 +442,7 @@
   "expect": "groesse   und",
   "opts": {},
   "result": {
+   "ok": true,
    "verdict": "ok",
    "reason": "no block signal found",
    "vendor": null,
@@ -450,6 +467,7 @@
   "expect": "12,50 lei",
   "opts": {},
   "result": {
+   "ok": true,
    "verdict": "ok",
    "reason": "no block signal found",
    "vendor": null,
@@ -477,6 +495,7 @@
   ],
   "opts": {},
   "result": {
+   "ok": true,
    "verdict": "ok",
    "reason": "no block signal found",
    "vendor": null,
@@ -504,6 +523,7 @@
   ],
   "opts": {},
   "result": {
+   "ok": false,
    "verdict": "missing_content",
    "reason": "expected content missing: none of \"price tag\", \"sold out\"",
    "vendor": null,
@@ -537,6 +557,7 @@
   ],
   "opts": {},
   "result": {
+   "ok": false,
    "verdict": "missing_content",
    "reason": "expected content missing: \"sold out\"",
    "vendor": null,
@@ -573,6 +594,7 @@
   },
   "opts": {},
   "result": {
+   "ok": true,
    "verdict": "ok",
    "reason": "no block signal found",
    "vendor": null,
@@ -603,6 +625,7 @@
   },
   "opts": {},
   "result": {
+   "ok": false,
    "verdict": "missing_content",
    "reason": "expected content missing: \"tram\", \"metro\"",
    "vendor": null,
@@ -636,6 +659,7 @@
   },
   "opts": {},
   "result": {
+   "ok": false,
    "verdict": "missing_content",
    "reason": "expected content missing: \"tram\"",
    "vendor": null,
@@ -673,6 +697,7 @@
   },
   "opts": {},
   "result": {
+   "ok": true,
    "verdict": "ok",
    "reason": "no block signal found",
    "vendor": null,
@@ -703,6 +728,7 @@
   },
   "opts": {},
   "result": {
+   "ok": false,
    "verdict": "missing_content",
    "reason": "expected content missing: none of \"tram\", \"ferry\"",
    "vendor": null,
@@ -736,6 +762,7 @@
   },
   "opts": {},
   "result": {
+   "ok": true,
    "verdict": "ok",
    "reason": "no block signal found",
    "vendor": null,
@@ -762,6 +789,7 @@
   },
   "opts": {},
   "result": {
+   "ok": false,
    "verdict": "missing_content",
    "reason": "expected content missing: no match for /\\$\\d+/",
    "vendor": null,
@@ -796,6 +824,7 @@
   },
   "opts": {},
   "result": {
+   "ok": true,
    "verdict": "ok",
    "reason": "no block signal found",
    "vendor": null,
@@ -822,6 +851,7 @@
   },
   "opts": {},
   "result": {
+   "ok": false,
    "verdict": "missing_content",
    "reason": "expected content missing: key \"offers.price\" (the body is not JSON)",
    "vendor": null,
@@ -865,6 +895,7 @@
   },
   "opts": {},
   "result": {
+   "ok": false,
    "verdict": "missing_content",
    "reason": "expected content missing: none of \"yyy\", \"xxx\"; \"zzz\"; no match for /qqq+/; key \"a.b\" (the body is not JSON)",
    "vendor": null,
@@ -911,6 +942,7 @@
   },
   "opts": {},
   "result": {
+   "ok": false,
    "verdict": "missing_content",
    "reason": "expected content missing: \"missing-text-number-00-that-is-long\", \"missing-text-number-01-that-is-long\", \"missing-text-number-02-that-is-long\", \"missing-text-number-03-that-is-long\", \"missing-text-number-04-that-is-long\", \"m...",
    "vendor": null,
@@ -944,6 +976,7 @@
   },
   "opts": {},
   "result": {
+   "ok": true,
    "verdict": "ok",
    "reason": "no block signal found",
    "vendor": null,
@@ -970,6 +1003,7 @@
   },
   "opts": {},
   "result": {
+   "ok": false,
    "verdict": "missing_content",
    "reason": "expected content missing: no match for /Sunday/",
    "vendor": null,
@@ -1006,6 +1040,7 @@
   },
   "opts": {},
   "result": {
+   "ok": true,
    "verdict": "ok",
    "reason": "no block signal found",
    "vendor": null,
@@ -1032,6 +1067,7 @@
   },
   "opts": {},
   "result": {
+   "ok": false,
    "verdict": "missing_content",
    "reason": "expected content missing: key \"data.items.1.id\"",
    "vendor": null,
@@ -1065,6 +1101,7 @@
   },
   "opts": {},
   "result": {
+   "ok": false,
    "verdict": "missing_content",
    "reason": "expected content missing: key \"data.items.5\"",
    "vendor": null,
@@ -1098,6 +1135,7 @@
   },
   "opts": {},
   "result": {
+   "ok": false,
    "verdict": "missing_content",
    "reason": "expected content missing: key \"data.0\"",
    "vendor": null,
@@ -1131,6 +1169,7 @@
   },
   "opts": {},
   "result": {
+   "ok": false,
    "verdict": "missing_content",
    "reason": "expected content missing: key \"meta\"",
    "vendor": null,
@@ -1164,6 +1203,7 @@
   },
   "opts": {},
   "result": {
+   "ok": false,
    "verdict": "missing_content",
    "reason": "expected content missing: key \"a\" (the body is not JSON)",
    "vendor": null,
@@ -1195,6 +1235,7 @@
   "expect": "Add to cart",
   "opts": {},
   "result": {
+   "ok": false,
    "verdict": "challenge",
    "reason": "cf-just-a-moment (title: \"Just a moment...\")",
    "vendor": "Cloudflare",
@@ -1216,7 +1257,7 @@
     {
      "id": "cf-chl-opt",
      "category": "challenge",
-     "detail": "html: \"_cf_chl\"",
+     "detail": "html: \"window._cf_chl_opt\"",
      "vendor": "Cloudflare"
     },
     {
@@ -1250,6 +1291,7 @@
   "expect": "moment",
   "opts": {},
   "result": {
+   "ok": false,
    "verdict": "challenge",
    "reason": "cf-just-a-moment (title: \"Just a moment...\")",
    "vendor": "Cloudflare",
@@ -1271,7 +1313,7 @@
     {
      "id": "cf-chl-opt",
      "category": "challenge",
-     "detail": "html: \"_cf_chl\"",
+     "detail": "html: \"window._cf_chl_opt\"",
      "vendor": "Cloudflare"
     },
     {
@@ -1301,6 +1343,7 @@
    "status": 404
   },
   "result": {
+   "ok": false,
    "verdict": "http_error",
    "reason": "HTTP status 404",
    "vendor": null,
@@ -1332,6 +1375,7 @@
   "expect": "price",
   "opts": {},
   "result": {
+   "ok": false,
    "verdict": "empty_shell",
    "reason": "too-little-text (the response is empty)",
    "vendor": null,
@@ -1369,6 +1413,7 @@
   "expect": "price",
   "opts": {},
   "result": {
+   "ok": false,
    "verdict": "empty_shell",
    "reason": "too-little-text (the response is empty)",
    "vendor": null,
@@ -1406,6 +1451,7 @@
   "expect": "price",
   "opts": {},
   "result": {
+   "ok": false,
    "verdict": "soft_404",
    "reason": "not-found-title (title: \"nicht gefunden\")",
    "vendor": null,
@@ -1453,6 +1499,7 @@
   ],
   "opts": {},
   "result": {
+   "ok": true,
    "verdict": "ok",
    "reason": "no block signal found",
    "vendor": null,
@@ -1477,6 +1524,7 @@
   "expect": "price",
   "opts": {},
   "result": {
+   "ok": false,
    "verdict": "not_html",
    "reason": "binary or compressed data, not an HTML page",
    "vendor": null,
@@ -1508,6 +1556,7 @@
   "expect": "price",
   "opts": {},
   "result": {
+   "ok": false,
    "verdict": "missing_content",
    "reason": "expected content missing: \"price\"",
    "vendor": null,
@@ -1539,6 +1588,7 @@
   "expect": "stream",
   "opts": {},
   "result": {
+   "ok": true,
    "verdict": "ok",
    "reason": "a whole document (PDF or office file), not an HTML page",
    "vendor": null,
@@ -1564,6 +1614,7 @@
   "opts": {},
   "latin1": true,
   "result": {
+   "ok": true,
    "verdict": "ok",
    "reason": "no block signal found",
    "vendor": null,
@@ -1592,6 +1643,7 @@
    ]
   },
   "result": {
+   "ok": false,
    "verdict": "challenge",
    "reason": "cf-just-a-moment (title: \"Just a moment...\")",
    "vendor": "Cloudflare",
@@ -1613,7 +1665,7 @@
     {
      "id": "cf-chl-opt",
      "category": "challenge",
-     "detail": "html: \"_cf_chl\"",
+     "detail": "html: \"window._cf_chl_opt\"",
      "vendor": "Cloudflare"
     },
     {
@@ -1652,6 +1704,7 @@
   },
   "opts": {},
   "result": {
+   "ok": true,
    "verdict": "ok",
    "reason": "JSON with no error sign",
    "vendor": null,
@@ -1682,6 +1735,7 @@
   },
   "opts": {},
   "result": {
+   "ok": false,
    "verdict": "missing_content",
    "reason": "expected content missing: keys \"data.next\", \"links.self\"",
    "vendor": null,
@@ -1713,6 +1767,7 @@
   "expect": "name",
   "opts": {},
   "result": {
+   "ok": true,
    "verdict": "ok",
    "reason": "JSON with no error sign",
    "vendor": null,
@@ -1747,6 +1802,7 @@
   },
   "opts": {},
   "result": {
+   "ok": true,
    "verdict": "ok",
    "reason": "JSON with no error sign",
    "vendor": null,
@@ -1779,6 +1835,7 @@
   "expect": "items",
   "opts": {},
   "result": {
+   "ok": true,
    "verdict": "ok",
    "reason": "JSON with no error sign",
    "vendor": null,
@@ -1805,6 +1862,7 @@
   },
   "opts": {},
   "result": {
+   "ok": false,
    "verdict": "missing_content",
    "reason": "expected content missing: key \"data.items.0\"",
    "vendor": null,
@@ -1846,16 +1904,17 @@
    "status": 429
   },
   "result": {
+   "ok": false,
    "verdict": "rate_limited",
-   "reason": "api-error-field (error field (a text): rate limit exceeded)",
+   "reason": "http-429 (status 429)",
    "vendor": null,
    "title": "",
    "text_length": 32,
    "signals": [
     {
-     "id": "api-error-field",
+     "id": "http-429",
      "category": "rate_limited",
-     "detail": "error field (a text)",
+     "detail": "status 429",
      "vendor": null
     },
     {
@@ -1866,7 +1925,7 @@
     }
    ],
    "action": "backoff",
-   "confidence": "medium",
+   "confidence": "high",
    "retry_after": null,
    "content_kind": "data",
    "canonical_url": null,
@@ -1885,7 +1944,8 @@
   },
   "opts": {},
   "result": {
-   "verdict": "not_html",
+   "ok": false,
+   "verdict": "invalid_payload",
    "reason": "api-not-json (not valid JSON (Expecting value: line 1 column 1 (char 0)))",
    "vendor": null,
    "title": "",
@@ -1893,7 +1953,7 @@
    "signals": [
     {
      "id": "api-not-json",
-     "category": "not_html",
+     "category": "invalid_payload",
      "detail": "not valid JSON (Expecting value: line 1 column 1 (char 0))",
      "vendor": null
     },
@@ -1924,6 +1984,7 @@
   },
   "opts": {},
   "result": {
+   "ok": true,
    "verdict": "ok",
    "reason": "JSON with no error sign",
    "vendor": null,
@@ -1948,7 +2009,8 @@
   "expect": "price",
   "opts": {},
   "result": {
-   "verdict": "ok",
+   "ok": false,
+   "verdict": "invalid_payload",
    "reason": "api-html-not-json (HTML where JSON was expected; no block sign on the page)",
    "vendor": null,
    "title": "News of the day",
@@ -1956,12 +2018,12 @@
    "signals": [
     {
      "id": "api-html-not-json",
-     "category": "ok",
+     "category": "invalid_payload",
      "detail": "HTML where JSON was expected",
      "vendor": null
     }
    ],
-   "action": "keep",
+   "action": "drop",
    "confidence": "low",
    "retry_after": null,
    "content_kind": "html",
@@ -1980,6 +2042,7 @@
    "url": "https://shop.example/p/1"
   },
   "result": {
+   "ok": false,
    "verdict": "missing_content",
    "reason": "expected content missing: \"Add to cart\"",
    "vendor": null,
@@ -2012,6 +2075,7 @@
    "url": "https://shop.example/p/2"
   },
   "result": {
+   "ok": true,
    "verdict": "ok",
    "reason": "no block signal found",
    "vendor": null,
@@ -2038,6 +2102,7 @@
   },
   "opts": {},
   "result": {
+   "ok": true,
    "verdict": "ok",
    "reason": "no block signal found",
    "vendor": null,
@@ -2064,6 +2129,7 @@
   },
   "opts": {},
   "result": {
+   "ok": true,
    "verdict": "ok",
    "reason": "no block signal found",
    "vendor": null,
@@ -2090,6 +2156,7 @@
   },
   "opts": {},
   "result": {
+   "ok": true,
    "verdict": "ok",
    "reason": "no block signal found",
    "vendor": null,
@@ -2116,6 +2183,7 @@
   },
   "opts": {},
   "result": {
+   "ok": false,
    "verdict": "missing_content",
    "reason": "expected content missing: no match for /(?i)drip (?-i:coffee)/",
    "vendor": null,
