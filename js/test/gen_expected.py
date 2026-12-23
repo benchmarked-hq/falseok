@@ -74,7 +74,7 @@ def build():
         "allow_disable": run(["page", *every, "--allow", "empty_shell", "--disable", "cf-just-a-moment,datadome"]),
     }
     return {"api_cases": API_CASES, "cli_cases": CLI_CASES, "api": api, "cli": cli, "multi": multi,
-            "check_api": build_check_api(names), "memory": build_memory(names), "cli_v05": build_cli_v05(every),
+            "check_api": build_check_api(names), "memory": build_memory(names), "cli_v05": build_cli_v05(every), "data_check": build_data_check(),
             "report": build_report(multi["all_json"][0])}
 
 
@@ -184,6 +184,13 @@ def build_cli_v05(every):
     out["api missing"] = run(["api", f"{FIX}/no-such.json", "--json"])
     out["api bad status"] = run(["api", f"{FIX}/api_ok.json", "--status", "42"])
     return out
+
+
+def build_data_check():
+    """`falseok data` on the cases of fixtures/data-check.json: {name: [stdout, exit code]}."""
+    sys.path.insert(0, os.path.join(ROOT, "tests"))
+    from test_v1 import CASES, data
+    return {case["name"]: list(data(case)[1::-1]) for case in CASES}
 
 
 if __name__ == "__main__":

@@ -117,7 +117,23 @@ function responseValues(res, body, options = {}) {
     if (!has(opts[k]) && has(v)) opts[k] = v;
     else if (!has(opts[k])) delete opts[k];
   }
+  for (const k of ["disableIds", "allowCategories"]) { // a generator is read twice: by the page rules and by jsonError
+    if (has(opts[k]) && typeof opts[k].next === "function") opts[k] = Array.from(opts[k]);
+  }
   return [html, opts];
+}
+
+/** result, or checkApi's verdict when an "ok" body is JSON that carries an error ({"error": "rate limit"}). */
+function jsonError(result, body, opts) {
+  if (!result.ok || result.content_kind !== "data") return result;
+  const { status, headers, url, finalUrl, now } = opts;
+  const api = require("./api").checkApi(body, { status, headers, url, finalUrl, now });
+  const names = (v) => new Set(!has(v) ? [] : typeof v === "string" ? [v] : v);
+  const off = names(opts.disableIds);
+  if (api.ok || api.verdict === "invalid_payload" || names(opts.allowCategories).has(api.verdict)
+    || api.signals.some((s) => off.has(s.id))) return result;
+  if (result.expected !== undefined) api.expected = result.expected;
+  return api;
 }
 
 /**
@@ -128,7 +144,7 @@ function responseValues(res, body, options = {}) {
  */
 function checkResponse(res, body, options) {
   const [html, opts] = responseValues(res, body, options);
-  return checkPage(html, opts);
+  return jsonError(checkPage(html, opts), html, opts);
 }
 
 /** checkResponse for a fetch Response, reading a clone's bytes so the caller can still read the body. */
@@ -148,4 +164,4 @@ async function checkFetchApi(res, options) {
   return checkApiResponse(res, await res.clone().arrayBuffer(), options);
 }
 
-module.exports = { checkApiResponse, checkFetchApi, checkResponse, checkFetch, responseValues };
+module.exports = { jsonError, checkApiResponse, checkFetchApi, checkResponse, checkFetch, responseValues };

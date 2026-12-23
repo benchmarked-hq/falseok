@@ -151,7 +151,24 @@ def check_response(resp, body=None, *, url=None, **options) -> PageResult:
     TypeError when no body can be found.
     """
     html, kw = response_values(resp, body, url=url, **options)
-    return check_page(html, **kw)
+    kw = {k: list(v) if hasattr(v, "__next__") else v for k, v in kw.items()}  # read twice below
+    return json_error(check_page(html, **kw), html, kw)
+
+
+def json_error(result: PageResult, body, options: dict) -> PageResult:
+    """result, or check_api's verdict when an "ok" body is JSON that carries an error ({"error": "rate limit"})."""
+    if not result.ok or result.content_kind != "data":
+        return result
+    from .api import check_api
+    from .page import _allowed, _names
+    api = check_api(body, **{k: options[k] for k in ("status", "headers", "url", "final_url", "now") if k in options})
+    off = _names(options["disable_ids"], "disable_ids") if options.get("disable_ids") is not None else ()
+    allowed = _allowed(options["allow_categories"]) if options.get("allow_categories") else ()
+    if api.ok or api.verdict == "invalid_payload" or api.verdict in allowed or any(s.id in off for s in api.signals):
+        return result
+    if result.expected is not None:
+        api.expected = result.expected
+    return api
 
 
 def check_api_response(resp, body=None, **options) -> PageResult:

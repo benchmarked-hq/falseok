@@ -139,7 +139,7 @@ test("CLI report and badge: files written, the same lines as Python", () => {
 test("CLI report and badge: errors and usage as in Python", () => {
   assert.deepStrictEqual(run(["report"]), ["", "usage: falseok report [-h] [-o FILE] [--title TITLE] results\n"
     + "falseok report: error: the following arguments are required: results\n", 2]);
-  assert.deepStrictEqual(run(["badge", "a", "b"]), ["", "usage: falseok [-h] [--version] {page,api,report,badge,data} ...\n"
+  assert.deepStrictEqual(run(["badge", "a", "b"]), ["", "usage: falseok [-h] [--version] {run,page,api,report,badge,data} ...\n"
     + "falseok: error: unrecognized arguments: b\n", 2]);
   assert.deepStrictEqual(run(["report", "x.json", "-o"]), ["", "usage: falseok report [-h] [-o FILE] [--title TITLE] results\n"
     + "falseok report: error: argument -o/--output: expected one argument\n", 2]);

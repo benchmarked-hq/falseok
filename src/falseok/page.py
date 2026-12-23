@@ -46,7 +46,8 @@ PRIORITY = [
     "soft_404",
     "empty_shell",
 ]
-VERDICTS = ["ok", "not_html", "invalid_payload", *PRIORITY, "http_error", "missing_content"]
+VERDICTS = ["ok", "not_html", "invalid_payload", *PRIORITY, "http_error", "missing_content",
+            "wrong_page", "wrong_rows", "missing_rows"]  # the last three only from check_answer (answer.py)
 
 # A rule without its own max_text only counts on pages with at most this much visible text.
 # Real block pages measured so far carry 0 to ~2,000 characters; real content pages carry far more.
@@ -2321,8 +2322,9 @@ def check_page(
           and _WAY_ON.search(raw)):
         result.confidence = "low"  # too little text alone, on a page that still shows an image or a link (_WAY_ON)
     if result.verdict == "empty_shell" and not reader.any_script:
-        # No script at all: a browser would show the same page. A temporary status: try again later; else drop it.
-        temporary = status is not None and (status in (408, 425, 429) or status >= 500)
+        # No script at all: a browser would show the same page. A temporary status (202: accepted, not ready): try again
+        # later; else drop it.
+        temporary = status is not None and (status in (202, 408, 425, 429) or status >= 500)
         result.action = _later(result.retry_after) if temporary else "drop"
     if _HANDOVER.on:
         _HANDOVER.reader = reader  # site memory reuses the text read here instead of reading the page again

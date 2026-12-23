@@ -1,0 +1,353 @@
+[
+ {
+  "name": "healthy",
+  "file": "a.json",
+  "today": "[{\"id\":1,\"price\":\"9\"},{\"id\":2,\"price\":null},{\"id\":3,\"price\":\"7\"},{\"id\":4,\"price\":\"8\"}]",
+  "before": null,
+  "args": []
+ },
+ {
+  "name": "against a baseline",
+  "file": "a.json",
+  "today": "[{\"id\":1,\"price\":\"9\"},{\"id\":2,\"price\":null},{\"id\":3,\"price\":\"7\"},{\"id\":4,\"price\":\"8\"}]",
+  "before": "[{\"id\":1,\"price\":\"9\"},{\"id\":2,\"price\":\"6\"},{\"id\":3,\"price\":\"7\"},{\"id\":4,\"price\":\"8\"},{\"id\":5,\"price\":\"8\"},{\"id\":6,\"price\":\"8\"}]",
+  "args": [
+   "--json"
+  ]
+ },
+ {
+  "name": "min rows",
+  "file": "a.json",
+  "today": "[{\"id\":1,\"price\":\"9\"},{\"id\":2,\"price\":null},{\"id\":3,\"price\":\"7\"},{\"id\":4,\"price\":\"8\"}]",
+  "before": null,
+  "args": [
+   "--min-rows",
+   "5"
+  ]
+ },
+ {
+  "name": "min rows met",
+  "file": "a.json",
+  "today": "[{\"id\":1,\"price\":\"9\"},{\"id\":2,\"price\":null},{\"id\":3,\"price\":\"7\"},{\"id\":4,\"price\":\"8\"}]",
+  "before": null,
+  "args": [
+   "--min-rows",
+   "4"
+  ]
+ },
+ {
+  "name": "min rows refused",
+  "file": "a.json",
+  "today": "[{\"id\":1,\"price\":\"9\"},{\"id\":2,\"price\":null},{\"id\":3,\"price\":\"7\"},{\"id\":4,\"price\":\"8\"}]",
+  "before": null,
+  "args": [
+   "--min-rows",
+   "0"
+  ]
+ },
+ {
+  "name": "required in every row",
+  "file": "a.json",
+  "today": "[{\"id\":1,\"price\":\"9\"},{\"id\":2,\"price\":null},{\"id\":3,\"price\":\"7\"},{\"id\":4,\"price\":\"8\"}]",
+  "before": null,
+  "args": [
+   "--require",
+   "price"
+  ]
+ },
+ {
+  "name": "required share met",
+  "file": "a.json",
+  "today": "[{\"id\":1,\"price\":\"9\"},{\"id\":2,\"price\":null},{\"id\":3,\"price\":\"7\"},{\"id\":4,\"price\":\"8\"}]",
+  "before": null,
+  "args": [
+   "--require",
+   "price:0.75,id"
+  ]
+ },
+ {
+  "name": "required field missing",
+  "file": "a.json",
+  "today": "[{\"id\":1,\"price\":\"9\"},{\"id\":2,\"price\":null},{\"id\":3,\"price\":\"7\"},{\"id\":4,\"price\":\"8\"}]",
+  "before": null,
+  "args": [
+   "--require",
+   "id",
+   "--require",
+   "seller:0.5"
+  ]
+ },
+ {
+  "name": "required share refused",
+  "file": "a.json",
+  "today": "[{\"id\":1,\"price\":\"9\"},{\"id\":2,\"price\":null},{\"id\":3,\"price\":\"7\"},{\"id\":4,\"price\":\"8\"}]",
+  "before": null,
+  "args": [
+   "--require",
+   "price:90"
+  ]
+ },
+ {
+  "name": "required, never a note",
+  "file": "a.json",
+  "today": "[{\"a\":1,\"b\":\"\"},{\"a\":2,\"b\":\"\"},{\"a\":3,\"b\":\"\"}]",
+  "before": null,
+  "args": [
+   "--require",
+   "b:0"
+  ]
+ },
+ {
+  "name": "an unknown empty list",
+  "file": "a.json",
+  "today": "{\"hotels\":[],\"count\":0}",
+  "before": "[{\"id\":1,\"price\":\"9\"},{\"id\":2,\"price\":\"6\"},{\"id\":3,\"price\":\"7\"},{\"id\":4,\"price\":\"8\"},{\"id\":5,\"price\":\"8\"},{\"id\":6,\"price\":\"8\"}]",
+  "args": [
+   "--json"
+  ]
+ },
+ {
+  "name": "a nested empty list",
+  "file": "a.json",
+  "today": "{\"ok\":true,\"data\":{\"hotels\":[],\"total\":0}}",
+  "before": null,
+  "args": []
+ },
+ {
+  "name": "a known empty list",
+  "file": "a.json",
+  "today": "{\"items\":[],\"total\":0}",
+  "before": null,
+  "args": []
+ },
+ {
+  "name": "one record",
+  "file": "a.jsonl",
+  "today": "{\"id\":1,\"tags\":[]}",
+  "before": null,
+  "args": []
+ },
+ {
+  "name": "quotes appear late",
+  "file": "a.csv",
+  "today": "name,maker\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\nplain,x\n\"Chicken \"\"wings\"\", hot\",y\n",
+  "before": null,
+  "args": [
+   "--require",
+   "maker",
+   "--max-duplicates",
+   "1"
+  ]
+ },
+ {
+  "name": "semicolons and decimal commas",
+  "file": "a.csv",
+  "today": "name;price;note\nA;1,50;x, y\nB;2,30;z\n",
+  "before": null,
+  "args": [
+   "--require",
+   "note",
+   "--min-rows",
+   "2"
+  ]
+ },
+ {
+  "name": "old Mac line ends",
+  "file": "a.csv",
+  "today": "a,b\r1,2\r3,4\r",
+  "before": null,
+  "args": [
+   "--require",
+   "b",
+   "--min-rows",
+   "2"
+  ]
+ },
+ {
+  "name": "spaces after the comma",
+  "file": "a.csv",
+  "today": "a, b, c\n1, \"x, y\", 3\n",
+  "before": null,
+  "args": [
+   "--require",
+   "c"
+  ]
+ },
+ {
+  "name": "a block page as a row",
+  "file": "a.json",
+  "today": "[{\"title\":\"Robot Check\"},{\"title\":\"Lamp\"}]",
+  "before": null,
+  "args": []
+ },
+ {
+  "name": "group",
+  "file": "a.json",
+  "today": "[{\"h\":\"A\",\"n\":1},{\"h\":\"A\",\"n\":1},{\"h\":\"A\",\"n\":2},{\"h\":\"A\",\"n\":3},{\"h\":\"A\",\"n\":4}]",
+  "before": "[{\"h\":\"A\",\"n\":1},{\"h\":\"B\",\"n\":2}]",
+  "args": [
+   "--group",
+   "h",
+   "--max-duplicates",
+   "1"
+  ]
+ },
+ {
+  "name": "constant",
+  "file": "a.json",
+  "today": "[{\"h\":\"A\",\"n\":1},{\"h\":\"A\",\"n\":2},{\"h\":\"A\",\"n\":3},{\"h\":\"A\",\"n\":4},{\"h\":\"A\",\"n\":5}]",
+  "before": "[{\"h\":\"A\",\"n\":1},{\"h\":\"B\",\"n\":2}]",
+  "args": [
+   "--group",
+   "n"
+  ]
+ },
+ {
+  "name": "type",
+  "file": "a.json",
+  "today": "[{\"p\":\"call us\"},{\"p\":\"ask\"}]",
+  "before": "[{\"p\":5},{\"p\":6}]",
+  "args": []
+ },
+ {
+  "name": "broken JSON",
+  "file": "a.json",
+  "today": "{\"a\":",
+  "before": null,
+  "args": []
+ },
+ {
+  "name": "HTML",
+  "file": "a.csv",
+  "today": "<html><body>Maintenance</body></html>",
+  "before": null,
+  "args": [
+   "--json"
+  ]
+ },
+ {
+  "name": "comments before a CSV",
+  "file": "a.csv",
+  "today": "<!-- -->\n<!-- -->\n<!-- -->\n<!-- -->\n<!-- -->\n<!-- -->\n<!-- -->\n<!-- -->\n<!-- -->\n<!-- -->\n<!-- -->\n<!-- -->\n<!-- -->\n<!-- -->\n<!-- -->\n<!-- -->\n<!-- -->\n<!-- -->\n<!-- -->\n<!-- -->\n<!-- -->\n<!-- -->\n<!-- -->\n<!-- -->\n<!-- -->\n<!-- -->\n<!-- -->\n<!-- -->\nid,price\n1,2",
+  "before": null,
+  "args": []
+ },
+ {
+  "name": "comments before a page",
+  "file": "a.csv",
+  "today": "<!-- a -->\n<!-- b --><html><body>x</body></html>",
+  "before": null,
+  "args": []
+ },
+ {
+  "name": "errors are not rows",
+  "file": "a.json",
+  "today": "{\"items\":[],\"errors\":[{\"message\":\"quota\"}]}",
+  "before": null,
+  "args": [
+   "--min-rows",
+   "1"
+  ]
+ },
+ {
+  "name": "only errors",
+  "file": "a.json",
+  "today": "{\"errors\":[{\"message\":\"quota\"}]}",
+  "before": null,
+  "args": []
+ },
+ {
+  "name": "a group that is an object",
+  "file": "a.json",
+  "today": "[{\"id\": 0, \"hotel\": {\"id\": 0}, \"price\": 10}, {\"id\": 1, \"hotel\": {\"id\": 1}, \"price\": 10}, {\"id\": 2, \"hotel\": {\"id\": 0}, \"price\": 10}, {\"id\": 3, \"hotel\": {\"id\": 1}, \"price\": 10}, {\"id\": 4, \"hotel\": {\"id\": 0}, \"price\": 10}]",
+  "before": "[{\"id\": 0, \"hotel\": {\"id\": 0}, \"price\": 0}, {\"id\": 1, \"hotel\": {\"id\": 1}, \"price\": 1}, {\"id\": 2, \"hotel\": {\"id\": 0}, \"price\": 2}, {\"id\": 3, \"hotel\": {\"id\": 1}, \"price\": 3}, {\"id\": 4, \"hotel\": {\"id\": 0}, \"price\": 4}]",
+  "args": [
+   "--group",
+   "hotel"
+  ]
+ },
+ {
+  "name": "a blank line first",
+  "file": "a.csv",
+  "today": "\nname,price\n",
+  "before": null,
+  "args": [
+   "--min-rows",
+   "1"
+  ]
+ },
+ {
+  "name": "Excel's separator line",
+  "file": "a.csv",
+  "today": "sep=;\r\nname;price\r\na,b;5\r\n",
+  "before": null,
+  "args": [
+   "--require",
+   "price"
+  ]
+ },
+ {
+  "name": "a higher share is kept",
+  "file": "a.json",
+  "today": "[{\"id\":1},{\"id\":2,\"price\":12}]",
+  "before": null,
+  "args": [
+   "--require",
+   "price",
+   "--require",
+   "price:0.5"
+  ]
+ },
+ {
+  "name": "a repeated wrong share",
+  "file": "a.json",
+  "today": "[{\"id\":1},{\"id\":2,\"price\":12}]",
+  "before": null,
+  "args": [
+   "--require",
+   "price:2",
+   "--require",
+   "price:0.5"
+  ]
+ },
+ {
+  "name": "a negative share",
+  "file": "a.json",
+  "today": "[{\"id\":1},{\"id\":2,\"price\":12}]",
+  "before": null,
+  "args": [
+   "--require",
+   "price:-0.1"
+  ]
+ },
+ {
+  "name": "no field name",
+  "file": "a.json",
+  "today": "[{\"id\":1}]",
+  "before": null,
+  "args": [
+   "--require",
+   ""
+  ]
+ },
+ {
+  "name": "a comma in the header",
+  "file": "a.csv",
+  "today": "Price, EUR;Name\n1,50;Bread\n2,30;Milk\n",
+  "before": null,
+  "args": [
+   "--require",
+   "Name"
+  ]
+ },
+ {
+  "name": "a comma in a TSV header",
+  "file": "a.tsv",
+  "today": "Price, EUR\tName\n1,50\tBread\n2,30\tMilk\n",
+  "before": null,
+  "args": [
+   "--require",
+   "Name"
+  ]
+ }
+]

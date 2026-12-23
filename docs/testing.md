@@ -200,7 +200,7 @@ JavaScript cannot tell `0.0` from `0`.
 
 Versions tested from installed packages (not from the source tree): Python 3.10, 3.11, 3.12, 3.13, 3.14 and Node 18,
 20, 22, 24. The published 0.5.0 and the locally built 0.5.1 both pass import, the public functions, the command and 40
-pages identical field by field with the reference. The suite now holds **3,135 tests** in Python and **580** in
+pages identical field by field with the reference. The suite now holds **3,162 tests** in Python and **636** in
 JavaScript.
 
 ## Speed (measured)

@@ -285,8 +285,9 @@ def _envelope(d: dict, ctype: str):
     """An error envelope in this object, by the documented conventions: (signal id, detail, code, words, confidence,
     the object holding the words), or None."""
     st = _int(d.get("status"))
-    if st is not None and st >= 400 and ("title" in d or "type" in d or "detail" in d or "problem" in ctype):
-        return ("api-problem-details", f"problem details, status {st}", st, _words(d), "high", d)
+    bad = st if st is not None and st >= 400 else None
+    if "problem+json" in ctype or (bad and ("title" in d or "type" in d or "detail" in d)):
+        return ("api-problem-details", "problem details" + (f", status {bad}" if bad else ""), bad, _words(d), "high", d)
     errors = d.get("errors")
     if errors and isinstance(errors, (list, dict)):
         first = errors[0] if isinstance(errors, list) else errors
@@ -314,11 +315,11 @@ def _envelope(d: dict, ctype: str):
     if isinstance(st_text, str) and st_text.strip().lower() in _BAD_STATUS:
         return ("api-status-error", f"status: {st_text[:20]}", _code(d), _words(d), "medium", d)
     inner = _code(d)
-    if inner is not None and inner >= 400:
+    if inner is not None and inner >= 400 and d.get("success") is not True and d.get("ok") is not True:
         words = _words(d)
         # A bare number could be a field of the record (a product code): only an envelope-sized object, or one that
-        # carries an error message beside it, counts.
-        if words or len(d) <= 4:
+        # carries an error message beside it (a title is no message), counts.
+        if len(d) <= 4 or _words({k: v for k, v in d.items() if k != "title"}):
             if not any(k in _COLLECTION_KEYS and v not in (None, [], {}, "") for k, v in d.items()):
                 return ("api-error-code", f"code {inner} in the body", inner, words, "medium" if words else "low", d)
     return None

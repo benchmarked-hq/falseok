@@ -5,7 +5,8 @@ export type Category =
   | "challenge" | "captcha" | "rate_limited" | "login_wall" | "consent_wall" | "soft_block" | "soft_404" | "empty_shell";
 
 /** Every verdict checkPage can return (the values of VERDICTS). */
-export type Verdict = "ok" | "not_html" | "invalid_payload" | Category | "http_error" | "missing_content";
+export type Verdict = "ok" | "not_html" | "invalid_payload" | Category | "http_error" | "missing_content"
+  | "wrong_page" | "wrong_rows" | "missing_rows";
 
 /** What to do with the page. */
 export type Action = "keep" | "render_js" | "backoff" | "retry" | "stop" | "drop" | "decompress";
@@ -166,6 +167,21 @@ export interface CheckApiOptions {
   expectMore?: boolean;
 }
 
+export interface CheckAnswerOptions extends CheckOptions {
+  /** What your parser took, before your own filters: the list of rows, or only how many. */
+  rows?: object[] | number | null;
+  /** What you asked for (a search, an id, a name): a real page names every one, or its rows do. */
+  asked?: string | Iterable<string> | null;
+  /** Where the rows must be, in any language: "Deutschland", "Berlin, Germany", "Austin, TX". Needs the rows. */
+  place?: string | null;
+  /** How many rows you wanted; needed to tell a short list. */
+  limit?: number | null;
+  /** How many rows there are, when you know; or the name of the JSON key that says it: "reviewCount". */
+  total?: number | string | null;
+}
+/** checkPage, then: is this the answer to what you asked? Adds the verdicts wrong_page, wrong_rows and missing_rows. */
+export function checkAnswer(body: PageInput, options?: CheckAnswerOptions): PageResult;
+
 /** The verdict on one answer from a JSON endpoint: the body as text or bytes, or JSON you already parsed. */
 export function checkApi(body: PageInput | object | unknown[] | null, options?: CheckApiOptions): PageResult;
 
@@ -302,6 +318,50 @@ export function writeReport(
 export function badgeSvg(checked?: number | null, usable?: number | null): string;
 /** The README line for a saved badge file: the image, linked to the repository (or a report). */
 export function badgeMarkdown(checked?: number | null, usable?: number | null, options?: { image?: string; link?: string }): string;
+
+/** One finding of the dataset check. */
+export interface DataIssue {
+  kind: "rows_dropped" | "rows_below_min" | "field_missing" | "field_emptied" | "field_below_min" | "field_constant"
+    | "type_changed" | "duplicates" | "block_text" | "rows_not_asked";
+  field: string | null;
+  message: string;
+}
+
+/** The same keys and values as the Python package's DataReport.to_dict(). */
+export interface DataReport {
+  ok: boolean;
+  rows: number;
+  rows_before: number | null;
+  issues: DataIssue[];
+  /** Worth a look, not a break: never part of ok. */
+  notes: DataIssue[];
+}
+
+export interface CompareOptions {
+  /** Allowed row loss, 0 to 1 (default 0.2). */
+  maxDrop?: number;
+  /** Allowed growth of a field's empty share, 0 to 1 (default 0.15). */
+  maxEmptyJump?: number;
+  /** Allowed share of rows that repeat exactly, 0 to 1 (default 0.05). */
+  maxDuplicates?: number;
+  /** The field that says which input a row came from (hotel, search). */
+  group?: string | null;
+  /** Fewer rows than this is an issue (rows_below_min). */
+  minRows?: number | null;
+  /** Fields that must be filled: names (in every row), or { price: 0.9 } (in at least 90% of rows). */
+  require?: string | Iterable<string> | Record<string, number> | null;
+  /** The search these rows answer: not one of them holding a word of it is an issue (rows_not_asked). */
+  asked?: string | Iterable<string> | null;
+  /** Where the rows must be, in any language: rows from elsewhere are an issue (rows_not_asked). */
+  place?: string | null;
+}
+
+/** Did this dataset silently break? On its own, or against the last good run. Throws on a threshold outside 0 to 1. */
+export function compare(rows: Iterable<object>, before?: Iterable<object> | null, options?: CompareOptions): DataReport;
+/** compare() with no earlier run. */
+export function checkRows(rows: Iterable<object>, options?: CompareOptions): DataReport;
+/** The rows of a JSON, JSON Lines, CSV or TSV file (gzip too), guessed from the content. Throws when it holds none. */
+export function loadRows(path: string): Record<string, unknown>[];
 
 export const VERDICTS: readonly Verdict[];
 export const version: string;

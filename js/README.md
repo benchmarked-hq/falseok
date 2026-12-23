@@ -3,9 +3,8 @@
 **Your scraper didn't fail. It succeeded at saving a captcha.**
 
 `falseok` tells you when a scraped page that came back `200 OK` is really a block, a login wall or an empty shell.
-This is the JavaScript package: the page check, the site memory, the API check, the report and the badge of the
-[Python package](https://pypi.org/project/falseok/), with the same verdicts, checked field by field on the same stored
-pages.
+This is the JavaScript package: everything the [Python package](https://pypi.org/project/falseok/) does (pages, API
+answers, datasets, site memory, run brake, report and badge), with the same answers, checked field by field.
 
 Zero dependencies, Node 18 or newer, works with whatever fetches your pages. It recognises blocks. It never tries to
 get around them.
@@ -108,6 +107,19 @@ memory.checkApi(body, { url, request: graphqlBody });
 checkApi(controlBody, { expect: { keys: ["items.0"] } });  // "missing_content" if it came back empty
 ```
 
+### New in 1.0: is it your answer?
+
+```js
+const { checkAnswer } = require("falseok");
+
+// a real page can still be the wrong one: say what you asked for and what your parser took
+checkAnswer(html, { rows: 0, asked: ["JFK", "LHR"] });             // "wrong_page": the page never names "JFK" or "LHR"
+checkAnswer(html, { rows, asked: "engineer", place: "Milano" });   // "wrong_rows": 30 of 30 rows are in another country
+checkAnswer(html, { rows: [], limit: 20, total: "ratingCount" });   // "missing_rows": the page announces 24,750, 0 taken
+```
+
+What each question reads, and how it was measured: [is it your answer?](https://github.com/benchmarked-hq/falseok/blob/main/docs/answer.md).
+
 ### New in 0.6: tell it about the site
 
 ```js
@@ -137,6 +149,11 @@ stats.tripped(0.3);   // [[host, rate, pages], ...] for sites over the limit
 code 3). The check itself is a third faster than in 0.5 (2.67 ms down to 1.76 ms per page on 5,071 pages), and a kept
 result no longer keeps its page alive. Details: [adapters](https://github.com/benchmarked-hq/falseok/blob/main/docs/adapters.md) · [expect](https://github.com/benchmarked-hq/falseok/blob/main/docs/expect.md) ·
 [probe](https://github.com/benchmarked-hq/falseok/blob/main/docs/probe.md) · [run brake](https://github.com/benchmarked-hq/falseok/blob/main/docs/run-brake.md).
+
+## In front of your scraper
+
+`npx falseok run --data products.json node scraper.js` runs your scraper as it is, judges every response it gets and
+lists the rows that came from block pages: [falseok run](https://github.com/benchmarked-hq/falseok/blob/main/docs/run.md).
 
 ## Command line
 
@@ -172,10 +189,20 @@ same bytes as the Python package's for the same results. After a run of 100 page
 terminal, `falseok page` prints one line on stderr about the report; `FALSEOK_QUIET=1` hides it. Details:
 [docs/sharing.md](https://github.com/benchmarked-hq/falseok/blob/main/docs/sharing.md).
 
-## What is not here
+## Check a dataset
 
-Only in the Python package (`pip install falseok`) for now: the dataset check (`falseok data today.json --vs
-yesterday.json`: rows that silently disappeared, fields that went empty).
+```bash
+npx falseok data today.json --vs yesterday.json --min-rows 100 --require price:0.9
+```
+
+```js
+const { compare, loadRows } = require("falseok");
+const report = compare(rowsToday, loadRows("yesterday.json"), { minRows: 100, require: { price: 0.9 } });
+console.log(report.ok, report.issues);   // issues: [{ kind, field, message }]
+```
+
+Rows that silently disappeared, fields that went empty or froze on one value, duplicates, block-page text saved as data.
+Reads JSON, JSON Lines, CSV and TSV. Every issue and option: [docs/data-checks.md](https://github.com/benchmarked-hq/falseok/blob/main/docs/data-checks.md).
 
 ## How well it works
 

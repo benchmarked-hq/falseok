@@ -12,10 +12,21 @@ address, measured on the 4,199 labelled pages of the 0.5 benchmark set, a sure v
 with it, 1.5. On sites it has already seen pages of, the [site memory](memory.md) closes most of the rest: 2 of 2,154
 such pages still got a sure `ok`, against 242 without it. On a site it has not seen, it cannot help.
 
+**The right site, the wrong page, at the right address.** A travel search we follow answered some of its search addresses
+with its own start page: status 200, no redirect, and the same `og:url` as the real results page. Nothing on the page
+says it is the wrong one, so `check_page` says `ok`. You know what you asked for:
+`check_answer(html, rows=0, asked=["JFK", "LHR"])` calls the start page `wrong_page` and keeps the results page `ok`. See
+[answer](answer.md).
+
 **Pages that need JavaScript.** falseok reads the HTML you give it; it runs no scripts. A page whose content is built
 by its scripts arrives as a menu and a footer: falseok calls it `empty_shell` with `action: render_js` when it can tell;
 a heavy page of menus with no paragraph is at most a `medium` `ok`; other cases can pass as `ok`. If your scraper already drives a browser, give falseok the
 rendered HTML.
+
+**Pages whose data sits in a script.** Some sites send every row as JSON inside the page and draw the text later. Such a page
+reads as empty, so `check_page` and `falseok run` can call it `empty_shell` although your parser gets everything: 5 of 5
+search pages of one large rental site. `check_answer` with your `rows` keeps it `ok`; for `falseok run` pass
+`--allow empty_shell`.
 
 **A browser second look.** We measured whether running the page in a browser, and judging that copy too, would help on
 the pages falseok is unsure or wrong about: 1,853 of them. It did not. The best rule we found raised the confidence on
@@ -116,3 +127,7 @@ be reported until you raise `max_drop` or update your last good run.
 
 **Size.** Comparing 1,000,000 rows x 10 fields takes about 37 seconds and 1.3 GB of memory on our test machine. A
 50 MB page takes about 9 seconds.
+
+**`falseok run` sees what the scraper's HTTP client sees.** It follows the clients listed in [falseok run](run.md) and
+says so when it saw nothing. A row is tied to a page only by the page's address or title, so a row built from an API
+answer that carries neither stays unlisted. It is untested on Windows.

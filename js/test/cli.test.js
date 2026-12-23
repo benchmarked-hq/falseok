@@ -71,12 +71,12 @@ test("--header adds to --headers", () => {
   assert.match(out2, /retry after 2\.5 s\)\n$/);
 });
 
-test("data is not ported: one line, exit code 2", () => {
+test("data on a missing file: one line, exit code 2", () => {
   const [out, err, code] = spawn(["data", "today.json"]);
   assert.strictEqual(code, 2);
   assert.strictEqual(out, "");
   assert.strictEqual(err.trim().split("\n").length, 1);
-  assert.match(err, /Python package/);
+  assert.match(err, /No such file/);
 });
 
 test("--version, usage errors", () => {

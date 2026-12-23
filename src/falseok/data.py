@@ -17,7 +17,8 @@ from .page import load_signatures
 
 @dataclass
 class Issue:
-    kind: str  # rows_dropped, field_missing, field_emptied, field_constant, type_changed, duplicates, block_text
+    kind: str  # rows_dropped, rows_below_min, field_missing, field_emptied, field_below_min, field_constant,
+    # type_changed, duplicates, block_text
     field: Optional[str]
     message: str
 
@@ -60,7 +61,7 @@ def _decode(data: bytes) -> str:
 
 
 def _row_lists(node, depth=0, collection=False):
-    """Every list of objects inside a JSON document, up to 3 levels down."""
+    """Every list of objects inside a JSON document, up to 3 levels down, but for the "errors" of an answer."""
     if isinstance(node, list):
         dicts = sum(1 for x in node if isinstance(x, dict))
         if dicts or (collection and not node):
@@ -68,6 +69,8 @@ def _row_lists(node, depth=0, collection=False):
     if isinstance(node, dict) and depth < 3:
         from .api import _COLLECTION_KEYS
         for key, v in node.items():
+            if key == "errors":
+                continue
             yield from _row_lists(v, depth + 1, key in _COLLECTION_KEYS or len(node) == 1)
 
 
@@ -79,6 +82,16 @@ def _loads(text: str):
         raise json.JSONDecodeError("nested too deep", text, 0) from None
 
 
+def _empty_list(node, depth=0) -> Optional[str]:
+    """The key of the first empty list inside a JSON object, up to 3 levels down, or None."""
+    if isinstance(node, dict) and depth < 3:
+        for key, v in node.items():
+            name = key if isinstance(v, list) and not v else _empty_list(v, depth + 1)
+            if name is not None:
+                return name
+    return None
+
+
 def _from_json(text: str) -> List[dict]:
     data = _loads(text)
     if isinstance(data, list):
@@ -87,6 +100,11 @@ def _from_json(text: str) -> List[dict]:
         found = sorted(_row_lists(data), key=lambda c: -c[0])
         if found:
             return [r for r in found[0][1] if isinstance(r, dict)]
+        if data.get("errors"):
+            raise ValueError('no rows in the JSON, only "errors"')
+        name = _empty_list(data)
+        if name is not None:  # {"hotels": [], "count": 0} is a run that found nothing, not a dataset of one row
+            raise ValueError(f'no rows in the JSON: its list "{name}" is empty (save a single record as a list or as JSON Lines)')
         return [data]
     raise ValueError(f"the JSON holds a single {type(data).__name__}, not rows")
 
@@ -105,18 +123,36 @@ def _from_jsonl(text: str) -> List[dict]:
     return rows
 
 
+def _cells(text: str, delimiter: str) -> List[List[str]]:
+    return list(csv.reader(io.StringIO(text), delimiter=delimiter, skipinitialspace=True))
+
+
+def _delimiter(sample: str) -> str:
+    """The separator that splits the header and gives the most lines the header's width; the comma when none does.
+    The comma goes last: "Price, EUR;Name" over "1,50;Bread" splits evenly by both. (csv.Sniffer answers differently
+    from one Python version to the next.)"""
+    best, top = ",", 0.0
+    for d in "\t;|,":
+        widths = [len(r) for r in _cells(sample, d) if r]
+        if widths and widths[0] > 1 and widths.count(widths[0]) / len(widths) > top:
+            best, top = d, widths.count(widths[0]) / len(widths)
+    return best
+
+
 def _from_csv(text: str) -> List[dict]:
     try:
         csv.field_size_limit(2**31 - 1)
     except OverflowError:
         pass
+    text = text.replace("\r\n", "\n").replace("\r", "\n").lstrip("\n")
+    told = re.match(r'"?sep=(.)"?\n\n*', text, re.I)  # Excel's own first line
+    if told:
+        text = text[told.end():]
     sample = text[:8192]
+    if len(text) > len(sample):
+        sample = sample[:sample.rfind("\n") + 1] or sample  # no half line at the end
     try:
-        dialect = csv.Sniffer().sniff(sample, delimiters=",;\t|")
-    except csv.Error:
-        dialect = csv.excel
-    try:
-        table = list(csv.reader(io.StringIO(text), dialect))
+        table = _cells(text, told.group(1) if told else _delimiter(sample))
     except csv.Error as e:
         raise ValueError(f"cannot read the CSV ({e})") from None
     if not table:
@@ -145,7 +181,13 @@ def load_rows(path: str) -> List[dict]:
     with open(path, "rb") as f:
         text = _decode(f.read())
     low = str(path).lower().removesuffix(".gz")
-    if re.match(r"\s*(?:<!--.*?-->\s*)*<(?:!doctype\s+html|html|head|body|title|h1|div|p)\b", text, re.I | re.S):
+    at = len(text) - len(text.lstrip())
+    while text.startswith("<!--", at):
+        end = text.find("-->", at)
+        at = len(text) if end < 0 else end + 3
+        while text[at:at + 1].isspace():
+            at += 1
+    if re.match(r"<(?:!doctype\s+html|html|head|body|title|h1|div|p)\b", text[at:at + 200], re.I):
         raise ValueError("HTML page where rows were expected")
     start = text.lstrip()[:1]
     if low.endswith((".csv", ".tsv")) or start not in ("[", "{"):
@@ -375,13 +417,26 @@ def _group_field(rows: List[dict], group: Optional[str]) -> Optional[str]:
 
 def _group_count(rows: List[dict], key: str) -> int:
     """How many different inputs the rows came from."""
-    return len({str(r[key]) for r in rows if key in r and not _empty(r[key])})
+    return len({_dump(r[key]) if isinstance(r[key], (dict, list)) else str(r[key])
+                for r in rows if key in r and not _empty(r[key])})
 
 
 def _check_share(name: str, x: float) -> float:
     if not isinstance(x, (int, float)) or x != x or not 0 <= x <= 1:
         raise ValueError(f"{name} must be a share between 0 and 1 (0.2 = 20%), got {x!r}")
     return x
+
+
+def _required(require) -> dict:
+    """{field: the least share of rows where it must be filled}; plain names mean every row."""
+    if require is None:
+        return {}
+    if isinstance(require, str):
+        require = [require]
+    wanted = dict(require) if isinstance(require, dict) else {name: 1.0 for name in require}
+    for name, share in wanted.items():
+        _check_share(f"require {name!r}", share)
+    return wanted
 
 
 def compare(
@@ -391,15 +446,31 @@ def compare(
     max_empty_jump: float = 0.15,
     max_duplicates: float = 0.05,
     group: Optional[str] = None,
+    min_rows: Optional[int] = None,
+    require=None,
+    asked=None,
+    place: Optional[str] = None,
 ) -> DataReport:
     """Check a dataset on its own, and against a previous good run if you pass one.
 
     group: the field that tells which input a row came from (a hotel, a search). A field that is the same on every row
     of a run that read one input is normal and is not reported as constant; with no group, the usual input-echo fields
-    (search, query, keywords, input, startUrl ...) are tried."""
+    (search, query, keywords, input, startUrl ...) are tried.
+    min_rows: fewer rows than this is an issue (rows_below_min), with or without a previous run.
+    require: fields that must be filled: names (in every row) or {"price": 0.9} (in at least 90% of rows); an issue
+    (field_below_min) otherwise, with or without a previous run.
+    asked, place: what these rows answer (one search): rows that hold no word of it, or that are elsewhere, are an issue
+    (rows_not_asked); docs/answer.md."""
     _check_share("max_drop", max_drop)
     _check_share("max_empty_jump", max_empty_jump)
     _check_share("max_duplicates", max_duplicates)
+    if min_rows is not None and (isinstance(min_rows, bool) or not isinstance(min_rows, int) or min_rows < 1):
+        raise ValueError(f"min_rows must be a whole number of 1 or more, got {min_rows!r}")
+    wanted = _required(require)
+    if asked is not None or place is not None:
+        from .answer import _check_place, _strings, wrong_rows
+        asked = _strings(asked, "asked")
+        _check_place(place)
     rows = [r for r in rows if isinstance(r, dict)]
     if rows and group is not None:
         _group_field(rows, group)  # fails now, not only when a constant turns up
@@ -413,6 +484,14 @@ def compare(
     if now.n == 0:
         add(Issue("rows_dropped", None, "the dataset is empty"))
         return report
+
+    if min_rows is not None and now.n < min_rows:
+        add(Issue("rows_below_min", None, f"{now.n} rows, at least {min_rows} required"))
+
+    if asked or place:
+        off = wrong_rows(rows, asked or [], place)
+        if off:
+            add(Issue("rows_not_asked", None, off.detail))
 
     # Duplicates: whole rows that repeat.
     keys = Counter(_row_key(r) for r in _repeat_candidates(rows, now))
@@ -434,10 +513,15 @@ def compare(
     if hit_rows:
         add(Issue("block_text", example[0], f'{hit_rows} {"row contains" if hit_rows == 1 else "rows contain"} block-page text, e.g. {example[0]} = "{example[1]}"'))
 
+    for k, share in wanted.items():
+        filled = now.fields[k] - now.empty[k]
+        if filled / now.n < share:
+            add(Issue("field_below_min", k, f"{k}: filled in {filled} of {now.n} rows, at least {_pct(share)} required"))
+
     if before is None:
         for k in now.fields:
             rate = now.empty_rate(k)
-            if rate == 1.0 and now.n >= 3:
+            if rate == 1.0 and now.n >= 3 and k not in wanted:
                 report.notes.append(Issue("field_emptied", k, f"{k}: empty in all {now.n} rows (no earlier run to compare: "
                                                               "maybe never filled for this kind of search)"))
         return report

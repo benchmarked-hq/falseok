@@ -18,6 +18,9 @@ names and identifiers are removed.
 | `empty_shell` | nothing usable came back | empty body, a saved "301 Moved", a JavaScript app with no rendered text, a site's menus and footer with nothing between them | render with a browser, or use the site's data endpoint |
 | `http_error` | you passed a 4xx/5xx status and nothing else fired | a plain error | retry or drop |
 | `missing_content` | only with `expect` (since 0.6): the page looks fine but lacks what you said a good page holds | a template with no data, another variant of the page | drop it; see [expect](expect.md) |
+| `wrong_page` | only from `check_answer`: the page never names what you asked for | the site's start page in place of the results | ask again; see [answer](answer.md) |
+| `wrong_rows` | only from `check_answer`: the rows are somewhere else, or about something else | a place name the site read as another place | ask in other words |
+| `missing_rows` | only from `check_answer`: the page announces more rows than you took | a parser that no longer matches the page, a thin answer | look at your parser, then ask again |
 
 ## What to do next: `action`
 
@@ -27,7 +30,7 @@ Every result carries one `action`, decided from the verdict (and the status, the
 |---|---|
 | `ok` (including a whole PDF or office document) | `keep` |
 | `empty_shell` with at least one `<script>` (also a search that lost its words) | `render_js`: the content needs a browser to appear |
-| `empty_shell` on a page with no `<script>` at all (since 0.6) | `retry` (`backoff` with `Retry-After`) when the status is 408, 425, 429 or 5xx, else `drop`: a browser would show the same page |
+| `empty_shell` on a page with no `<script>` at all (since 0.6) | `retry` (`backoff` with `Retry-After`) when the status is 202 (accepted, not ready), 408, 425, 429 or 5xx, else `drop`: a browser would show the same page |
 | `rate_limited` | `backoff`: wait, then go slower |
 | `challenge`, `captcha`, `soft_block`, `login_wall`, `consent_wall` | `stop` |
 | `soft_block` whose only `soft_block` signals say the site is down for now (`server-error-code`, `under-maintenance`, `php-fatal-error`, `something-went-wrong`, `unavailable-title`; since 0.6) | `retry`, or `backoff` when the server sent `Retry-After` |
@@ -37,6 +40,8 @@ Every result carries one `action`, decided from the verdict (and the status, the
 | `http_error` 408, 425, 429, 5xx | `retry`, or `backoff` when the server sent `Retry-After` |
 | `http_error`, any other status | `drop` |
 | `missing_content` (only with `expect`) | `drop` |
+| `wrong_page` | `retry` |
+| `wrong_rows`, `missing_rows` | `drop` |
 | `not_html` | `decompress` when the body arrived packed (gzip, zlib, zstd first bytes, or a `Content-Encoding` of gzip, br, zstd, deflate or compress), else `drop` |
 
 `stop` means the site refuses this client or wants a person. falseok only reports that; it never suggests how to

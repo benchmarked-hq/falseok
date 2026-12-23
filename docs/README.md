@@ -1,6 +1,9 @@
 # falseok documentation
 
 - [How it works](how-it-works.md): the steps a page and a dataset go through, and why the rules look the way they do.
+- [falseok run](run.md): put it in front of your scraper, as it is, and see which responses and rows were not real.
+- [Is it your answer?](answer.md): the wrong page, rows from the wrong place, rows left behind: `check_answer`.
+- [What 1.0 promises](stability.md): what stays the same through every 1.x release, and what can change.
 - [Verdicts](verdicts.md): what each page verdict means, with real examples.
 - [Data checks](data-checks.md): every dataset issue, its threshold, how to tune it.
 - [Expected content](expect.md): say what a good page must contain (a price, a JSON key); a page without it is `missing_content`.

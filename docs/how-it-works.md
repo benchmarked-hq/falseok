@@ -71,7 +71,7 @@ file ──> guess format ──> rows ──> profile (per field) ──> check
 
 1. **Read.** The format is guessed from the content, with the extension as a hint:
    - JSON: a list of objects, or an object that holds one. falseok picks the list with the most objects, up to three
-     levels deep (`{"data": {"items": [...]}}`), so an `errors` list next to the real `items` does not win;
+     levels deep (`{"data": {"items": [...]}}`), an `errors` list is never taken for rows;
    - JSON Lines: one object per line; lines that are not objects are skipped;
    - CSV, TSV, or a `.txt` export: the separator (`,` `;` tab `|`) is detected, duplicate column names get a suffix
      (`price`, `price_2`), extra cells in a ragged row get their own columns, very large cells are allowed;

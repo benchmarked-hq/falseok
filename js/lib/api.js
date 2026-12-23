@@ -202,8 +202,9 @@ function empty(v, depth) {
 /** An error envelope in this object: [signal id, detail, code, words, confidence, the object with the words] or null. */
 function envelope(d, ctype) {
   const st = toInt(get(d, "status"));
-  if (st !== null && st >= 400n && (d.has("title") || d.has("type") || d.has("detail") || ctype.includes("problem"))) {
-    return ["api-problem-details", `problem details, status ${st}`, st, wordsOf(d), "high", d];
+  const bad = st !== null && st >= 400n ? st : null;
+  if (ctype.includes("problem+json") || (bad && (d.has("title") || d.has("type") || d.has("detail")))) {
+    return ["api-problem-details", `problem details${bad ? `, status ${bad}` : ""}`, bad, wordsOf(d), "high", d];
   }
   const errors = get(d, "errors");
   if ((Array.isArray(errors) || isDict(errors)) && !blank(errors)) {
@@ -238,9 +239,9 @@ function envelope(d, ctype) {
     return ["api-status-error", `status: ${cpSlice(stText, 20)}`, codeOf(d), wordsOf(d), "medium", d];
   }
   const inner = codeOf(d);
-  if (inner !== null && inner >= 400n) {
+  if (inner !== null && inner >= 400n && get(d, "success") !== true && get(d, "ok") !== true) {
     const words = wordsOf(d);
-    if (words || d.size <= 4) {
+    if (d.size <= 4 || wordsOf(new Map(Array.from(d).filter(([k]) => k !== "title")))) { // a title is no message
       if (!Array.from(d).some(([k, v]) => COLLECTION_KEYS.has(k) && !blank(v))) {
         return ["api-error-code", `code ${inner} in the body`, inner, words, words ? "medium" : "low", d];
       }
@@ -456,4 +457,4 @@ function checkApiCore(body, opts, seen, code, sent) {
   return judge(data, code, sent, ctype, emptyIsError, cpLen(text), now);
 }
 
-module.exports = { collectionState, checkApi, checked, hollow, quietEmpty };
+module.exports = { COLLECTION_KEYS, collectionState, checkApi, checked, hollow, quietEmpty };

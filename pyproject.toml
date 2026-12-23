@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "falseok"
-version = "0.9.2"
+version = "1.0.0"
 description = "Catch the 200 OK that isn't: spot block pages and silently broken scraped data."
 readme = "README.md"
 license = {text = "MIT"}
@@ -12,6 +12,7 @@ requires-python = ">=3.10"
 authors = [{name = "Benchmarked"}]
 keywords = ["scraping", "web-scraping", "captcha", "data-quality", "monitoring", "soft-404"]
 classifiers = [
+  "Development Status :: 5 - Production/Stable",
   "Programming Language :: Python :: 3",
   "License :: OSI Approved :: MIT License",
   "Operating System :: OS Independent",
@@ -27,4 +28,4 @@ Homepage = "https://benchmarked.website"
 falseok = "falseok.cli:main"
 
 [tool.setuptools.package-data]
-falseok = ["signatures.json"]
+falseok = ["signatures.json", "places.json", "hooks/node.cjs"]

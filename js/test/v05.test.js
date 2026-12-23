@@ -94,12 +94,10 @@ test("CLI page --urls/--memory and api: same output, exit codes and saved memory
   assert.deepStrictEqual(run(["api", `${fix}/api_ok.json`, "--status", "42"]), C["api bad status"]);
 });
 
-for (const cmd of ["data"]) {
-  test(`${cmd} is not ported: one line, exit code 2`, () => {
-    const p = spawnSync(process.execPath, [BIN, cmd, "x.json"], { cwd: ROOT, encoding: "utf8" });
-    assert.strictEqual(p.status, 2);
-    assert.strictEqual(p.stdout, "");
-    assert.strictEqual(p.stderr.trim().split("\n").length, 1);
-    assert.match(p.stderr, /Python package/);
-  });
-}
+test("data on a missing file: one line, exit code 2", () => {
+  const p = spawnSync(process.execPath, [BIN, "data", "x.json"], { cwd: ROOT, encoding: "utf8" });
+  assert.strictEqual(p.status, 2);
+  assert.strictEqual(p.stdout, "");
+  assert.strictEqual(p.stderr.trim().split("\n").length, 1);
+  assert.match(p.stderr, /No such file/);
+});

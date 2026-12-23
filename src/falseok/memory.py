@@ -396,9 +396,10 @@ class SiteMemory:
     def check_response(self, resp, body=None, **options) -> PageResult:
         """check_page with the site's memory for an HTTP client's response: the same reading as
         falseok.check_response (body, status, headers, url, final_url), the same options (learn= included)."""
-        from .adapters import response_values
+        from .adapters import json_error, response_values
         html, kw = response_values(resp, body, **options)
-        return self.check_page(html, **kw)
+        kw = {k: list(v) if hasattr(v, "__next__") else v for k, v in kw.items()}
+        return json_error(self.check_page(html, **kw), html, kw)
 
     def check_api(self, body, *, url=None, request=None, **options) -> PageResult:
         """falseok.check_api with the endpoint's memory: same arguments (url is needed for the memory), plus request,

@@ -178,7 +178,7 @@ console.log(JSON.stringify(rows));
             result = self.cli(command, self.file, "--json", *args)
             self.assertEqual(result.returncode, 1)
             data = json.loads(result.stdout)
-            self.assertEqual((data["schema_version"], data["falseok_version"]), (1,"0.9.2"))
+            self.assertEqual((data["schema_version"], data["falseok_version"]), (1,f.__version__))
             self.assertEqual((len(data["results"]), data["errors"], data["summary"]["not_ok"]), (1,[],1))
 
     def test_numeric_options(self):

@@ -1,5 +1,51 @@
 # Changelog
 
+## 1.0.0 (2026-12-24)
+
+The names, fields, exit codes and file formats are now a promise for every 1.x release: docs/stability.md. Page rules
+are those of 0.9.2: on the 4,200 pages of the 0.9 benchmark every result is identical, with and without addresses, in
+both languages.
+
+### Breaking
+
+- `falseok data` refuses a JSON file that is one object with an empty list and no rows, such as
+  `{"hotels": [], "count": 0}` (exit code 2). It used to pass as a dataset of one row. Known collection names
+  (`{"items": []}`) still count as zero rows. Save a single record as a list or as JSON Lines.
+- `check_response` / `checkResponse` (and `checkFetch`, and the site memory's version) read a JSON body that looked
+  `ok` once more with the API rules, so `{"error": "quota"}` with status 200 is no longer `ok`. `allow_categories` and
+  `disable_ids` apply to it too. `check_page` is unchanged.
+
+### Added
+
+- `check_answer` / `checkAnswer`: is this the answer to what you asked? Give it the rows your parser took and what you
+  asked for. New verdicts: `wrong_page` (the page never names it), `wrong_rows` (the rows are elsewhere, or about
+  something else) and `missing_rows` (the page announces more than you took): docs/answer.md.
+- `falseok data --asked TEXT` and `--place PLACE` (`compare(..., asked=, place=)`): the same question for a saved file
+  that answers one search. New issue: `rows_not_asked`.
+- `falseok run --keep DIR` saves the pages that were not real, with the reason.
+- `falseok run <command>`: start a scraper as it is and judge every response it gets, in Python (requests, httpx,
+  aiohttp, curl_cffi, urllib, urllib3, impit, Scrapy, Playwright) and Node (fetch, undici, everything on http, https and
+  http2, impit, Playwright). `--data FILE` lists the rows that came from pages that were not real, `-o FILE` saves every
+  result, `--fail-rate` gives exit code 3. Both packages follow both languages: docs/run.md.
+- `falseok data --min-rows N` and `--require FIELD[:SHARE]` (`compare(..., min_rows=, require=)`): a run that must bring
+  at least N rows, and fields that must be filled in every row or in a share of them. They need no earlier run. New
+  issues: `rows_below_min` and `field_below_min`.
+- The dataset check in JavaScript: `npx falseok data`, `compare`, `checkRows`, `loadRows`. Same options, issues and
+  output as Python.
+
+### Fixed
+
+- CSV files are split by one short rule instead of Python's `csv.Sniffer`, whose answer depends on the Python version.
+  When no doubled quote stood in the first 8 KB, a later `"Chicken ""wings"", hot"` was cut at its comma; one real file
+  of 1,000 rows was read as 3,704. Files with old Mac line ends are read too.
+- CSV files: a header such as `Price, EUR;Name` no longer splits a semicolon or tab file at its commas; blank lines and
+  Excel's `sep=;` line before the header are skipped; a run of HTML comments at the top no longer stalls the reader.
+- `falseok data` never takes the `errors` list of an answer for rows: `{"items": [], "errors": [{...}]}` is an empty
+  dataset, and a file with nothing but errors is refused.
+- `check_api`: a record with a numeric `code` field is not an error when it says `success: true` or carries only a
+  title; an answer sent as `application/problem+json` is one even without a `status` in the body.
+- An empty page sent with status 202 (accepted, not ready) gets the action `retry`, not `drop`.
+
 ## 0.9.2 (2026-12-19)
 
 One release for everything since 0.8.2. Read "Breaking" before you upgrade: the JSON shape of the CLI changed.

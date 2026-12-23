@@ -1,10 +1,11 @@
-"""Command line: falseok page ... / falseok api ... / falseok data ... / falseok report ... / falseok badge ..."""
+"""Command line: falseok run ... / page ... / api ... / data ... / report ... / badge ..."""
 from __future__ import annotations
 
 import argparse
 import csv
 import json
 import os
+import re
 import sys
 import time
 
@@ -135,7 +136,7 @@ def _brake(stats, limit: float) -> list:
     return lines
 
 
-def _json(entries):
+def _json(entries, **more) -> str:
     results = [r for r in entries if "error" not in r]
     errors = [r for r in entries if "error" in r]
     verdicts = {}
@@ -145,18 +146,23 @@ def _json(entries):
             verdicts[key] = verdicts.get(key, 0) + 1
     summary = {"checked": len(results), "not_ok": sum(not r["ok"] for r in results),
                "errors": len(errors), "verdicts": verdicts}
-    print(json.dumps({"schema_version": 1, "falseok_version": __version__, "results": results,
-                      "errors": errors, "summary": summary}, indent=2, ensure_ascii=False, default=str))
+    return json.dumps({"schema_version": 1, "falseok_version": __version__, "results": results,
+                       "errors": errors, "summary": summary, **more}, indent=2, ensure_ascii=False, default=str)
+
+
+def _names(values):
+    """The names of a repeatable comma-list option as a set, or None."""
+    return {n.strip() for v in values or () for n in v.split(",") if n.strip()} or None
 
 
 def _page(args) -> int:
-    off = {i.strip() for v in args.disable or () for i in v.split(",") if i.strip()} or None
+    off = _names(args.disable)
     brake = _brake_limits(args)
     stats = None
     if brake is not None:
         from .run import RunStats
         stats = RunStats(min_pages=brake[1])
-    allow = {c.strip() for v in args.allow or () for c in v.split(",") if c.strip()} or None
+    allow = _names(args.allow)
     if allow:
         _allowed(allow)  # a bad name stops here, before any file is read
     sigs = None if args.cmd == "api" else load_signatures(args.signatures, extra_signatures=args.extra_signatures, disable_ids=off)
@@ -257,7 +263,7 @@ def _page(args) -> int:
     if memory is not None:
         memory.save(args.memory)
     if args.json:
-        _json(out)
+        print(_json(out))
     elif len(args.files) >= 100 and sys.stderr.isatty():
         from .report import suggestion_line
         hint = suggestion_line(len(args.files))
@@ -307,13 +313,27 @@ def _badge(args) -> int:
     return 0
 
 
+def _require(values) -> dict:
+    """--require price --require salary:0.9 as {"price": 1.0, "salary": 0.9}; the higher share of a repeated field."""
+    wanted = {}
+    for part in (p.strip() for value in values or () for p in value.split(",")):
+        name, sep, share = part.rpartition(":")
+        if not (sep and re.fullmatch(r"[+-]?[0-9]*\.?[0-9]+", share)):
+            name, share = part, 1
+        if not name:
+            raise ValueError("--require needs a field name")
+        wanted[name] = max(float(share), wanted.get(name, float(share)))
+    return wanted
+
+
 def _data(args) -> int:
     rows = load_rows(args.file)
     before = load_rows(args.vs) if args.vs else None
-    r = compare(rows, before, max_drop=args.max_drop, group=args.group,
+    r = compare(rows, before, max_drop=args.max_drop, group=args.group, min_rows=args.min_rows,
+                require=_require(args.require), asked=args.asked, place=args.place,
                 max_empty_jump=args.max_empty_jump, max_duplicates=args.max_duplicates)
     if args.json:
-        _json([{"file": args.file, **r.to_dict()}])
+        print(_json([{"file": args.file, **r.to_dict()}]))
     else:
         head = f"{r.rows} rows" + (f" (before: {r.rows_before})" if r.rows_before is not None else "")
         print(("ok: " if r.ok else "PROBLEM: ") + head)
@@ -324,12 +344,68 @@ def _data(args) -> int:
     return 0 if r.ok else 1
 
 
+def _run(args) -> int:
+    from .run import RunStats
+    from .watch import Watch, follow, lines, written_rows
+    command = args.command[1:] if args.command[:1] == ["--"] else args.command
+    if not command:
+        raise ValueError("run needs the command that starts your scraper: falseok run python scraper.py")
+    off, allow, brake = _names(args.disable), _names(args.allow), _brake_limits(args)
+    if allow:
+        _allowed(allow)
+    watch = Watch(load_signatures(disable_ids=off) if off else None, off, allow, keep=bool(args.output), folder=args.keep)
+    try:
+        code = follow(command, watch)
+    except OSError as e:
+        raise ValueError(f"cannot start {command[0]}: {e.strerror or e}") from None
+    rows, total, wrong = None, 0, []
+    if args.data:
+        try:
+            found = written_rows(args.data, watch.start)
+            rows, total = watch.rows(found), len(found)
+        except (OSError, ValueError) as e:
+            wrong.append({"file": args.data, "verdict": None, "error": str(e)})
+    report = lines(watch, rows, total, args.data) + [f"falseok run: {e['error']}" for e in wrong]
+    tripped = []
+    if brake is not None:
+        stats = RunStats(min_pages=brake[1])
+        for page in watch.last.values():
+            stats.add(page, page["url"])
+        tripped = _brake(stats, brake[0])
+    if args.output:
+        more = {"command": command, "exit_code": code, "unread": watch.unread, "sites": watch.sites}
+        with open(args.output, "w", encoding="utf-8") as f:
+            f.write(_json(watch.entries + wrong, run=more, **({} if rows is None else {"rows": rows})) + "\n")
+    sys.stdout.flush()
+    print("\n" + "\n".join(report + tripped), file=sys.stderr)
+    return code or (2 if wrong else BRAKE if tripped else 0)
+
+
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(
         prog="falseok", description="Catch the 200 OK that isn't."
     )
     p.add_argument("--version", action="version", version=f"falseok {__version__}")
     sub = p.add_subparsers(dest="cmd", required=True)
+
+    rn = sub.add_parser("run", help="start your scraper as it is and check every response it gets",
+                        usage="falseok run [options] command ...")
+    rn.add_argument("command", nargs=argparse.REMAINDER, help="what you type to start the scraper: python scraper.py, "
+                    "scrapy crawl shop, node scraper.js")
+    rn.add_argument("--data", metavar="FILE", help="the rows the scraper writes (.json, .jsonl, .csv, or a folder of "
+                    "JSON files): list the ones that came from pages that are not real")
+    rn.add_argument("-o", "--output", metavar="FILE", help="write every result to FILE as JSON; `falseok report FILE` "
+                    "turns it into a page")
+    rn.add_argument("--keep", metavar="DIR", help="save the pages that were not real, with the reason, in DIR "
+                    "(at most 5 per site and verdict)")
+    rn.add_argument("--disable", metavar="ID[,ID...]", action="append", help="ignore these signal ids (repeatable)")
+    rn.add_argument("--allow", metavar="CATEGORY[,CATEGORY...]", action="append",
+                    help="accept these categories, e.g. login_wall (repeatable)")
+    rn.add_argument("--fail-rate", type=float, metavar="RATE", help="exit with code 3 when more than this share of a "
+                    "site's last 50 addresses (0 to 1) never gave the page; without it the exit code is the command's")
+    rn.add_argument("--fail-rate-min", type=int, metavar="N",
+                    help="addresses a site needs before --fail-rate judges it (default 20)")
+    rn.set_defaults(fn=_run)
 
     pg = sub.add_parser("page", help="is this HTML page real content or a block page?")
     pg.add_argument("files", nargs="+", help="HTML files, or - for stdin")
@@ -414,6 +490,13 @@ def main(argv=None) -> int:
     dt.add_argument("--max-duplicates", type=float, default=0.05)
     dt.add_argument("--group", help="the field that says which input a row came from (hotel, search); a value equal "
                     "on all rows of one input is then not called constant")
+    dt.add_argument("--min-rows", type=int, metavar="N", help="fewer rows than this is a problem")
+    dt.add_argument("--require", action="append", metavar="FIELD[:SHARE]", help="a field that must be filled in every "
+                    "row, or in at least this share of them (price:0.9); repeatable, or a comma list")
+    dt.add_argument("--asked", action="append", metavar="TEXT", help="the search these rows answer: not one of them "
+                    "holding a word of it is a problem (repeatable)")
+    dt.add_argument("--place", metavar="PLACE", help="where the rows must be, in any language: rows from elsewhere are "
+                    "a problem")
     dt.add_argument("--json", action="store_true")
     dt.set_defaults(fn=_data)
 
@@ -437,7 +520,7 @@ def main(argv=None) -> int:
         if isinstance(e, RecursionError):
             e = "the file's JSON is nested too deep"
         if getattr(args, "json", False):
-            _json([{"file": getattr(args, "file", None), "verdict": None, "error": str(e)}])
+            print(_json([{"file": getattr(args, "file", None), "verdict": None, "error": str(e)}]))
         print(f"falseok: {e}".splitlines()[0], file=sys.stderr)
         return 2
 

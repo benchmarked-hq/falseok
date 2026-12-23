@@ -1,0 +1,149 @@
+{
+  "verdicts": [
+    "ok",
+    "challenge",
+    "captcha",
+    "rate_limited",
+    "login_wall",
+    "consent_wall",
+    "soft_block",
+    "soft_404",
+    "empty_shell",
+    "http_error",
+    "not_html",
+    "invalid_payload",
+    "missing_content",
+    "wrong_page",
+    "wrong_rows",
+    "missing_rows"
+  ],
+  "actions": [
+    "keep",
+    "render_js",
+    "retry",
+    "backoff",
+    "drop",
+    "decompress",
+    "stop"
+  ],
+  "page_result": [
+    "ok",
+    "verdict",
+    "reason",
+    "vendor",
+    "title",
+    "text_length",
+    "signals",
+    "action",
+    "confidence",
+    "retry_after",
+    "content_kind",
+    "canonical_url",
+    "meta_refresh",
+    "script_count"
+  ],
+  "signal": [
+    "id",
+    "category",
+    "detail",
+    "vendor"
+  ],
+  "data_result": [
+    "ok",
+    "rows",
+    "rows_before",
+    "issues",
+    "notes"
+  ],
+  "issue": [
+    "kind",
+    "field",
+    "message"
+  ],
+  "json_output": [
+    "schema_version",
+    "falseok_version",
+    "results",
+    "errors",
+    "summary"
+  ],
+  "schema_version": 1,
+  "memory_version": 1,
+  "exit_codes": {
+    "passed": 0,
+    "failed": 1,
+    "bad_input": 2,
+    "brake": 3
+  },
+  "python": [
+    "DataReport",
+    "PageResult",
+    "RunStats",
+    "SiteMemory",
+    "VERDICTS",
+    "badge_markdown",
+    "badge_svg",
+    "build_report",
+    "check_answer",
+    "check_api",
+    "check_api_response",
+    "check_page",
+    "check_pages",
+    "check_pages_with_memory",
+    "check_response",
+    "check_rows",
+    "compare",
+    "decode_html",
+    "load_rows",
+    "load_signatures",
+    "summary",
+    "write_report"
+  ],
+  "javascript": [
+    "RunStats",
+    "SiteMemory",
+    "VERDICTS",
+    "badgeMarkdown",
+    "badgeSvg",
+    "buildReport",
+    "checkAnswer",
+    "checkApi",
+    "checkApiResponse",
+    "checkFetch",
+    "checkFetchApi",
+    "checkPage",
+    "checkPages",
+    "checkPagesWithMemory",
+    "checkResponse",
+    "checkRows",
+    "compare",
+    "loadRows",
+    "loadSignatures",
+    "summary",
+    "version",
+    "writeReport"
+  ],
+  "run": [
+    "command",
+    "exit_code",
+    "unread",
+    "sites"
+  ],
+  "run_row": [
+    "row",
+    "by",
+    "url",
+    "verdict",
+    "vendor",
+    "status",
+    "empty"
+  ],
+  "commands": [
+    "run",
+    "page",
+    "api",
+    "report",
+    "badge",
+    "data"
+  ]
+}

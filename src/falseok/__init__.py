@@ -1,5 +1,5 @@
 """falseok: catch the 200 OK that isn't."""
-__version__ = "0.9.2"
+__version__ = "1.0.0"
 
 from .batch import check_pages  # noqa: E402
 from .data import DataReport, check_rows, compare, load_rows  # noqa: E402
@@ -8,7 +8,7 @@ from .page import VERDICTS, PageResult, check_page, decode_html, load_signatures
 # Loaded on first use, so `import falseok` stays as fast as before: name -> module that holds it.
 _LAZY = {
     "SiteMemory": "memory", "check_pages_with_memory": "memory",
-    "check_api": "api",
+    "check_api": "api", "check_answer": "answer",
     "compare_rendered": "render",
     "build_report": "report", "write_report": "report", "summary": "report", "badge_svg": "report",
     "badge_markdown": "report",
@@ -33,5 +33,5 @@ def __dir__():
 
 
 __all__ = ["check_page", "check_pages", "decode_html", "VERDICTS", "load_signatures", "PageResult", "compare", "check_rows", "load_rows", "DataReport",
-           "SiteMemory", "check_pages_with_memory", "check_api", "check_api_response", "build_report", "write_report",
+           "SiteMemory", "check_pages_with_memory", "check_answer", "check_api", "check_api_response", "build_report", "write_report",
            "summary", "badge_svg", "badge_markdown", "check_response", "RunStats"]

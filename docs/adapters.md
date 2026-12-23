@@ -4,7 +4,8 @@
 home page goes unseen. `check_response` (Python) and `checkResponse` (JavaScript) take your HTTP client's response and
 fill in the body, status, headers, the address you asked for (`url`) and the address you ended at (`final_url`).
 
-The result is exactly what `check_page` / `checkPage` returns for the same five values. Nothing is imported from the
+The result is what `check_page` / `checkPage` returns for the same five values, with one addition: a JSON body that looks
+`ok` is read once more with the [API rules](api.md), so `{"error": "quota"}` with status 200 is not `ok`. Nothing is imported from the
 client: the response is read by its attributes. Anything you pass yourself wins (`body`, `url`, `status`, `headers`,
 `final_url` / `finalUrl`, `min_text` / `minText`, ...); `None` / `undefined` / `null` means "read it from the
 response". A piece the response does not carry is simply not passed. When no body can be found you get a `TypeError`

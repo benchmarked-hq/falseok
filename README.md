@@ -21,16 +21,48 @@ challenge [Cloudflare]: cf-just-a-moment (title: "Just a moment...") -> stop (hi
 
 This example exits **1**. Exit **0** means all inputs passed, **1** means a check failed,
 **2** means a bad option or input error and **3** means the run brake tripped.
-An input error takes precedence over the brake. A failed page below the brake threshold still gives 1.
+`falseok run` keeps your command's own exit code. An input error takes precedence over the brake. A failed page below the brake threshold still gives 1.
 
 An `ok` verdict means the check found no failure. A short page can have `medium` confidence.
 The other verdicts are `challenge`, `captcha`, `rate_limited`, `login_wall`, `consent_wall`, `soft_block`,
-`soft_404`, `empty_shell`, `http_error`, `not_html`, `invalid_payload` and `missing_content`.
+`soft_404`, `empty_shell`, `http_error`, `not_html`, `invalid_payload` and `missing_content`; `check_answer` adds
+`wrong_page`, `wrong_rows` and `missing_rows`.
+
+**A real page can still be the wrong answer.** Tell falseok what you asked for and what your parser took:
+
+```python
+falseok.check_answer(html, rows=rows, asked="engineer", place="Milano", limit=30)
+# wrong_rows: 30 of 30 rows are in another country than "Milano", e.g. "Rockdale, TX"
+falseok.check_answer(html, rows=[], asked="Slack", limit=20, total="ratingCount")
+# missing_rows: the page announces 24,750, 0 taken of the 20 wanted
+falseok.check_answer(html, rows=0, asked=["JFK", "LHR"])
+# wrong_page: the page never names "JFK" or "LHR"
+```
+
+All three are real, all three came back `200 OK` with nothing in the log: [is it your answer?](https://github.com/benchmarked-hq/falseok/blob/main/docs/answer.md)
+
+**Or put it in front of the scraper you already have**, in Python or Node, with nothing to change in its code:
+
+```bash
+falseok run --data products.json python scraper.py
+```
+
+```text
+60 rows saved, no errors
+
+falseok run: 64 responses from 1 site, 9 not the page although the status said OK
+  shop.example: 64 responses, 9 false OK (7 soft_block, 2 challenge [Akamai]), the first at response 3, 3.8 s into the run
+products.json: 7 of 60 rows came from a page that was not real
+    row 2: https://shop.example/dp/B0G3Y6559R  soft_block; empty here: price, rating, brand
+    ...
+```
+
+A real run of a 25-line scraper, shortened, with the shop's name changed: [falseok run](https://github.com/benchmarked-hq/falseok/blob/main/docs/run.md).
 
 ```bash
 falseok page product.html --status 200 --expect 'Add to cart'
 falseok api answer.json --expect-keys items.0.id
-falseok data today.json --vs yesterday.json
+falseok data today.json --vs yesterday.json --min-rows 100 --require price
 ```
 
 Text expectations search the source, including scripts. The path `items` accepts an empty array.
@@ -43,11 +75,11 @@ The envelope includes `schema_version` (1), `falseok_version` and `summary`. For
 printf '[]' | falseok api - --json
 ```
 
-Python and JavaScript (`npm install falseok`, the same page verdicts), zero dependencies, works with whatever fetches
+Python and JavaScript (`npm install falseok`, the same commands and the same answers), zero dependencies, works with whatever fetches
 your pages. It recognises blocks. It never tries to get around them.
 
 In a scraper, in three lines (Python 3.10+ or Node 18+; `check_response` takes the response of requests, httpx,
-aiohttp or scrapy, `checkFetch` the one of `fetch`; the dataset check `falseok data` is Python only for now):
+aiohttp or scrapy, `checkFetch` the one of `fetch`):
 
 ```python
 from falseok import check_response
@@ -59,7 +91,7 @@ print(r.ok, r.verdict, r.action)    # False challenge stop   (a normal page: Tru
   <img src="https://raw.githubusercontent.com/benchmarked-hq/falseok/main/assets/flow.png" alt="Where falseok sits: while you scrape, check_response gives a verdict and an action (keep, retry, back off, stop); after the run, falseok data compares today.jsonl with last_good.jsonl and ends ok, or with exit code 1 so you keep yesterday's file" width="880">
 </p>
 
-Latest release: **0.9.2** (19 Dec 2026): one JSON shape for every check, stricter inputs, and a new low-confidence signal for made-up addresses. [What's new](https://github.com/benchmarked-hq/falseok#whats-new) · [Changelog](https://github.com/benchmarked-hq/falseok/blob/main/CHANGELOG.md) · [Migration notes](https://github.com/benchmarked-hq/falseok/blob/main/CHANGELOG.md#092-2026-12-19)
+Latest release: **1.0.0** (24 Dec 2026): `check_answer` tells a real page that is not your answer, `falseok run` goes in front of any scraper, and verdicts, fields and exit codes stay put. [What's new](https://github.com/benchmarked-hq/falseok#whats-new) · [What 1.0 promises](https://github.com/benchmarked-hq/falseok/blob/main/docs/stability.md) · [Changelog](https://github.com/benchmarked-hq/falseok/blob/main/CHANGELOG.md)
 
 No install: the same check runs as a free actor on the Apify Store. Paste a list of URLs and get a verdict for each one:
 [Blocked Page & Fake 200 OK Checker](https://apify.com/benchmarked/blocked-page-checker).
@@ -152,7 +184,30 @@ The first five versions on an earlier fresh set and its made-up addresses:
 
 ## What's new
 
-### 0.9.2 (19 Dec 2026): one JSON shape, stricter inputs, a new signal for made-up addresses
+### 1.0.0 (24 Dec 2026): is it your answer?
+
+- **`check_answer`: the page is real, but is it yours?** A start page in place of your search, jobs from Milano, Texas,
+  a page that says 24,750 reviews when your parser took 0: [is it your answer?](https://github.com/benchmarked-hq/falseok/blob/main/docs/answer.md)
+
+- **`falseok run python scraper.py`.** Your scraper runs as it is, in Python or Node; falseok judges every response it
+  gets and lists the rows that came from block pages: [falseok run](https://github.com/benchmarked-hq/falseok/blob/main/docs/run.md).
+- **A promise.** Verdicts, actions, result fields, exit codes, the JSON output and the memory files stay the same through
+  every 1.x release, and a test in each language guards the list: [what 1.0 promises](https://github.com/benchmarked-hq/falseok/blob/main/docs/stability.md).
+- **Say what a good run holds.** `falseok data today.json --min-rows 100 --require price --require salary:0.8` fails a
+  run that brought too few rows or left a field empty, with no earlier run to compare to.
+- **The dataset check in JavaScript.** `npx falseok data` and `compare()` give the same answers as Python.
+- **A run that found nothing no longer passes.** `{"hotels": [], "count": 0}` used to count as one good row.
+- **CSV files read right.** A quoted cell with doubled quotes far into the file was cut at its comma; one real file of
+  1,000 rows was read as 3,704.
+- **JSON errors through `check_response`:** `{"error": "quota"}` with status 200 is no longer `ok`.
+
+The page rules are those of 0.9.2, and every result on the 4,200 benchmark pages is identical, so the table above holds
+for 1.0. Two changes can break a script: [changelog](https://github.com/benchmarked-hq/falseok/blob/main/CHANGELOG.md).
+
+### Earlier releases
+
+<details>
+<summary><b>0.9.2</b> (19 Dec 2026): one JSON shape, stricter inputs, a new signal for made-up addresses</summary>
 
 One release for everything since 0.8.2. Some changes break old scripts: read the
 [migration notes](https://github.com/benchmarked-hq/falseok/blob/main/CHANGELOG.md#092-2026-12-19) before you upgrade.
@@ -174,7 +229,7 @@ pages. The new signal fired once there: that set's made-up addresses are plain E
 for names that look like nothing on the site. Python and JavaScript still give the same
 verdicts. Full list: [changelog](https://github.com/benchmarked-hq/falseok/blob/main/CHANGELOG.md).
 
-### Earlier releases
+</details>
 
 <details>
 <summary><b>0.8.2</b> (12 Dec 2026): verdict fixes from real runs</summary>
@@ -511,6 +566,9 @@ falseok page page.html --url https://example.com/item/123 --final-url "/login?ne
 | `ok` | no block signal found |
 | `invalid_payload` | an API returned unusable JSON or an ordinary HTML page |
 | `missing_content` | the content you required was absent |
+| `wrong_page` | only from `check_answer`: the page never names what you asked for |
+| `wrong_rows` | only from `check_answer`: the rows are somewhere else, or about something else |
+| `missing_rows` | only from `check_answer`: the page announces more rows than your parser took |
 | `not_html` | binary or compressed data, not a page |
 | `challenge` | an anti-bot check page (the vendor is named when the HTML shows it) |
 | `captcha` | a captcha in place of the content |
@@ -647,6 +705,12 @@ Reads JSON, JSON Lines, CSV and TSV, including what Excel saves on Windows and E
 rows, fields that went empty, disappeared or froze on one value, changed types, duplicates, and block-page text that
 got parsed as data. Without `--vs` it checks the file on its own.
 
+Say what a good run holds, and no earlier run is needed:
+
+```bash
+falseok data today.json --min-rows 100 --require title --require price:0.9   # price in at least 90% of rows
+```
+
 ## In a cron job or CI
 
 Exit codes are `0` for success, `1` for a failed check, `2` for an input error and `3` for the run brake.
@@ -694,14 +758,15 @@ for issue in report.issues:
 
 - **A stress suite** written to break it: random bytes, 50 MB pages, unclosed tags, every rule's wording hidden in
   long real pages, Excel CSVs, JSON nested three levels down, a million rows. The first run found 107 failures. All
-  fixed, all still in the suite, which now holds 3,135 tests (and 580 for the JavaScript package).
+  fixed, all still in the suite, which now holds 3,162 tests (and 636 for the JavaScript package).
 - **140,000 random inputs** from property-based testing. Nothing broke.
 - **Fresh sets of pages**, one after another, from sites it had never seen. Every set that showed misses we then
   fixed became a working set, so we don't quote it as proof (the 0.2.0 and 0.3.0 benchmark sets are among them now,
   and two more fresh samples were used up while 0.4 was tuned, one more while 0.9 was). The benchmark above is a
   random sample of 4,200 of 7,385 fresh pages no earlier table, test or rule had used, scored with the code frozen.
 - **Two languages, one answer:** the JavaScript package gives the same result, field by field, as the Python one on
-  12,614 stored pages and on the 4,200 benchmark pages with and without addresses.
+  12,614 stored pages and on the 4,200 benchmark pages with and without addresses, and the same output on 18,000
+  random dataset files (JSON, JSON Lines and CSV, broken ones included).
 - **Linux, macOS and Windows, Python 3.10 to 3.14**, on every change.
 
 The whole story, failures included: [docs/testing.md](https://github.com/benchmarked-hq/falseok/blob/main/docs/testing.md).
@@ -718,7 +783,7 @@ That's the whole contribution: [docs/contributing.md](https://github.com/benchma
 
 ## Documentation
 
-[Benchmark](https://github.com/benchmarked-hq/falseok/blob/main/docs/benchmark.md) · [How it works](https://github.com/benchmarked-hq/falseok/blob/main/docs/how-it-works.md) · [Verdicts](https://github.com/benchmarked-hq/falseok/blob/main/docs/verdicts.md) ·
+[falseok run](https://github.com/benchmarked-hq/falseok/blob/main/docs/run.md) · [What 1.0 promises](https://github.com/benchmarked-hq/falseok/blob/main/docs/stability.md) · [Benchmark](https://github.com/benchmarked-hq/falseok/blob/main/docs/benchmark.md) · [How it works](https://github.com/benchmarked-hq/falseok/blob/main/docs/how-it-works.md) · [Verdicts](https://github.com/benchmarked-hq/falseok/blob/main/docs/verdicts.md) ·
 [Data checks](https://github.com/benchmarked-hq/falseok/blob/main/docs/data-checks.md) · [Signatures](https://github.com/benchmarked-hq/falseok/blob/main/docs/signatures.md) · [Testing](https://github.com/benchmarked-hq/falseok/blob/main/docs/testing.md) ·
 [Site memory](https://github.com/benchmarked-hq/falseok/blob/main/docs/memory.md) · [Probe](https://github.com/benchmarked-hq/falseok/blob/main/docs/probe.md) · [Adapters](https://github.com/benchmarked-hq/falseok/blob/main/docs/adapters.md) · [Expect](https://github.com/benchmarked-hq/falseok/blob/main/docs/expect.md) · [Run brake](https://github.com/benchmarked-hq/falseok/blob/main/docs/run-brake.md) · [API check](https://github.com/benchmarked-hq/falseok/blob/main/docs/api.md) · [Report and badge](https://github.com/benchmarked-hq/falseok/blob/main/docs/sharing.md) ·
 [JavaScript](https://github.com/benchmarked-hq/falseok/blob/main/js/README.md) · [Known limits](https://github.com/benchmarked-hq/falseok/blob/main/docs/limits.md) · [Contributing](https://github.com/benchmarked-hq/falseok/blob/main/docs/contributing.md)

@@ -7,7 +7,8 @@ const { decode } = require("./decode");
 const { urlsplit, urljoin, unquote, parseQsl, hostname } = require("./url");
 
 const PRIORITY = ["challenge", "captcha", "rate_limited", "login_wall", "consent_wall", "soft_block", "soft_404", "empty_shell"];
-const VERDICTS = ["ok", "not_html", "invalid_payload", ...PRIORITY, "http_error", "missing_content"];
+const VERDICTS = ["ok", "not_html", "invalid_payload", ...PRIORITY, "http_error", "missing_content",
+  "wrong_page", "wrong_rows", "missing_rows"]; // the last three only from checkAnswer (answer.js)
 const DEFAULT_MAX_TEXT = 3000;
 // Title rules read only the first TITLE_SCAN characters (code points) of the title; the result's title stays whole.
 const TITLE_SCAN = 10000;
@@ -1911,8 +1912,9 @@ function checkPage(html, opts = {}) {
     result.confidence = "low";
   }
   if (result.verdict === "empty_shell" && !reader.scripts) {
-    // No script at all: a browser would show the same page. A temporary status: try again later; else drop it.
-    const temporary = status !== null && ([408, 425, 429].includes(status) || status >= 500);
+    // No script at all: a browser would show the same page. A temporary status (202: accepted, not ready): try again
+    // later; else drop it.
+    const temporary = status !== null && ([202, 408, 425, 429].includes(status) || status >= 500);
     result.action = temporary ? later(result.retry_after) : "drop";
   }
   if (opts._handover) opts._handover.reader = reader; // site memory reuses the text read here
@@ -1922,6 +1924,6 @@ function checkPage(html, opts = {}) {
 module.exports = {
   checkPage, loadSignatures, VERDICTS, PRIORITY, transport, finish,
   // internal, for memory.js and api.js
-  Page, parts, pyStr, search, signal, asBytes, statusOf, headersOf, looksBinary, retryAfter, startsWithBytes,
+  Page, parts, squash, pyStr, search, signal, asBytes, statusOf, headersOf, looksBinary, retryAfter, startsWithBytes,
   HOME_PATH, LOGIN_TITLE, PACKED_HEADER, PACKED_START,
 };

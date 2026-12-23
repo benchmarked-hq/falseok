@@ -1,16 +1,17 @@
 #!/usr/bin/env node
 "use strict";
-// Command line: falseok page ... / api ... / report ... / badge ... (the same options, output and exit codes as the
-// Python package).
+// Command line: falseok run ... / page ... / api ... / report ... / badge ... / data ... (the same options, output and exit codes
+// as the Python package).
 const fs = require("fs");
 const pathlib = require("path");
 const { checkPage, checkApi, checkPagesWithMemory, SiteMemory, RunStats, loadSignatures, version } = require("../index.js");
 const { PRIORITY } = require("../lib/page");
 const { summary, buildReport, badgeSvg, badgeMarkdown, parseResults, suggestionLine } = require("../lib/report");
 const { loads } = require("../lib/pyjson");
+const { compare, parseRows } = require("../lib/data");
 const { strip, splitlines } = require("../lib/text");
 
-const USAGE = "usage: falseok [-h] [--version] {page,api,report,badge,data} ...";
+const USAGE = "usage: falseok [-h] [--version] {run,page,api,report,badge,data} ...";
 const PAGE_USAGE = "usage: falseok page [-h] [--status STATUS] [--headers FILE] [--header 'NAME: VALUE'] [--url URL]\n"
   + "                    [--final-url URL] [--signatures SIGNATURES] [--extra-signatures FILE]\n"
   + "                    [--disable ID[,ID...]] [--allow CATEGORY[,CATEGORY...]] [--min-text N] [--urls FILE]\n"
@@ -77,8 +78,63 @@ const REPORT_OPTIONS = {
 const BADGE_OPTIONS = {
   "-o": ["output", true, false, "-o/--output"], "--output": ["output", true, false, "-o/--output"], "--help": ["help", false],
 };
-// Commands that live only in the Python package for now.
-const PYTHON_ONLY = { data: "the dataset check (falseok data)" };
+const RUN_USAGE = "usage: falseok run [options] command ...";
+const RUN_HELP = `${RUN_USAGE}
+
+positional arguments:
+  command               what you type to start the scraper: node scraper.js, python scraper.py, scrapy crawl shop
+
+options:
+  -h, --help            show this help message and exit
+  --data FILE           the rows the scraper writes (.json, .jsonl, .csv, or a folder of JSON files): list the ones that
+                        came from pages that are not real
+  -o FILE, --output FILE
+                        write every result to FILE as JSON; \`falseok report FILE\` turns it into a page
+  --keep DIR            save the pages that were not real, with the reason, in DIR (at most 5 per site and verdict)
+  --disable ID[,ID...]  ignore these signal ids (repeatable)
+  --allow CATEGORY[,CATEGORY...]
+                        accept these categories, e.g. login_wall (repeatable)
+  --fail-rate RATE      exit with code 3 when more than this share of a site's last 50 addresses (0 to 1) never gave the
+                        page; without it the exit code is the command's
+  --fail-rate-min N     addresses a site needs before --fail-rate judges it (default 20)
+`;
+const RUN_OPTIONS = {
+  "--data": ["data", true], "--keep": ["keep", true], "-o": ["output", true, false, "-o/--output"], "--output": ["output", true, false, "-o/--output"],
+  "--disable": ["disable", true, true], "--allow": ["allow", true, true], "--fail-rate": ["failRate", true],
+  "--fail-rate-min": ["failRateMin", true], "-h": ["help", false], "--help": ["help", false],
+};
+const DATA_USAGE = "usage: falseok data [-h] [--vs VS] [--max-drop SHARE] [--max-empty-jump SHARE] [--max-duplicates SHARE]\n"
+  + "                    [--group GROUP] [--min-rows N] [--require FIELD[:SHARE]] [--asked TEXT]\n"
+  + "                    [--place PLACE] [--json]\n"
+  + "                    file";
+const DATA_HELP = `${DATA_USAGE}
+
+positional arguments:
+  file                  today's data: .json, .jsonl or .csv
+
+options:
+  -h, --help            show this help message and exit
+  --vs VS               the last good run, to compare against
+  --max-drop SHARE      allowed row loss (default 0.2 = 20%)
+  --max-empty-jump SHARE
+                        allowed growth of a field's empty share (default 0.15 = 15 points)
+  --max-duplicates SHARE
+                        allowed share of rows that repeat exactly (default 0.05 = 5%)
+  --group GROUP         the field that says which input a row came from (hotel, search); a value equal on all rows of one
+                        input is then not called constant
+  --min-rows N          fewer rows than this is a problem
+  --require FIELD[:SHARE]
+                        a field that must be filled in every row, or in at least this share of them (price:0.9);
+                        repeatable, or a comma list
+  --asked TEXT          the search these rows answer: not one of them holding a word of it is a problem (repeatable)
+  --place PLACE         where the rows must be, in any language: rows from elsewhere are a problem
+  --json
+`;
+const DATA_OPTIONS = {
+  "--vs": ["vs", true], "--max-drop": ["maxDrop", true], "--max-empty-jump": ["maxEmptyJump", true],
+  "--max-duplicates": ["maxDuplicates", true], "--group": ["group", true], "--min-rows": ["minRows", true],
+  "--require": ["require", true, true], "--asked": ["asked", true, true], "--place": ["place", true], "--json": ["json", false], "--help": ["help", false],
+};
 const PAGE_HELP = `${PAGE_USAGE}
 
 Is this HTML page real content or a block page?
@@ -129,12 +185,13 @@ const HELP = `${USAGE}
 Catch the 200 OK that isn't.
 
 positional arguments:
-  {page,api,report,badge,data}
+  {run,page,api,report,badge,data}
+    run                 start your scraper as it is and check every response it gets
     page                is this HTML page real content or a block page?
     api                 is this JSON answer the data, or an error dressed as 200 OK?
     report              turn \`falseok page --json\` results into one HTML page you can share
     badge               write a README badge (SVG) and print the markdown line for it
-    data                the dataset check: only in the Python package (pip install falseok)
+    data                did this dataset silently break?
 
 options:
   -h, --help            show this help message and exit
@@ -166,6 +223,14 @@ function toInt(value, name, usage) {
   return parseInt(value.trim().replace(/_/g, ""), 10);
 }
 
+/** Python's float() of an option value, or a usage error naming the option. */
+function toFloat(value, name, usage) {
+  if (!/^\s*[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?\s*$/.test(value)) {
+    throw new UsageError(`argument ${name}: invalid float value: '${value}'`, usage);
+  }
+  return Number(value);
+}
+
 /** The page subcommand's arguments as an object, with argparse's rules (unique prefixes, --opt=value, "--"). */
 function parsePage(argv) {
   const args = parseOptions(argv, PAGE_OPTIONS, PAGE_USAGE);
@@ -173,12 +238,7 @@ function parsePage(argv) {
   if (!args.files.length) throw new UsageError("the following arguments are required: files", PAGE_USAGE);
   if (args.status !== undefined) args.status = toInt(args.status, "--status", PAGE_USAGE);
   if (args.minText !== undefined) args.minText = toInt(args.minText, "--min-text", PAGE_USAGE);
-  if (args.failRate !== undefined) {
-    if (!/^\s*[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?\s*$/.test(args.failRate)) {
-      throw new UsageError(`argument --fail-rate: invalid float value: '${args.failRate}'`, PAGE_USAGE);
-    }
-    args.failRate = Number(args.failRate);
-  }
+  if (args.failRate !== undefined) args.failRate = toFloat(args.failRate, "--fail-rate", PAGE_USAGE);
   if (args.failRateMin !== undefined) args.failRateMin = toInt(args.failRateMin, "--fail-rate-min", PAGE_USAGE);
   return args;
 }
@@ -190,6 +250,21 @@ function parseApi(argv) {
   if (!args.files.length) throw new UsageError("the following arguments are required: file", API_USAGE);
   args.api = true;
   if (args.status !== undefined) args.status = toInt(args.status, "--status", API_USAGE);
+  return args;
+}
+
+/** The run subcommand's options, then the command to start: everything from the first word that is not an option. */
+function parseRun(argv) {
+  let at = 0;
+  while (at < argv.length && argv[at] !== "--" && argv[at].startsWith("-") && argv[at] !== "-") {
+    const a = argv[at];
+    const name = RUN_OPTIONS[a] ? a : Object.keys(RUN_OPTIONS).find((k) => a.startsWith("--") && k.startsWith(a));
+    at += name && RUN_OPTIONS[name][1] ? 2 : 1;
+  }
+  const args = parseOptions(argv.slice(0, at), RUN_OPTIONS, RUN_USAGE);
+  args.command = argv.slice(argv[at] === "--" ? at + 1 : at);
+  if (args.failRate !== undefined) args.failRate = toFloat(args.failRate, "--fail-rate", RUN_USAGE);
+  if (args.failRateMin !== undefined) args.failRateMin = toInt(args.failRateMin, "--fail-rate-min", RUN_USAGE);
   return args;
 }
 
@@ -212,9 +287,22 @@ function parseBadge(argv) {
   return args;
 }
 
+/** The data subcommand's arguments: one file, the thresholds and what is required. */
+function parseData(argv) {
+  const args = parseOptions(argv, DATA_OPTIONS, DATA_USAGE);
+  if (args.help) return args;
+  if (!args.files.length) throw new UsageError("the following arguments are required: file", DATA_USAGE);
+  if (args.files.length > 1) throw new UsageError(`unrecognized arguments: ${args.files.slice(1).join(" ")}`, USAGE);
+  for (const [key, name] of [["maxDrop", "--max-drop"], ["maxEmptyJump", "--max-empty-jump"], ["maxDuplicates", "--max-duplicates"]]) {
+    if (args[key] !== undefined) args[key] = toFloat(args[key], name, DATA_USAGE);
+  }
+  if (args.minRows !== undefined) args.minRows = toInt(args.minRows, "--min-rows", DATA_USAGE);
+  return args;
+}
+
 /** Options and positional arguments of one subcommand, with argparse's rules (unique prefixes, --opt=value, "--"). */
 function parseOptions(argv, OPTIONS, usage) {
-  const args = { files: [], header: [], disable: [], allow: [], expect: [], expectAll: [], json: false, emptyIsError: false, help: false };
+  const args = { files: [], header: [], disable: [], allow: [], expect: [], expectAll: [], require: [], asked: [], json: false, emptyIsError: false, help: false };
   let rest = false;
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
@@ -446,22 +534,70 @@ function readMemory(path) {
   }
 }
 
+/** The names of a repeatable comma-list option as a set, or null. */
+function names(values) {
+  const s = new Set();
+  for (const v of values) for (const x of v.split(",")) if (x.trim()) s.add(x.trim());
+  return s.size ? s : null;
+}
+
+/** The --allow categories, refused when one is unknown. */
+function categories(values) {
+  const allow = names(values);
+  const bad = Array.from(allow || []).filter((c) => !PRIORITY.includes(c)).map((c) => `'${c}'`).sort();
+  if (bad.length) throw new Error(`unknown category ${bad.join(", ")}: valid ones are ${PRIORITY.join(", ")}`);
+  return allow;
+}
+
+/** The run subcommand: start the command, judge every response it gets, print the report on err. */
+async function runCmd(args, err) {
+  const { Watch, follow, writtenRows, lines } = require("../lib/watch");
+  const { command } = args;
+  if (!command.length) throw new Error("run needs the command that starts your scraper: falseok run python scraper.py");
+  const off = names(args.disable);
+  const allow = categories(args.allow);
+  const brake = brakeLimits(args);
+  const watch = new Watch({ signatures: off ? loadSignatures({ disableIds: off }) : null, disableIds: off, allowCategories: allow, keep: Boolean(args.output), folder: args.keep });
+  let code;
+  try {
+    code = await follow(command, watch);
+  } catch (e) {
+    throw e.syscall && e.syscall.startsWith("spawn") ? new Error(`cannot start ${command[0]}: ${strerror(e)}`) : e;
+  }
+  let rows = null;
+  let total = 0;
+  const wrong = [];
+  if (args.data) {
+    try {
+      const found = writtenRows(args.data, watch.start);
+      rows = watch.rows(found);
+      total = found.length;
+    } catch (e) {
+      wrong.push({ file: args.data, verdict: null, error: e.message });
+    }
+  }
+  const report = [...lines(watch, rows, total, args.data), ...wrong.map((e) => `falseok run: ${e.error}`)];
+  let tripped = [];
+  if (brake) {
+    const stats = new RunStats(50, brake[1]);
+    for (const p of watch.last.values()) stats.add(p, p.url);
+    tripped = brakeLines(stats, brake[0]);
+  }
+  if (args.output) {
+    const run = { command, exit_code: code, unread: watch.unread, sites: watch.sites };
+    writeText(args.output, `${envelope([...watch.entries, ...wrong], { run, ...(rows ? { rows } : {}) })}\n`);
+  }
+  err(`\n${[...report, ...tripped].join("\n")}\n`);
+  return code || (wrong.length ? 2 : tripped.length ? 3 : 0);
+}
+
 /** The page subcommand: check each file, print one line (or JSON; the hint line after 100+ files on a terminal), return
  * the worst exit code. */
 function page(args, out, err, tty) {
-  const split = (values) => {
-    const s = new Set();
-    for (const v of values) for (const x of v.split(",")) if (x.trim()) s.add(x.trim());
-    return s.size ? s : null;
-  };
-  const off = split(args.disable);
+  const off = names(args.disable);
   const brake = brakeLimits(args);
   const stats = brake ? new RunStats(50, brake[1]) : null;
-  const allow = split(args.allow);
-  if (allow) {
-    const bad = Array.from(allow).filter((c) => !PRIORITY.includes(c)).map((c) => `'${c}'`).sort();
-    if (bad.length) throw new Error(`unknown category ${bad.join(", ")}: valid ones are ${PRIORITY.join(", ")}`);
-  }
+  const allow = categories(args.allow);
   const sigs = args.api ? null : loadSignatures({
     signatures: args.signatures ? readJson(args.signatures, "not valid JSON") : null,
     extraSignatures: args.extraSignatures ? readJson(args.extraSignatures, "not valid JSON") : null,
@@ -535,6 +671,40 @@ function page(args, out, err, tty) {
     if (lines.length && worst !== 2) return BRAKE;
   }
   return worst;
+}
+
+/** --require price --require salary:0.9 as a Map of field -> share; the higher share of a repeated field. */
+function requireOf(values) {
+  const wanted = new Map();
+  for (const part of values.flatMap((v) => v.split(",")).map(strip)) {
+    const [, name, share] = /^([^]*):([+-]?[0-9]*\.?[0-9]+)$/.exec(part) || [null, part, 1];
+    if (!name) throw new Error("--require needs a field name");
+    wanted.set(name, Math.max(Number(share), wanted.has(name) ? wanted.get(name) : -Infinity));
+  }
+  return wanted;
+}
+
+/** The data subcommand: check one dataset, alone or against the last good run. */
+function dataCmd(args, out, err) {
+  const read = (path) => parseRows(readFile(path), path);
+  const [file] = args.files;
+  let r;
+  try {
+    const rows = read(file);
+    const { maxDrop, maxEmptyJump, maxDuplicates, group, minRows } = args;
+    r = compare(rows, args.vs ? read(args.vs) : null, { maxDrop, maxEmptyJump, maxDuplicates, group, minRows, require: requireOf(args.require), asked: args.asked, place: args.place });
+  } catch (e) {
+    if (args.json) out(`${envelope([{ file, verdict: null, error: e.message }])}\n`);
+    err(`falseok: ${e.message.split("\n")[0]}\n`);
+    return 2;
+  }
+  if (args.json) out(`${envelope([{ file, ...r }])}\n`);
+  else {
+    out(`${r.ok ? "ok: " : "PROBLEM: "}${r.rows} rows${r.rows_before === null ? "" : ` (before: ${r.rows_before})`}\n`);
+    for (const i of r.issues) out(`  - ${i.kind}: ${i.message}\n`);
+    for (const i of r.notes) out(`  note: ${i.kind}: ${i.message}\n`);
+  }
+  return r.ok ? 0 : 1;
 }
 
 /** fs.writeFileSync of UTF-8 text whose errors read like Python's "[Errno 2] No such file or directory: 'x'". */
@@ -616,19 +786,23 @@ function expectOf(args) {
 }
 
 /** Version 1 JSON for a batch of any size. */
-function envelope(entries) {
+function envelope(entries, more = {}) {
   const results = entries.filter(r => !("error" in r));
   const errors = entries.filter(r => "error" in r);
   const verdicts = {};
-  for (const r of results) verdicts[r.verdict] = (verdicts[r.verdict] || 0) + 1;
+  for (const r of results) if (r.verdict) verdicts[r.verdict] = (verdicts[r.verdict] || 0) + 1;
   const summary = { checked: results.length, not_ok: results.filter(r => !r.ok).length, errors: errors.length, verdicts };
-  return pyJson({schema_version: 1, falseok_version: version, results, errors, summary}, new Set(["retry_after"]));
+  return pyJson({schema_version: 1, falseok_version: version, results, errors, summary, ...more}, new Set(["retry_after", "seconds"]));
 }
 
-/** Run the command line on argv; returns the exit code. out/err write text (stdout/stderr by default); tty says whether
+/** Run the command line on argv; returns the exit code (`run`: a promise of it). out/err write text (stdout/stderr by default); tty says whether
  * err is a terminal (the hint line is only printed there). */
 function main(argv = process.argv.slice(2), out = (s) => process.stdout.write(s), err = (s) => process.stderr.write(s),
   tty = Boolean(process.stderr.isTTY)) {
+  const failed = (e) => {
+    err(`falseok: ${e && e.message ? e.message : e}\n`);
+    return 2;
+  };
   try {
     const cmd = argv.find((a) => !a.startsWith("-"));
     const at = cmd === undefined ? argv.length : argv.indexOf(cmd);
@@ -644,19 +818,17 @@ function main(argv = process.argv.slice(2), out = (s) => process.stdout.write(s)
       throw new UsageError(`unrecognized arguments: ${a}`, USAGE);
     }
     if (cmd === undefined) throw new UsageError("the following arguments are required: cmd", USAGE);
-    if (PYTHON_ONLY[cmd]) {
-      err(`falseok: ${PYTHON_ONLY[cmd]} is only in the Python package: pip install falseok\n`);
-      return 2;
-    }
     // name -> [parse, help, run]
     const COMMANDS = {
+      run: [parseRun, RUN_HELP, (a) => runCmd(a, err).catch(failed)],
       page: [parsePage, PAGE_HELP, (a) => page(a, out, err, tty)],
       api: [parseApi, API_HELP, (a) => page(a, out, err, tty)],
       report: [parseReport, REPORT_HELP, (a) => reportCmd(a, out)],
       badge: [parseBadge, BADGE_HELP, (a) => badgeCmd(a, out)],
+      data: [parseData, DATA_HELP, (a) => dataCmd(a, out, err)],
     };
     if (!Object.prototype.hasOwnProperty.call(COMMANDS, cmd)) {
-      throw new UsageError(`argument cmd: invalid choice: '${cmd}' (choose from 'page', 'api', 'report', 'badge', 'data')`, USAGE);
+      throw new UsageError(`argument cmd: invalid choice: '${cmd}' (choose from 'run', 'page', 'api', 'report', 'badge', 'data')`, USAGE);
     }
     const [parse, help, run] = COMMANDS[cmd];
     const args = parse(argv.slice(at + 1));
@@ -670,14 +842,13 @@ function main(argv = process.argv.slice(2), out = (s) => process.stdout.write(s)
       out(envelope([{ file: null, verdict: null, error: e.message }]) + "\n");
     }
     if (e instanceof UsageError) {
-      const SUBS = { [PAGE_USAGE]: " page", [API_USAGE]: " api", [REPORT_USAGE]: " report", [BADGE_USAGE]: " badge" };
+      const SUBS = { [RUN_USAGE]: " run", [PAGE_USAGE]: " page", [API_USAGE]: " api", [REPORT_USAGE]: " report", [BADGE_USAGE]: " badge", [DATA_USAGE]: " data" };
       const sub = SUBS[e.usage] || "";
       err(`${e.usage}\nfalseok${sub}: error: ${e.message}\n`);
       return 2;
     }
     if (e && e.code === "EPIPE") return 0;
-    err(`falseok: ${e && e.message ? e.message : e}\n`);
-    return 2;
+    return failed(e);
   }
 }
 
@@ -687,7 +858,7 @@ if (require.main === module) {
     if (e.code === "EPIPE") process.exit(0);
     throw e;
   });
-  process.exitCode = main();
+  Promise.resolve(main()).then((code) => { process.exitCode = code; });
 }
 
 module.exports = { main, pyJson, pyFloat, pyG };

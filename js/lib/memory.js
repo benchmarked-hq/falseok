@@ -676,8 +676,9 @@ class SiteMemory {
   /** checkPage with the site's memory for an HTTP client's response, read as checkResponse does; options as
    * checkPage's, learn included. */
   checkResponse(res, body, opts) {
-    const [html, rest] = require("./adapters").responseValues(res, body, opts);
-    return this.checkPage(html, rest);
+    const { jsonError, responseValues } = require("./adapters");
+    const [html, rest] = responseValues(res, body, opts);
+    return jsonError(this.checkPage(html, rest), html, rest);
   }
 
   checkPage(html, opts = {}) {
@@ -817,4 +818,4 @@ function checkPagesWithMemory(items, options = {}) {
   });
 }
 
-module.exports = { SiteMemory, checkPagesWithMemory, simhash, pathKey, pyLower, own };
+module.exports = { SiteMemory, checkPagesWithMemory, simhash, pathKey, pyLower, own, reprStr, typeName, isDict, byCodePoint };
