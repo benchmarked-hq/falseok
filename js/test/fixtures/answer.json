@@ -3232,6 +3232,35 @@
   ]
  },
  {
+  "name": "a named total in a part about the list that holds a list of tags",
+  "body": "{\"reviews\": [{\"id\": 1}, {\"id\": 2}], \"metadata\": {\"reviewsCount\": 700, \"experiments\": [], \"reviewTags\": [{\"name\": \"LOCATION\", \"count\": 488}]}}",
+  "options": {
+   "rows": 2,
+   "limit": 10,
+   "total": "reviewsCount"
+  },
+  "verdict": "missing_rows",
+  "reason": "the page announces 700, 2 taken of the 10 wanted",
+  "confidence": "medium",
+  "action": "drop",
+  "signals": [
+   "rows-short"
+  ]
+ },
+ {
+  "name": "a total nobody named, in a part that holds another list",
+  "body": "{\"rooms\": [{\"id\": 1}, {\"id\": 2}], \"info\": {\"totalCount\": 700, \"offers\": [{\"id\": 9}]}}",
+  "options": {
+   "rows": 2,
+   "limit": 10
+  },
+  "verdict": "ok",
+  "reason": "no block signal found",
+  "confidence": "medium",
+  "action": "keep",
+  "signals": []
+ },
+ {
   "name": "a named total in a part of its own",
   "body": "{\"product\": {\"name\": \"Shoes\", \"rating\": {\"reviewCount\": 500}}, \"reviews\": []}",
   "options": {

@@ -54,6 +54,14 @@ class Answer(unittest.TestCase):
         falseok.check_answer(body, rows=0)
         self.assertLess(time.perf_counter() - start, 2)  # it took 8 seconds when every list read its whole parent again
 
+    def test_many_words_stay_fast(self):
+        text = "<p>Café, 12 €.</p> " * 6000
+        asked = [f"zxqv{i}" for i in range(19)]
+        start = time.perf_counter()
+        r = falseok.check_answer(text, rows=[{"title": text}] * 12, asked=asked)
+        self.assertEqual(r.verdict, "wrong_rows")
+        self.assertLess(time.perf_counter() - start, 3)  # it took 6 seconds when the rows were read again for every word
+
     def test_data_command(self):
         rows = [{"title": f"Engineer {i}", "location": "Austin, TX"} for i in range(12)]
         with tempfile.TemporaryDirectory() as d:

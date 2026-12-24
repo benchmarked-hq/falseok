@@ -31,8 +31,9 @@ MIN_ROWS = 10
 FAR_IN = 40
 
 _MARKS = re.compile("[\u0300-\u036f]+")
-_NOT_WORD = re.compile(r"[\W_]+")
-_LETTERS = str.maketrans({"ß": "ss", "ł": "l", "ø": "o", "đ": "d", "ð": "d", "æ": "ae", "œ": "oe", "ı": "i", "þ": "th"})
+_NOT_WORD = re.compile(r"[^\w\x00-\x7f]+")  # the ASCII ones: _SPACES
+_SPACES = bytes(c if c > 127 or chr(c).isalnum() else 32 for c in range(256))
+_LETTERS = {"ß": "ss", "ł": "l", "ø": "o", "đ": "d", "ð": "d", "æ": "ae", "œ": "oe", "ı": "i", "þ": "th"}
 # Scripts written without spaces between words, or that glue the article to the word.
 _UNSPACED = re.compile("[\u0590-\u06ff\u0e00-\u0eff\u1000-\u109f\u1780-\u17ff\u2e80-\u9fff\uac00-\ud7af\uf900-\ufaff]")
 _SCRIPTS = re.compile(f"(?<=[a-z0-9])(?={_UNSPACED.pattern})|(?<={_UNSPACED.pattern})(?=[a-z0-9])")
@@ -103,11 +104,15 @@ def fold(text: str) -> str:
     script without spaces stands alone: "高级Python开发" -> "高级 python 开发"."""
     text = text.lower()
     if not text.isascii():
-        text = _MARKS.sub("", unicodedata.normalize("NFKD", text.replace("™", " "))).translate(_LETTERS)
+        text = _MARKS.sub("", unicodedata.normalize("NFKD", text.replace("™", " ")))
+        for letter, plain in _LETTERS.items():  # str.translate is 30 times slower on a page
+            text = text.replace(letter, plain)
         text = unicodedata.normalize("NFC", text)  # Korean syllables whole again
         if _UNSPACED.search(text):
             text = _SCRIPTS.sub(" ", text)
-    return _NOT_WORD.sub(" ", text).strip()
+        text = _NOT_WORD.sub(" ", text)
+    # As bytes: one pass in C for the ASCII separators, five times faster than a regex.
+    return " ".join(text.encode("utf-8", "surrogatepass").translate(_SPACES).decode("utf-8", "surrogatepass").split())
 
 
 @lru_cache(maxsize=1)
@@ -297,11 +302,12 @@ def wrong_rows(rows: list, asked: list, place) -> Signal | None:
         city = _places()[1].get(fold(place.split(",")[0]))
         if city and city[0] in wanted:
             towns = [r for r in rows if _says_town(r)]
-            if len(towns) >= MIN_ROWS and not any(_holds(fold(t), n) for r in rows for t in _own_texts(r) for n in city[1]):
+            if len(towns) >= MIN_ROWS and not any(_holds(t, n) for r in rows for t in map(fold, _own_texts(r)) for n in city[1]):
                 common = Counter(_most_said(_where(r)) for r in towns).most_common(1)[0][0]
                 return Signal("rows-elsewhere", "wrong_rows", f"none of {len(towns)} rows is in \"{place}\", e.g. \"{common[:60]}\"")
     if len(rows) >= MIN_ROWS:
-        lost = [a for a in asked if not _rows_name(rows, a)]
+        read = _Rows(rows)
+        lost = [a for a in asked if not read.names(a)]
         if lost:
             return Signal("rows-unrelated", "wrong_rows", f"none of {len(rows)} rows holds a word of \"{lost[0]}\"")
     return None
@@ -312,8 +318,19 @@ def _own_texts(row: dict) -> list:
     return [t for k, t, _ in _texts(row) if not _field_words(k) & _ECHO_FIELDS]
 
 
-def _rows_name(rows: list, asked: str) -> bool:
-    return any(_named(fold(" ".join(_own_texts(r))), asked, inside=True) for r in rows)
+class _Rows:
+    """The rows folded, each one once and only when needed, however many texts are looked for in them."""
+
+    def __init__(self, rows: list) -> None:
+        self.rows, self.folded = rows, []
+
+    def names(self, asked: str) -> bool:
+        for n, row in enumerate(self.rows):
+            if n == len(self.folded):
+                self.folded.append(fold(" ".join(_own_texts(row))))
+            if _named(self.folded[n], asked, inside=True):
+                return True
+        return False
 
 
 def _count(value):
@@ -328,8 +345,9 @@ def _has(part: dict, words: frozenset) -> bool:
 def _json_total(data, taken: int, key=None):
     """The total a JSON answer gives for its list: read next to the list, above it, or in a part about it (meta,
     pageInfo), never in the rows or beside another list. The list is one as long as what was taken, else any; when several
-    could be it, each must have a total, and the smallest counts. A key the caller named may also stand in a part that
-    holds no rows ("rating"), unless that part is somebody else's ("seller", "related")."""
+    could be it, each must have a total, and the smallest counts. A part about the list that holds a list itself may speak
+    of that one: only a key the caller named is read there ("metadata": {"reviewsCount": 700, "reviewTags": [...]}). Such a
+    key may also stand in a part that holds no rows ("rating"), unless that part is somebody else's ("seller", "related")."""
     lists, apart = [], set()  # (not of records?, the parts that hold it from the outside in, its length)
 
     def walk(node, above, others=False):
@@ -344,7 +362,7 @@ def _json_total(data, taken: int, key=None):
 
     def beside(holder):
         """(the smallest total next to a list: in the part that holds it and in the parts there about it, is the key there?)"""
-        about = [v for k, v in holder.items() if isinstance(v, dict) and _ABOUT.fullmatch(k) and not any(isinstance(x, list) for x in v.values())]
+        about = [v for k, v in holder.items() if isinstance(v, dict) and _ABOUT.fullmatch(k) and (key or not any(isinstance(x, list) for x in v.values()))]
         money = _has(holder, _SUMS)
         found = []
         for part, summed in ((holder, money), *((p, money or _has(p, _SUMS | _VOTES)) for p in about)):
@@ -395,9 +413,9 @@ class _Page:
         self.text, self.folded = _without_address(text, url), None
 
     def names(self, asked: str) -> bool:
-        # As written, most often: ten times faster than folding a page of 2 MB. Only between plain characters: next to an
-        # accent, an entity ("&copy;", "caf&eacute;") or an escape ("\\new") the folded page decides.
-        for pattern in _patterns(asked):
+        # As written, most often: faster than folding a page of 2 MB, until it is folded. Only between plain characters: next
+        # to an accent, an entity ("&copy;", "caf&eacute;") or an escape ("\\new") the folded page decides.
+        for pattern in _patterns(asked) if self.folded is None else ():
             if all(w.isascii() and re.search(_BEFORE + (r"[\x00-/:-@\[-`{-\x7f]+" + _BEFORE).join(w.split()) + (_AFTER if whole else ""),
                                              self.text, re.I) for w, whole in pattern):
                 return True
@@ -433,9 +451,8 @@ def _lines(shown: str) -> list:
     return [unescape(n) for n in _LINE.findall(shown)]
 
 
-def _found_none(text: str, title: str) -> bool:
+def _found_none(shown: str, title: str) -> bool:
     """Does the page say that it found nothing (in its markup, with a count of 0, or in words), and not for another search?"""
-    shown = _Reader(text).shown
     lines = _lines(shown)
     said = [n for n in lines if _ZERO.search(n) or _NO_RESULTS.search(n) or not re.search("[1-9]", n) and _NONE_SAID.search(f" {fold(n)} ")]
     if any(map(_QUOTED.search, (title, *said))) or any(map(_QUOTED_LINE.search, lines)):
@@ -500,6 +517,7 @@ def check_answer(body, *, rows=None, asked=None, place=None, limit=None, total=N
     if not result.ok:
         return result
     text = body if isinstance(body, str) else decode_html(body, _headers(options.get("headers")).get("content-type"))
+    shown = lru_cache(maxsize=1)(lambda: _Reader(text).shown)  # read once, and only when needed
 
     def verdict(signal: Signal, confidence: str, action: str) -> PageResult:
         result.signals.append(signal)
@@ -509,14 +527,15 @@ def check_answer(body, *, rows=None, asked=None, place=None, limit=None, total=N
     rows = [r for r in rows if isinstance(r, dict)] if isinstance(rows, (list, tuple)) else []
     if asked and (len(rows) >= MIN_ROWS or not rows and result.content_kind == "html"):  # an empty JSON answer names nothing
         page = _Page(text, options.get("url"))
-        lost = [a for a in asked if not page.names(a) and not _rows_name(rows, a)]
+        read = _Rows(rows)
+        lost = [a for a in asked if not page.names(a) and not read.names(a)]
         if lost:
             what = " or ".join(f'"{w[:60]}"' for w in lost[:3])
             if rows:
                 return verdict(Signal("rows-unrelated", "wrong_rows", f"neither the page nor its {len(rows)} rows name {what}"),
                                "medium", "drop")
             signal = Signal("asked-not-named", "wrong_page", f"the page never names {what}")
-            if taken or not _at_the_search(result, text, lost, options.get("url"), options.get("final_url")) or not _found_none(text, result.title):
+            if taken or not _at_the_search(result, text, lost, options.get("url"), options.get("final_url")) or not _found_none(shown(), result.title):
                 return verdict(signal, "medium" if taken else "high", "retry")
             result.signals.append(signal)  # an empty results page that does not repeat the search
     signal = wrong_rows(rows, [], place)
@@ -525,7 +544,7 @@ def check_answer(body, *, rows=None, asked=None, place=None, limit=None, total=N
     if taken is not None and (total is None or isinstance(total, str)):
         later = _LATER.search(options.get("url") or "") if isinstance(options.get("url"), str) else None
         read = None if later else _total(text, taken, total)
-        if read and not taken and total is None and result.content_kind == "html" and any(map(_NO_RESULTS.search, _lines(_Reader(text).shown))):
+        if read and not taken and total is None and result.content_kind == "html" and any(map(_NO_RESULTS.search, _lines(shown()))):
             read = None  # "No results": the number is of something else, a setting of the search box
         total = read
     if total and taken is not None and taken < min(total, limit if limit is not None else 1):

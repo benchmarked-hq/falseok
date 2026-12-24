@@ -48,6 +48,15 @@ test("many lists stay fast", () => {
   assert.ok(performance.now() - start < 2000); // it took 20 seconds when every list read its whole parent again
 });
 
+test("many words stay fast", () => {
+  const text = "<p>Café, 12 €.</p> ".repeat(6000);
+  const asked = Array.from({ length: 19 }, (_, i) => `zxqv${i}`);
+  const start = performance.now();
+  const r = f.checkAnswer(text, { rows: Array(12).fill({ title: text }), asked });
+  assert.equal(r.verdict, "wrong_rows");
+  assert.ok(performance.now() - start < 1000); // it took 2 seconds when the rows were read again for every word
+});
+
 test("falseok data --asked --place", () => {
   const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "falseok-")), "rows.json");
   fs.writeFileSync(file, JSON.stringify(Array.from({ length: 12 }, (_, i) => ({ title: `Engineer ${i}`, location: "Austin, TX" }))));

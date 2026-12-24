@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.0.1 (2026-12-24)
+
+### Fixed
+
+- `check_answer`: a total you name (`total="reviewsCount"`) is read again when the part that holds it also holds a list
+  (`"metadata": {"reviewsCount": 700, "reviewTags": [...]}`). 2 reviews taken where 10 were asked is `missing_rows` on 25 of
+  25 answers of one site; 1.0.0 caught none. A total nobody named, in such a part, is still not read: it may count the
+  other list.
+- `check_answer` is faster on long pages, in both languages: accents and separators are cleaned in fewer passes, and each
+  row is read once however many texts `asked` holds. The verdicts are the same.
+
 ## 1.0.0 (2026-12-24)
 
 The names, fields, exit codes and file formats are now a promise for every 1.x release: docs/stability.md. Page rules

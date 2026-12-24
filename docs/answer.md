@@ -96,7 +96,8 @@ reported.
 - **In a JSON answer** the total must stand next to the list, above it or in a part about it (`pagination`, `meta`). Totals
   inside the rows, or beside another list, do not count, and when several lists could be yours each must have one. Nor does a plain `total` next to a `currency` or a `subtotal`: that
   is a sum of money. Lists of errors or filters are not taken for the rows. The smallest wins when there are several. A
-  key you name may also stand in a part of its own (`"rating": {"reviewCount": 500}`).
+  key you name may also stand in a part of its own (`"rating": {"reviewCount": 500}`), or in a part about the list that
+  holds a list itself (`"metadata": {"reviewsCount": 700, "reviewTags": [...]}`).
 - **In a page** it is read from the JSON inside it. A name that comes with different values is no total. When you took 0
   rows and the page says "No results", it is not read, unless you name the key.
 - **Reviews, ratings, offers:** such a count often belongs to one row of a list, so it is read only when you name it:
@@ -160,11 +161,10 @@ What our own scrapers got on 23 December 2026, and the runs where these faults c
 | jobs from the wrong place | 9 of 9 searches | 0 of 20 searches |
 | rows of about 25 other scrapers | | 0 of 82 runs |
 | a page with 24,750 reviews, none taken (`total="ratingCount"`) | yes | 0 of 13 searches that truly found nothing |
-| 2 reviews taken where 10 were asked (`total="reviewsCount"`) | **0 of 25** | 0 of 25 whole answers |
+| 2 reviews taken where 10 were asked (`total="reviewsCount"`) | 25 of 25 (0 in 1.0.0) | 0 of 25 whole answers |
 
-Both false alarms were a search for `nurse` in Norway: the site had translated it by itself. The 25 short lists pass because that
-site gives its total in a part that also holds a list of tags (see the limits). On the lists of 17 sites the total is found by itself
-on 9.
+Both false alarms were a search for `nurse` in Norway: the site had translated it by itself. On the lists of 17 sites the total is
+found by itself on 9.
 
 ## Limits
 
@@ -172,8 +172,8 @@ on 9.
   taken, look at the page once before you trust the verdict.
 - **A wrong page can pass:** 22 of 111 and 26 of 108 sites that ignored the search stayed `ok`. So does another page that says
   "nothing found" at the address of your search; look for `asked-not-named` in `signals`.
-- **A total beside another list** is not read, even when you name its key: `"metadata": {"reviewsCount": 700, "reviewTags": [...]}`.
-  Pass the number yourself.
+- **A total in a part that also holds another list** (`"info": {"totalCount": 700, "offers": [...]}`) is not read by itself: it may
+  count that list. Name its key, or pass the number yourself.
 - **A setting read as a total:** 3 of 1,770 real results pages, all of which had found nothing, were called `missing_rows` for a number
   that belongs to something else on the page.
 - **A site that translates your search** never names it as you wrote it. Pass `asked` in the site's language, or leave it

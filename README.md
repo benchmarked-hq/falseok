@@ -110,7 +110,7 @@ print(r.ok, r.verdict, r.action)    # False challenge stop   (a normal page: Tru
   <img src="https://raw.githubusercontent.com/benchmarked-hq/falseok/main/assets/flow.png" alt="Where falseok sits: while you scrape, check_response gives a verdict and an action (keep, retry, back off, stop); after the run, falseok data compares today.jsonl with last_good.jsonl and ends ok, or with exit code 1 so you keep yesterday's file" width="880">
 </p>
 
-Latest release: **1.0.0** (24 Dec 2026): `check_answer` tells a real page that is not your answer, `falseok run` goes in front of any scraper, and verdicts, fields and exit codes stay put. [What's new](https://github.com/benchmarked-hq/falseok#whats-new) · [What 1.0 promises](https://github.com/benchmarked-hq/falseok/blob/main/docs/stability.md) · [Changelog](https://github.com/benchmarked-hq/falseok/blob/main/CHANGELOG.md)
+Latest release: **1.0.1** (24 Dec 2026), a faster `check_answer` that finds a total you name beside a list of tags. New in 1.0: `check_answer` tells a real page that is not your answer, `falseok run` goes in front of any scraper, and verdicts, fields and exit codes stay put. [What's new](https://github.com/benchmarked-hq/falseok#whats-new) · [What 1.0 promises](https://github.com/benchmarked-hq/falseok/blob/main/docs/stability.md) · [Changelog](https://github.com/benchmarked-hq/falseok/blob/main/CHANGELOG.md)
 
 No install: the same check runs as a free actor on the Apify Store. Paste a list of URLs and get a verdict for each one:
 [Blocked Page & Fake 200 OK Checker](https://apify.com/benchmarked/blocked-page-checker).
@@ -202,6 +202,13 @@ The first five versions on an earlier fresh set and its made-up addresses:
 </p>
 
 ## What's new
+
+### 1.0.1 (24 Dec 2026)
+
+- **Cut lists are found again when you name the total.** With `total="reviewsCount"`, 2 reviews taken where 10 were asked is
+  `missing_rows` on 25 of 25 answers of one site; 1.0.0 missed them all, because that total stood beside a list of tags.
+- **`check_answer` is faster on long pages:** 1 million characters in 124 ms instead of 206 in Python, 38 instead of 101 in
+  JavaScript. On 7,308 pages every other verdict is the same.
 
 ### 1.0.0 (24 Dec 2026): is it your answer?
 
