@@ -1926,4 +1926,6 @@ module.exports = {
   // internal, for memory.js and api.js
   Page, parts, squash, pyStr, search, signal, asBytes, statusOf, headersOf, looksBinary, retryAfter, startsWithBytes,
   HOME_PATH, LOGIN_TITLE, PACKED_HEADER, PACKED_START,
+  // and for answer.js
+  addresses, termKept, INPUT_NAME, INPUT_TAG, INPUT_VALUE, NO_RESULTS,
 };

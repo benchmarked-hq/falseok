@@ -15,8 +15,13 @@ such pages still got a sure `ok`, against 242 without it. On a site it has not s
 **The right site, the wrong page, at the right address.** A travel search we follow answered some of its search addresses
 with its own start page: status 200, no redirect, and the same `og:url` as the real results page. Nothing on the page
 says it is the wrong one, so `check_page` says `ok`. You know what you asked for:
-`check_answer(html, rows=0, asked=["JFK", "LHR"])` calls the start page `wrong_page` and keeps the results page `ok`. See
-[answer](answer.md).
+`check_answer(html, url=url, rows=0, asked=["JFK", "LHR"])` calls the start page `wrong_page` and keeps the results page `ok`. It is
+not sure either: on two sets of new sites it caught 89 of 111 and 82 of 108 that had ignored the search, and called 12 of 954 and 4
+of 816 real results pages wrong. Without `url` it does no better than looking for the word in the page. See [answer](answer.md#measured).
+
+**Rows from the wrong place, rows left behind.** `check_answer` judges a place mostly by its country, so a bare city name is weak:
+handed rows from another country, it caught 90% when the place was written `Austin, TX` and 48% when it was only `Oslo`. It reads a
+total from JSON, not from a sentence: it found the total by itself on 9 of 259 pages that wrote one in their text. Pass `total`.
 
 **Pages that need JavaScript.** falseok reads the HTML you give it; it runs no scripts. A page whose content is built
 by its scripts arrives as a menu and a footer: falseok calls it `empty_shell` with `action: render_js` when it can tell;

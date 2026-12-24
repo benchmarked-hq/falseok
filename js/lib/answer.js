@@ -1,19 +1,40 @@
 "use strict";
 // checkAnswer: a page can be real and still not be your answer. Three questions, asked after your parser ran:
 // 1. Is it your page? A results page, even an empty one, names what was asked for; one that does not is another page
-//    of the site: wrong_page.
+//    of the site: wrong_page. Some empty results pages name nothing either: at the address of the search, a page
+//    that says it found nothing only gets a note.
 // 2. Are the rows what you asked for? Rows that say where they are, and are elsewhere: wrong_rows.
 // 3. Did you take them all? The page announces 24,750 and the parser took 0: missing_rows.
 // The Python package's answer.py: same thresholds, same words.
-const { checkPage, headersOf } = require("./page");
+const { checkPage, headersOf, Page, addresses, parts, termKept, HOME_PATH, INPUT_NAME, INPUT_TAG, INPUT_VALUE, NO_RESULTS } = require("./page");
 const { jsonError } = require("./adapters");
 const { decode } = require("./decode");
-const { cpLen, cpSlice, unescape } = require("./text");
-const { escape } = require("./pyre");
+const { cpLen, cpSlice, rstripChars, split, strip, unescape } = require("./text");
+const { escape, rx } = require("./pyre");
 
 const MIN_KNOWN = 5; // rows whose country can be read before the place is judged by country
 const MIN_ROWS = 10; // rows before "none of them names it" means something
 const FAR_IN = 40; // a list that stops this far in may be the site's own limit: a note, not a verdict
+
+// A page that found nothing. Its own markup says so in English, whatever its language: class="search-no-results", "not-found".
+const NONE_CLASS = rx("(?:^|[-_])(?:(?:not|no|nothing)[-_]?(?:[a-z]+[-_]?)?found|(?:no|zero|empty)[-_]?(?:search[-_]?)?results?|"
+  + "no[-_]?(?:products?|records?|posts?|hits|matches|articles?)|(?:results?|search)[-_]+empty)(?:[-_]|\\Z)", "", "");
+const CLASSES = rx("[ \\t\\r\\n\"'](?:class|id)[ \\t\\r\\n]*=[ \\t\\r\\n]*(?:\"([^\"<>]*)\"|'([^'<>]*)')", "i");
+const LINE = rx(">([^<>]{2,160})(?=<)");
+// "0 products", in any language; not "1.0 inches" nor "[0] name".
+const ZERO = rx("(?:^|[ (\t\r\n\u00a0])0[ \u00a0](?:[A-Za-z]|[^\u0000-\u00bf]){3}", "", "");
+// And how people read it, folded: the word "found" of each language, or its usual "no results".
+const NONE_SAID = rx(" (?:found |nothing match|not match|no match|gefunden|kein[a-z]* (?:ergebnis|treffer|artikel|produkt)|gevonden|"
+  + "trouvee?s? |aucun[a-z]* (?:resultat|produit)|encontrad|encontram|encontraro|encontrou|nenhum|ningun|sin result|trobat|"
+  + "trovat|nessun|gasit|nici ?un|znalez|brak (?:wynik|produkt)|nalezen|nenalez|nenasl|najden|nenajd|nenaj|(?:zadn|"
+  + "ziadn)[a-z]* (?:vysled|produkt)|pronaden|pronasli|nema (?:rezult|proizvod)|rasta |nerasta |nera |atrast|neatr|talalat|"
+  + "loytyn|loytyi|loydet|leitud|hittad|ing(?:a|en) (?:traff|treff|result)|funnet|fundet|bulunam|bulunma|tim thay|"
+  + "ditemukan|dijumpai|наиден|нашл|знаиден|намерен|открит|няма резулт|нема резулт|пронађен|βρεθηκ)|見つかりませ|ありませ|找不到|未找到|没有|"
+  + "沒有|없습니다|یافت|پیدا|נמצא|אין תוצ|العثور", "", "");
+// A search in quotation marks: No results for "garden". QUOTED_LINE: a line that is nothing else.
+const QUOTED = rx("(?:^|"
+  + "[ (:\u00a0])[\"'\u201c\u201d\u201e\u2018\u2019\u00ab\u00bb][^ \"'\u2018-\u201e\u00ab\u00bb][^\"'\u2018-\u201e\u00ab\u00bb]{1,60}[\"'\u201c\u201d\u201e\u2018\u2019\u00ab\u00bb](?:\\Z|[ ).,:!\u00a0])", "", "");
+const QUOTED_LINE = rx("^[ \t\r\n]*[\"'\u201c\u201d\u201e\u2018\u2019\u00ab\u00bb][^ \"'\u2018-\u201e\u00ab\u00bb][^\"'\u2018-\u201e\u00ab\u00bb]{1,60}[\"'\u201c\u201d\u201e\u2018\u2019\u00ab\u00bb][ \t\r\n]*\\Z", "", "");
 
 const LETTERS = { ß: "ss", ł: "l", ø: "o", đ: "d", ð: "d", æ: "ae", œ: "oe", ı: "i", þ: "th" };
 // Scripts written without spaces between words, or that glue the article to the word.
@@ -349,6 +370,37 @@ function pageText(text, url) {
   return fold(text);
 }
 
+const linesOf = (shown) => [...shown.matchAll(LINE)].map((m) => unescape(m[1]));
+
+/** Does the page say that it found nothing (in its markup, with a count of 0, or in words), and not for another search? */
+function foundNone(text, title) {
+  const { shown } = new Page(text);
+  const lines = linesOf(shown);
+  const said = lines.filter((n) => ZERO.test(n) || NO_RESULTS.test(n) || (!/[1-9]/.test(n) && NONE_SAID.test(` ${fold(n)} `)));
+  if ([title, ...said].some((n) => QUOTED.test(n)) || lines.some((n) => QUOTED_LINE.test(n))) return false;
+  return said.length > 0 || [...shown.matchAll(CLASSES)].some((m) => split((m[1] || m[2] || "").toLowerCase()).some((w) => NONE_CLASS.test(w)));
+}
+
+/** Was the search in the address, and does nothing show that another page came: the start page, a redirect that lost the
+ * search, a page that gives another address as its own, a search box that holds another search? */
+function atTheSearch(result, text, asked, url, finalUrl) {
+  const [was, final] = addresses(url, finalUrl);
+  const at = final || was;
+  if (!was || HOME_PATH.test(was[1]) || !asked.every((a) => termKept(a, was) && termKept(a, at))) return false;
+  const bare = (p) => rstripChars(p[1], "/");
+  const own = result.canonical_url ? parts(result.canonical_url) : null;
+  if (own && ![bare(was), bare(at)].includes(bare(own))) return false;
+  const plain = (s) => split(s.toLowerCase()).join(" ");
+  const words = new Set(asked.map(plain));
+  const keys = new Set(was[2].filter(([, v]) => words.has(plain(v))).map(([k]) => k));
+  for (const [tag] of text.matchAll(INPUT_TAG)) {
+    const name = INPUT_NAME.exec(tag);
+    const value = INPUT_VALUE.exec(tag);
+    if (name && value && keys.has(name[1]) && strip(value[2])) return false; // one that held this search would name it
+  }
+  return true;
+}
+
 /** Python's quote(text, safe=""). */
 const quote = (text) => encodeURIComponent(text.toWellFormed ? text.toWellFormed() : text).replace(/[!'()*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`);
 
@@ -393,7 +445,11 @@ function checkAnswer(body, options = {}) {
     if (lost.length) {
       const what = lost.slice(0, 3).map((w) => `"${cpSlice(w, 60)}"`).join(" or ");
       if (list.length) return verdict("rows-unrelated", "wrong_rows", `neither the page nor its ${list.length} rows name ${what}`, "medium", "drop");
-      return verdict("asked-not-named", "wrong_page", `the page never names ${what}`, taken ? "medium" : "high", "retry");
+      const detail = `the page never names ${what}`;
+      if (taken || !atTheSearch(result, text, lost, own.url, own.finalUrl) || !foundNone(text, result.title)) {
+        return verdict("asked-not-named", "wrong_page", detail, taken ? "medium" : "high", "retry");
+      }
+      result.signals.push({ id: "asked-not-named", category: "wrong_page", detail, vendor: null }); // an empty results page that does not repeat the search
     }
   }
   const off = wrongRows(list, [], place);
@@ -401,6 +457,9 @@ function checkAnswer(body, options = {}) {
   let total = given;
   if (taken !== null && (given === null || typeof given === "string")) {
     total = typeof own.url === "string" && LATER.test(own.url) ? null : announced(text, taken, given);
+    if (total && !taken && given === null && result.content_kind === "html" && linesOf(new Page(text).shown).some((n) => NO_RESULTS.test(n))) {
+      total = null; // "No results": the number is of something else, a setting of the search box
+    }
   }
   if (total && taken !== null && taken < Math.min(total, limit === null ? 1 : limit)) {
     const detail = `the page announces ${thousands(total)}, ${thousands(taken)} taken${limit === null ? "" : ` of the ${thousands(limit)} wanted`}`;

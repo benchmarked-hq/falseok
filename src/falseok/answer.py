@@ -1,7 +1,8 @@
 """check_answer: a page can be real and still not be your answer. Three questions, asked after your parser ran:
 
 1. Is it your page? A results page, even an empty one, names what was asked for. A page that does not is
-   another page of the site (its start page, a listing for somewhere else): wrong_page.
+   another page of the site (its start page, a listing for somewhere else): wrong_page. Some empty results pages
+   name nothing either: at the address of the search, a page that says it found nothing only gets a note.
 2. Are the rows what you asked for? Rows that say where they are, and are elsewhere: wrong_rows.
 3. Did you take them all? The page announces 24,750 and the parser took 0: missing_rows.
 
@@ -18,7 +19,8 @@ from functools import lru_cache
 from urllib.parse import quote
 
 from .adapters import json_error
-from .page import PageResult, Signal, _headers, _names, check_page, decode_html, unescape
+from .page import (_HOME_PATH, _INPUT_NAME, _INPUT_TAG, _INPUT_VALUE, _NO_RESULTS, PageResult, Signal, _addresses, _headers,
+                   _names, _Page as _Reader, _parts as _address, _term_kept, check_page, decode_html, unescape)
 
 # MIN_KNOWN: rows whose country can be read before the place is judged by country; more than half must be elsewhere.
 MIN_KNOWN = 5
@@ -73,6 +75,25 @@ _OTHERS = frozenset(("company employer seller vendor merchant supplier retailer 
                      "traveller host agent agency broker recruiter organizer organiser performer artist owner "
                      "publisher developer brand hq headquarters billing email market nationality birth passport ip "
                      "phone").split())
+# A page that found nothing. Its own markup says so in English, whatever its language: class="search-no-results", "not-found".
+_NONE_CLASS = re.compile("(?:^|[-_])(?:(?:not|no|nothing)[-_]?(?:[a-z]+[-_]?)?found|(?:no|zero|empty)[-_]?(?:search[-_]?)?results?|"
+                         "no[-_]?(?:products?|records?|posts?|hits|matches|articles?)|(?:results?|search)[-_]+empty)(?:[-_]|\\Z)")
+_CLASSES = re.compile(r"""[ \t\r\n"'](?:class|id)[ \t\r\n]*=[ \t\r\n]*(?:"([^"<>]*)"|'([^'<>]*)')""", re.I)
+_LINE = re.compile(">([^<>]{2,160})(?=<)")
+# "0 products", in any language; not "1.0 inches" nor "[0] name".
+_ZERO = re.compile("(?:^|[ (\t\r\n\u00a0])0[ \u00a0](?:[A-Za-z]|[^\x00-\u00bf]){3}")
+# And how people read it, folded: the word "found" of each language, or its usual "no results".
+_NONE_SAID = re.compile(" (?:found |nothing match|not match|no match|gefunden|kein[a-z]* (?:ergebnis|treffer|artikel|produkt)|gevonden|trouvee?s? |"
+                        "aucun[a-z]* (?:resultat|produit)|encontrad|encontram|encontraro|encontrou|nenhum|ningun|sin result|trobat|trovat|nessun|"
+                        "gasit|nici ?un|znalez|brak (?:wynik|produkt)|nalezen|nenalez|nenasl|najden|nenajd|nenaj|(?:zadn|ziadn)[a-z]* (?:vysled|produkt)|"
+                        "pronaden|pronasli|nema (?:rezult|proizvod)|rasta |nerasta |nera |atrast|neatr|talalat|loytyn|loytyi|loydet|leitud|"
+                        "hittad|ing(?:a|en) (?:traff|treff|result)|funnet|fundet|bulunam|bulunma|tim thay|ditemukan|dijumpai|"
+                        "наиден|нашл|знаиден|намерен|открит|няма резулт|нема резулт|пронађен|βρεθηκ)|"
+                        "見つかりませ|ありませ|找不到|未找到|没有|沒有|없습니다|یافت|پیدا|נמצא|אין תוצ|العثور")
+# A search in quotation marks: No results for "garden". _QUOTED_LINE: a line that is nothing else.
+_QUOTE = "[\"'\u201c\u201d\u201e\u2018\u2019\u00ab\u00bb]"
+_QUOTED = re.compile(f"(?:^|[ (:\u00a0]){_QUOTE}[^ \"'\u2018-\u201e\u00ab\u00bb][^\"'\u2018-\u201e\u00ab\u00bb]{{1,60}}{_QUOTE}(?:\\Z|[ ).,:!\u00a0])")
+_QUOTED_LINE = re.compile(f"^[ \t\r\n]*{_QUOTE}[^ \"'\u2018-\u201e\u00ab\u00bb][^\"'\u2018-\u201e\u00ab\u00bb]{{1,60}}{_QUOTE}[ \t\r\n]*\\Z")
 # What a place's own part says that is no place: {"type": "Point"}, a time zone.
 _NO_PLACES = frozenset("type id unit status category rating score timezone zone tz description".split())
 
@@ -408,6 +429,42 @@ def _page_text(text: str) -> str:
     return fold(text)
 
 
+def _lines(shown: str) -> list:
+    return [unescape(n) for n in _LINE.findall(shown)]
+
+
+def _found_none(text: str, title: str) -> bool:
+    """Does the page say that it found nothing (in its markup, with a count of 0, or in words), and not for another search?"""
+    shown = _Reader(text).shown
+    lines = _lines(shown)
+    said = [n for n in lines if _ZERO.search(n) or _NO_RESULTS.search(n) or not re.search("[1-9]", n) and _NONE_SAID.search(f" {fold(n)} ")]
+    if any(map(_QUOTED.search, (title, *said))) or any(map(_QUOTED_LINE.search, lines)):
+        return False
+    return bool(said) or any(_NONE_CLASS.search(w) for a, b in _CLASSES.findall(shown) for w in (a or b).lower().split())
+
+
+def _at_the_search(result: PageResult, text: str, asked: list, url, final_url) -> bool:
+    """Was the search in the address, and does nothing show that another page came: the start page, a redirect that lost
+    the search, a page that gives another address as its own, a search box that holds another search?"""
+    try:
+        was, at, _ = _addresses(url, final_url)
+    except ValueError:
+        return False
+    at = at or was
+    if not was or _HOME_PATH.match(was[1]) or not all(_term_kept(a, p) for a in asked for p in (was, at)):
+        return False
+    own = _address(result.canonical_url) if result.canonical_url else None
+    if own and own[1].rstrip("/") not in (was[1].rstrip("/"), at[1].rstrip("/")):
+        return False
+    words = {" ".join(a.lower().split()) for a in asked}
+    keys = {k for k, v in was[2] if " ".join(v.lower().split()) in words}
+    for tag in _INPUT_TAG.finditer(text):
+        name, value = _INPUT_NAME.search(tag[0]), _INPUT_VALUE.search(tag[0])
+        if name and value and name[1] in keys and value[2].strip():  # one that held this search would name it
+            return False
+    return True
+
+
 def _strings(value, what: str) -> list:
     value = [value] if isinstance(value, str) else list(value or ())
     if not all(isinstance(v, str) and v.strip() for v in value):
@@ -458,14 +515,19 @@ def check_answer(body, *, rows=None, asked=None, place=None, limit=None, total=N
             if rows:
                 return verdict(Signal("rows-unrelated", "wrong_rows", f"neither the page nor its {len(rows)} rows name {what}"),
                                "medium", "drop")
-            return verdict(Signal("asked-not-named", "wrong_page", f"the page never names {what}"),
-                           "medium" if taken else "high", "retry")
+            signal = Signal("asked-not-named", "wrong_page", f"the page never names {what}")
+            if taken or not _at_the_search(result, text, lost, options.get("url"), options.get("final_url")) or not _found_none(text, result.title):
+                return verdict(signal, "medium" if taken else "high", "retry")
+            result.signals.append(signal)  # an empty results page that does not repeat the search
     signal = wrong_rows(rows, [], place)
     if signal:
         return verdict(signal, "high" if "country" in signal.detail else "medium", "drop")
     if taken is not None and (total is None or isinstance(total, str)):
         later = _LATER.search(options.get("url") or "") if isinstance(options.get("url"), str) else None
-        total = None if later else _total(text, taken, total)
+        read = None if later else _total(text, taken, total)
+        if read and not taken and total is None and result.content_kind == "html" and any(map(_NO_RESULTS.search, _lines(_Reader(text).shown))):
+            read = None  # "No results": the number is of something else, a setting of the search box
+        total = read
     if total and taken is not None and taken < min(total, limit if limit is not None else 1):
         signal = Signal("rows-short", "missing_rows", f"the page announces {total:,}, {taken:,} taken"
                                                       + (f" of the {limit:,} wanted" if limit is not None else ""))

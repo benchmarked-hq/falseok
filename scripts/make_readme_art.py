@@ -114,11 +114,16 @@ VERDICTS = [
     ("soft_404", "other", "200, but says it does not exist"),
     ("empty_shell", "other", "nothing usable came back"),
     ("http_error", "other", "4xx or 5xx, nothing else fired"),
+    ("invalid_payload", "other", "an API answer that cannot be read"),
+    ("missing_content", "other", "lacks what you said it must hold"),
+    ("wrong_page", "other", "never names what you asked for"),
+    ("wrong_rows", "other", "rows from elsewhere, or about something else"),
+    ("missing_rows", "other", "announces more rows than you took"),
 ]
 
 
 def verdicts(t):
-    step = 50
+    step = 46
     w, h = 880, 96 + len(VERDICTS) * step + 20
     b = text(40, 64, "Every page gets one verdict", 30, t["fg"], 800)
     for i, (name, kind, meaning) in enumerate(VERDICTS):
@@ -402,7 +407,7 @@ def versions(t):
 def answer(t):
     """The three questions of check_answer: what was asked, what came back with 200 OK, the verdict."""
     cases = [("flights JFK to LHR", ["Find cheap flights", "Where from?", "Where to?", ""], "Is it your page?", "wrong_page", "never names JFK or LHR"),
-             ("engineer jobs in Milano", ["Process Engineer · Rockdale, TX", "Field Engineer · Burlington, TX", "Plant Engineer · Milano, TX", "+ 27 more in Texas"],
+             ("engineer jobs in Milano", ["Network Engineer II · Rockdale, TX", "Field Engineer · Burlington, TX", "Data Engineer · Milano, TX", "+ 27 more in Texas"],
               "Is it what you asked for?", "wrong_rows", "30 of 30 in another country"),
              ("reviews of one product", ["24,750 reviews", "", "rows your parser took", "0"], "Is it all of it?", "missing_rows", "24,750 announced, 0 taken")]
     body = text(28, 46, "A real page can still be the wrong answer.", 24, t["fg"], 700)

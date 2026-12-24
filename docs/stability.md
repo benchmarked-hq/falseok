@@ -26,7 +26,8 @@ and fails when something on it changes.
 - **The verdict on a given page.** Sites and block pages change, so rules are added and corrected. Every such change is
   in the [changelog](https://github.com/benchmarked-hq/falseok/blob/main/CHANGELOG.md).
 - **Which signals fire**, and the wording of `reason`, `detail` and `message`. Decide on `verdict` and `action`, not on
-  a sentence. An id you pass to `disable_ids` stays valid even when its rule is gone.
+  a sentence. An `ok` can carry a signal (`asked-not-named`, `rows-short`): a hint, not a verdict. An id you pass to
+  `disable_ids` stays valid even when its rule is gone.
 - **The look of the HTML report and of the badge**, and the text `falseok run` prints: read its `-o` file instead.
 - **Which HTTP clients `falseok run` follows**, and how: clients change on the inside.
 - **Python and Node versions:** support for one that no longer gets security fixes can end in a minor release.

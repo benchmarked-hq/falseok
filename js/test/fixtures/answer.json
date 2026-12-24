@@ -7009,5 +7009,210 @@
   "confidence": "medium",
   "action": "keep",
   "signals": []
+ },
+ {
+  "name": "an empty results page that never repeats the search says so in its markup",
+  "body": "<html><head><title>Shop</title></head><body class=\"page search-no-results\"><p>Ordinary shop page with real visible paragraphs and content of every kind.</p><p>Ordinary shop page with real visible paragraphs and content of every kind.</p><p>Ordinary shop page with real visible paragraphs and content of every kind.</p><p>Ordinary shop page with real visible paragraphs and content of every kind.</p><p>Ordinary shop page with real visible paragraphs and content of every kind.</p><p>Ordinary shop page with real visible paragraphs and content of every kind.</p><p>Ordinary shop page with real visible paragraphs and content of every kind.</p><p>Ordinary shop page with real visible paragraphs and content of every kind.</p><p>Ordinary shop page with real visible paragraphs and content of every kind.</p></body></html>",
+  "options": {
+   "rows": 0,
+   "asked": "kettle",
+   "url": "https://shop.example/list?q=kettle"
+  },
+  "verdict": "ok",
+  "reason": "no block signal found",
+  "confidence": "medium",
+  "action": "keep",
+  "signals": [
+   "asked-not-named"
+  ]
+ },
+ {
+  "name": "it says so in words",
+  "body": "<html><head><title>Shop</title></head><body><p>Ordinary shop page with real visible paragraphs and content of every kind.</p><p>Ordinary shop page with real visible paragraphs and content of every kind.</p><p>Ordinary shop page with real visible paragraphs and content of every kind.</p><p>Ordinary shop page with real visible paragraphs and content of every kind.</p><p>Ordinary shop page with real visible paragraphs and content of every kind.</p><p>Ordinary shop page with real visible paragraphs and content of every kind.</p><p>Ordinary shop page with real visible paragraphs and content of every kind.</p><p>Ordinary shop page with real visible paragraphs and content of every kind.</p><p>Ordinary shop page with real visible paragraphs and content of every kind.</p><p>Nebyly nalezeny žádné záznamy</p></body></html>",
+  "options": {
+   "rows": 0,
+   "asked": "kettle",
+   "url": "https://shop.example/list?q=kettle"
+  },
+  "verdict": "ok",
+  "reason": "no block signal found",
+  "confidence": "medium",
+  "action": "keep",
+  "signals": [
+   "asked-not-named"
+  ]
+ },
+ {
+  "name": "it says so with a count of 0",
+  "body": "<html><head><title>Shop</title></head><body><p>Ordinary shop page with real visible paragraphs and content of every kind.</p><p>Ordinary shop page with real visible paragraphs and content of every kind.</p><p>Ordinary shop page with real visible paragraphs and content of every kind.</p><p>Ordinary shop page with real visible paragraphs and content of every kind.</p><p>Ordinary shop page with real visible paragraphs and content of every kind.</p><p>Ordinary shop page with real visible paragraphs and content of every kind.</p><p>Ordinary shop page with real visible paragraphs and content of every kind.</p><p>Ordinary shop page with real visible paragraphs and content of every kind.</p><p>Ordinary shop page with real visible paragraphs and content of every kind.</p><p>Ukupno 0 proizvoda</p></body></html>",
+  "options": {
+   "rows": 0,
+   "asked": "kettle",
+   "url": "https://shop.example/list?q=kettle"
+  },
+  "verdict": "ok",
+  "reason": "no block signal found",
+  "confidence": "medium",
+  "action": "keep",
+  "signals": [
+   "asked-not-named"
+  ]
+ },
+ {
+  "name": "nothing found, but the search was not in the address given",
+  "body": "<html><head><title>Shop</title></head><body><p>Ordinary shop page with real visible paragraphs and content of every kind.</p><p>Ordinary shop page with real visible paragraphs and content of every kind.</p><p>Ordinary shop page with real visible paragraphs and content of every kind.</p><p>Ordinary shop page with real visible paragraphs and content of every kind.</p><p>Ordinary shop page with real visible paragraphs and content of every kind.</p><p>Ordinary shop page with real visible paragraphs and content of every kind.</p><p>Ordinary shop page with real visible paragraphs and content of every kind.</p><p>Ordinary shop page with real visible paragraphs and content of every kind.</p><p>Ordinary shop page with real visible paragraphs and content of every kind.</p><p>Nebyly nalezeny žádné záznamy</p></body></html>",
+  "options": {
+   "rows": 0,
+   "asked": "kettle"
+  },
+  "verdict": "wrong_page",
+  "reason": "the page never names \"kettle\"",
+  "confidence": "high",
+  "action": "retry",
+  "signals": [
+   "asked-not-named"
+  ]
+ },
+ {
+  "name": "nothing found, at the address of the start page",
+  "body": "<html><head><title>Shop</title></head><body><p>Ordinary shop page with real visible paragraphs and content of every kind.</p><p>Ordinary shop page with real visible paragraphs and content of every kind.</p><p>Ordinary shop page with real visible paragraphs and content of every kind.</p><p>Ordinary shop page with real visible paragraphs and content of every kind.</p><p>Ordinary shop page with real visible paragraphs and content of every kind.</p><p>Ordinary shop page with real visible paragraphs and content of every kind.</p><p>Ordinary shop page with real visible paragraphs and content of every kind.</p><p>Ordinary shop page with real visible paragraphs and content of every kind.</p><p>Ordinary shop page with real visible paragraphs and content of every kind.</p><p>Nebyly nalezeny žádné záznamy</p></body></html>",
+  "options": {
+   "rows": 0,
+   "asked": "kettle",
+   "url": "https://shop.example/?q=kettle"
+  },
+  "verdict": "wrong_page",
+  "reason": "the page never names \"kettle\"",
+  "confidence": "high",
+  "action": "retry",
+  "signals": [
+   "asked-not-named"
+  ]
+ },
+ {
+  "name": "nothing found, but the page names another address as its own",
+  "body": "<html><head><title>Shop</title><link rel=\"canonical\" href=\"https://shop.example/news\"></head><body><p>Ordinary shop page with real visible paragraphs and content of every kind.</p><p>Ordinary shop page with real visible paragraphs and content of every kind.</p><p>Ordinary shop page with real visible paragraphs and content of every kind.</p><p>Ordinary shop page with real visible paragraphs and content of every kind.</p><p>Ordinary shop page with real visible paragraphs and content of every kind.</p><p>Ordinary shop page with real visible paragraphs and content of every kind.</p><p>Ordinary shop page with real visible paragraphs and content of every kind.</p><p>Ordinary shop page with real visible paragraphs and content of every kind.</p><p>Ordinary shop page with real visible paragraphs and content of every kind.</p><p>Nebyly nalezeny žádné záznamy</p></body></html>",
+  "options": {
+   "rows": 0,
+   "asked": "kettle",
+   "url": "https://shop.example/list?q=kettle"
+  },
+  "verdict": "wrong_page",
+  "reason": "the page never names \"kettle\"",
+  "confidence": "high",
+  "action": "retry",
+  "signals": [
+   "asked-not-named"
+  ]
+ },
+ {
+  "name": "the page names its address without the search",
+  "body": "<html><head><title>Shop</title><link rel=\"canonical\" href=\"https://shop.example/list/\"></head><body><p>Ordinary shop page with real visible paragraphs and content of every kind.</p><p>Ordinary shop page with real visible paragraphs and content of every kind.</p><p>Ordinary shop page with real visible paragraphs and content of every kind.</p><p>Ordinary shop page with real visible paragraphs and content of every kind.</p><p>Ordinary shop page with real visible paragraphs and content of every kind.</p><p>Ordinary shop page with real visible paragraphs and content of every kind.</p><p>Ordinary shop page with real visible paragraphs and content of every kind.</p><p>Ordinary shop page with real visible paragraphs and content of every kind.</p><p>Ordinary shop page with real visible paragraphs and content of every kind.</p><p>Nebyly nalezeny žádné záznamy</p></body></html>",
+  "options": {
+   "rows": 0,
+   "asked": "kettle",
+   "url": "https://shop.example/list?q=kettle"
+  },
+  "verdict": "ok",
+  "reason": "no block signal found",
+  "confidence": "medium",
+  "action": "keep",
+  "signals": [
+   "asked-not-named"
+  ]
+ },
+ {
+  "name": "nothing found, but the search box holds another search",
+  "body": "<html><head><title>Shop</title></head><body><p>Ordinary shop page with real visible paragraphs and content of every kind.</p><p>Ordinary shop page with real visible paragraphs and content of every kind.</p><p>Ordinary shop page with real visible paragraphs and content of every kind.</p><p>Ordinary shop page with real visible paragraphs and content of every kind.</p><p>Ordinary shop page with real visible paragraphs and content of every kind.</p><p>Ordinary shop page with real visible paragraphs and content of every kind.</p><p>Ordinary shop page with real visible paragraphs and content of every kind.</p><p>Ordinary shop page with real visible paragraphs and content of every kind.</p><p>Ordinary shop page with real visible paragraphs and content of every kind.</p><input type=\"text\" name=\"q\" value=\"ladder\"><p>Nebyly nalezeny žádné záznamy</p></body></html>",
+  "options": {
+   "rows": 0,
+   "asked": "kettle",
+   "url": "https://shop.example/list?q=kettle"
+  },
+  "verdict": "wrong_page",
+  "reason": "the page never names \"kettle\"",
+  "confidence": "high",
+  "action": "retry",
+  "signals": [
+   "asked-not-named"
+  ]
+ },
+ {
+  "name": "nothing found for another search",
+  "body": "<html><head><title>Shop</title></head><body><p>Ordinary shop page with real visible paragraphs and content of every kind.</p><p>Ordinary shop page with real visible paragraphs and content of every kind.</p><p>Ordinary shop page with real visible paragraphs and content of every kind.</p><p>Ordinary shop page with real visible paragraphs and content of every kind.</p><p>Ordinary shop page with real visible paragraphs and content of every kind.</p><p>Ordinary shop page with real visible paragraphs and content of every kind.</p><p>Ordinary shop page with real visible paragraphs and content of every kind.</p><p>Ordinary shop page with real visible paragraphs and content of every kind.</p><p>Ordinary shop page with real visible paragraphs and content of every kind.</p><p>Keine Treffer für „ladder“</p></body></html>",
+  "options": {
+   "rows": 0,
+   "asked": "kettle",
+   "url": "https://shop.example/list?q=kettle"
+  },
+  "verdict": "wrong_page",
+  "reason": "the page never names \"kettle\"",
+  "confidence": "high",
+  "action": "retry",
+  "signals": [
+   "asked-not-named"
+  ]
+ },
+ {
+  "name": "results found are not nothing found",
+  "body": "<html><head><title>Shop</title></head><body><p>Ordinary shop page with real visible paragraphs and content of every kind.</p><p>Ordinary shop page with real visible paragraphs and content of every kind.</p><p>Ordinary shop page with real visible paragraphs and content of every kind.</p><p>Ordinary shop page with real visible paragraphs and content of every kind.</p><p>Ordinary shop page with real visible paragraphs and content of every kind.</p><p>Ordinary shop page with real visible paragraphs and content of every kind.</p><p>Ordinary shop page with real visible paragraphs and content of every kind.</p><p>Ordinary shop page with real visible paragraphs and content of every kind.</p><p>Ordinary shop page with real visible paragraphs and content of every kind.</p><p>345 results found</p></body></html>",
+  "options": {
+   "rows": 0,
+   "asked": "kettle",
+   "url": "https://shop.example/list?q=kettle"
+  },
+  "verdict": "wrong_page",
+  "reason": "the page never names \"kettle\"",
+  "confidence": "high",
+  "action": "retry",
+  "signals": [
+   "asked-not-named"
+  ]
+ },
+ {
+  "name": "a price with a 0 is not a count of 0",
+  "body": "<html><head><title>Shop</title></head><body><p>Ordinary shop page with real visible paragraphs and content of every kind.</p><p>Ordinary shop page with real visible paragraphs and content of every kind.</p><p>Ordinary shop page with real visible paragraphs and content of every kind.</p><p>Ordinary shop page with real visible paragraphs and content of every kind.</p><p>Ordinary shop page with real visible paragraphs and content of every kind.</p><p>Ordinary shop page with real visible paragraphs and content of every kind.</p><p>Ordinary shop page with real visible paragraphs and content of every kind.</p><p>Ordinary shop page with real visible paragraphs and content of every kind.</p><p>Ordinary shop page with real visible paragraphs and content of every kind.</p><p>7.0 inches, 1,0 litre</p></body></html>",
+  "options": {
+   "rows": 0,
+   "asked": "kettle",
+   "url": "https://shop.example/list?q=kettle"
+  },
+  "verdict": "wrong_page",
+  "reason": "the page never names \"kettle\"",
+  "confidence": "high",
+  "action": "retry",
+  "signals": [
+   "asked-not-named"
+  ]
+ },
+ {
+  "name": "nothing found, but the parser took rows",
+  "body": "<html><head><title>Shop</title></head><body><p>Ordinary shop page with real visible paragraphs and content of every kind.</p><p>Ordinary shop page with real visible paragraphs and content of every kind.</p><p>Ordinary shop page with real visible paragraphs and content of every kind.</p><p>Ordinary shop page with real visible paragraphs and content of every kind.</p><p>Ordinary shop page with real visible paragraphs and content of every kind.</p><p>Ordinary shop page with real visible paragraphs and content of every kind.</p><p>Ordinary shop page with real visible paragraphs and content of every kind.</p><p>Ordinary shop page with real visible paragraphs and content of every kind.</p><p>Ordinary shop page with real visible paragraphs and content of every kind.</p><p>Nebyly nalezeny žádné záznamy</p></body></html>",
+  "options": {
+   "rows": 3,
+   "asked": "kettle",
+   "url": "https://shop.example/list?q=kettle"
+  },
+  "verdict": "wrong_page",
+  "reason": "the page never names \"kettle\"",
+  "confidence": "medium",
+  "action": "retry",
+  "signals": [
+   "asked-not-named"
+  ]
+ },
+ {
+  "name": "no results: a setting of the search box is not their total",
+  "body": "<html><head><title>Shop</title></head><body><p>Ordinary shop page with real visible paragraphs and content of every kind.</p><p>Ordinary shop page with real visible paragraphs and content of every kind.</p><p>Ordinary shop page with real visible paragraphs and content of every kind.</p><p>Ordinary shop page with real visible paragraphs and content of every kind.</p><p>Ordinary shop page with real visible paragraphs and content of every kind.</p><p>Ordinary shop page with real visible paragraphs and content of every kind.</p><p>Ordinary shop page with real visible paragraphs and content of every kind.</p><p>Ordinary shop page with real visible paragraphs and content of every kind.</p><p>Ordinary shop page with real visible paragraphs and content of every kind.</p><p>No results for kettle</p><script>var box = {\"results_count\":\"3\"};</script></body></html>",
+  "options": {
+   "rows": 0,
+   "asked": "kettle",
+   "url": "https://shop.example/list?q=kettle"
+  },
+  "verdict": "ok",
+  "reason": "no block signal found",
+  "confidence": "medium",
+  "action": "keep",
+  "signals": []
  }
 ]

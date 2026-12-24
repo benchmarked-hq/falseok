@@ -38,15 +38,27 @@ The other verdicts are `challenge`, `captcha`, `rate_limited`, `login_wall`, `co
 **A real page can still be the wrong answer.** Tell falseok what you asked for and what your parser took:
 
 ```python
-falseok.check_answer(html, rows=rows, asked="engineer", place="Milano", limit=30)
+falseok.check_answer(html, url=url, rows=rows, asked="engineer", place="Milano", limit=30)
 # wrong_rows: 30 of 30 rows are in another country than "Milano", e.g. "Rockdale, TX"
-falseok.check_answer(html, rows=[], asked="Slack", limit=20, total="ratingCount")
+falseok.check_answer(html, url=url, rows=[], asked="Slack", limit=20, total="ratingCount")
 # missing_rows: the page announces 24,750, 0 taken of the 20 wanted
-falseok.check_answer(html, rows=0, asked=["JFK", "LHR"])
+falseok.check_answer(html, url=url, rows=0, asked=["JFK", "LHR"])
 # wrong_page: the page never names "JFK" or "LHR"
 ```
 
 All three are real, all three came back `200 OK` with nothing in the log: [is it your answer?](https://github.com/benchmarked-hq/falseok/blob/main/docs/answer.md)
+
+How far to trust `wrong_page`: one search on each of two sets of sites falseok had never seen, 0 rows taken,
+with the code and the conditions fixed before each.
+
+| | set 1: 1,196 sites | set 2: 1,026 sites |
+|---|---:|---:|
+| the site ignored the search and sent another page: caught | 89 of 111 | 82 of 108 |
+| a real results page called `wrong_page` | 12 of 954 (1.3%) | 4 of 816 (0.5%) |
+
+Set 1 missed the limit we had set ourselves, 1%. A plain `"word" in html` catches fewer of those sites (60 and 55) and flags
+more real pages (16 and 9), but it is better at spotting the home page or the answer to another search: over all wrong
+answers, 3.0% and 3.9% get past it, 5.4% and 6.6% past falseok. [All the figures](https://github.com/benchmarked-hq/falseok/blob/main/docs/answer.md#measured)
 
 **Or put it in front of the scraper you already have**, in Python or Node, with nothing to change in its code:
 
@@ -194,8 +206,8 @@ The first five versions on an earlier fresh set and its made-up addresses:
 ### 1.0.0 (24 Dec 2026): is it your answer?
 
 - **`check_answer`: the page is real, but is it yours?** A start page in place of your search, jobs from Milano, Texas,
-  a page that says 24,750 reviews when your parser took 0: [is it your answer?](https://github.com/benchmarked-hq/falseok/blob/main/docs/answer.md)
-
+  a page that says 24,750 reviews when your parser took 0: [is it your answer?](https://github.com/benchmarked-hq/falseok/blob/main/docs/answer.md),
+  with what it catches, what it misses and where a plain word check does better.
 - **`falseok run python scraper.py`.** Your scraper runs as it is, in Python or Node; falseok judges every response it
   gets and lists the rows that came from block pages: [falseok run](https://github.com/benchmarked-hq/falseok/blob/main/docs/run.md).
 - **A promise.** Verdicts, actions, result fields, exit codes, the JSON output and the memory files stay the same through
@@ -561,7 +573,7 @@ falseok page page.html --url https://example.com/item/123 --final-url "/login?ne
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/benchmarked-hq/falseok/main/assets/verdicts-dark.svg">
-    <img src="https://raw.githubusercontent.com/benchmarked-hq/falseok/main/assets/verdicts-light.svg" alt="Every page gets one verdict: ok, not_html, challenge, captcha, rate_limited, login_wall, consent_wall, soft_block, soft_404, empty_shell, http_error" width="880">
+    <img src="https://raw.githubusercontent.com/benchmarked-hq/falseok/main/assets/verdicts-light.svg" alt="Every page gets one verdict: ok, not_html, challenge, captcha, rate_limited, login_wall, consent_wall, soft_block, soft_404, empty_shell, http_error, invalid_payload, missing_content, and from check_answer wrong_page, wrong_rows, missing_rows" width="880">
   </picture>
 </p>
 
@@ -573,7 +585,7 @@ falseok page page.html --url https://example.com/item/123 --final-url "/login?ne
 | `ok` | no block signal found |
 | `invalid_payload` | an API returned unusable JSON or an ordinary HTML page |
 | `missing_content` | the content you required was absent |
-| `wrong_page` | only from `check_answer`: the page never names what you asked for |
+| `wrong_page` | only from `check_answer`: the page never names what you asked for (one that says it found nothing may stay `ok`, with a signal) |
 | `wrong_rows` | only from `check_answer`: the rows are somewhere else, or about something else |
 | `missing_rows` | only from `check_answer`: the page announces more rows than your parser took |
 | `not_html` | binary or compressed data, not a page |

@@ -19,7 +19,10 @@ both languages.
 
 - `check_answer` / `checkAnswer`: is this the answer to what you asked? Give it the rows your parser took and what you
   asked for. New verdicts: `wrong_page` (the page never names it), `wrong_rows` (the rows are elsewhere, or about
-  something else) and `missing_rows` (the page announces more than you took): docs/answer.md.
+  something else) and `missing_rows` (the page announces more than you took). An empty results page that does not repeat
+  the search stays `ok` with the signal `asked-not-named`. On two sets of new sites `wrong_page` caught 89 of 111 and 82 of
+  108 that had ignored the search and was wrong on 12 of 954 (over our own limit of 1%) and 4 of 816 real results pages;
+  a plain word check lets fewer wrong answers pass overall. Every figure and the known misses: docs/answer.md.
 - `falseok data --asked TEXT` and `--place PLACE` (`compare(..., asked=, place=)`): the same question for a saved file
   that answers one search. New issue: `rows_not_asked`.
 - `falseok run --keep DIR` saves the pages that were not real, with the reason.

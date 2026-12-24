@@ -11,23 +11,24 @@ more questions, after your parser has run:
 from falseok import check_answer
 
 rows = parse(html)
-r = check_answer(html, status=200, url=url, rows=rows, asked="python developer", place="Deutschland", limit=50)
+r = check_answer(html, status=200, url=url, final_url=final_url, rows=rows, asked="engineer", place="Milano", limit=30)
 if not r.ok:
     print(r.verdict, r.reason, r.action)
 ```
 
 ```text
-wrong_rows 502 of 502 rows are in another country than "Deutschland", e.g. "Honolulu, HI" drop
+wrong_rows 30 of 30 rows are in another country than "Milano", e.g. "Rockdale, TX" drop
 ```
 
 ```js
 const { checkAnswer } = require("falseok");
-const r = checkAnswer(html, { status: 200, url, rows, asked: ["JFK", "LHR"], limit: 20 });
+const r = checkAnswer(html, { status: 200, url, finalUrl, rows, asked: ["JFK", "LHR"], limit: 20 });
 // wrong_page: the page never names "JFK" or "LHR" -> retry
 ```
 
 It runs `check_page` first (same options) and gives that verdict when the page is not `ok`. Everything you leave out is
-not asked.
+not asked. **Pass `url` and `final_url`:** without them the first question is no better than looking for the word
+in the page ([measured](#measured)).
 
 | Option | What it is |
 |---|---|
@@ -39,7 +40,7 @@ not asked.
 
 | Verdict | Means | Action |
 |---|---|---|
-| `wrong_page` | the page never names what you asked for | `retry` |
+| `wrong_page` | the page never names what you asked for, and is not an empty results page falseok can read as one | `retry` |
 | `wrong_rows` | the rows are somewhere else, or neither they nor the page name the search | `drop` (asking again gives the same: ask in other words) |
 | `missing_rows` | the page announces more rows than you took | `drop` (with 0 rows, look at your parser first) |
 
@@ -49,6 +50,16 @@ A results page repeats the search, and so does a page that found nothing: "No re
 does not. Accents, HTML entities, JSON escapes and capitals make no difference, and the page's own address does not
 count. Of a longer text, the start of one word of 4 letters or more is enough: `software engineers` is named by
 "Engineering jobs".
+
+Some empty results pages say "nothing found" and never repeat the word. So with 0 rows taken, a page that
+says it found nothing stays `ok` and only carries the signal `asked-not-named`, when all of this is true:
+
+- **It answers at the address of the search:** the text of `asked` is in `url` (and in `final_url`, if you give it), and
+  that is not the address of the start page. Without `url` there is no note, only the verdict.
+- **Nothing shows another page:** its canonical address has the same path, its search box does not hold another word, and
+  it does not say "nothing found" for another word in quotation marks.
+- **It says it found nothing:** in its markup (`class="search-no-results"`, the same in every language), with a count
+  (`0 products`), or in words, in about 30 languages.
 
 A page your parser took 1 to 9 rows from (given as a list) is not asked, nor is a JSON answer with no rows: it repeats
 no search.
@@ -86,7 +97,8 @@ reported.
   inside the rows, or beside another list, do not count, and when several lists could be yours each must have one. Nor does a plain `total` next to a `currency` or a `subtotal`: that
   is a sum of money. Lists of errors or filters are not taken for the rows. The smallest wins when there are several. A
   key you name may also stand in a part of its own (`"rating": {"reviewCount": 500}`).
-- **In a page** it is read from the JSON inside it. A name that comes with different values is no total.
+- **In a page** it is read from the JSON inside it. A name that comes with different values is no total. When you took 0
+  rows and the page says "No results", it is not read, unless you name the key.
 - **Reviews, ratings, offers:** such a count often belongs to one row of a list, so it is read only when you name it:
   `total="reviewCount"`. Name it too when your site has a name of its own for the total.
 - **Page by page:** ask it of the whole list, or of its first page. The empty page after the last one is no fault: when
@@ -96,36 +108,74 @@ reported.
 
 ## Measured
 
-On answers our own scrapers got on 23 December 2026, and on the runs where these faults cost us:
+### Is it your page? Two sets of sites it had never seen
+
+Set 1: `bicycle` searched on 1,196 sites in 34 languages. Set 2: `umbrella` on 1,026 sites in 33 languages. One search on each
+site, 0 rows taken, `url` and `final_url` given. The word check is `"bicycle" in html`. The words, the limit (at most 1 real results page in 100
+called `wrong_page`) and the code were fixed before each download. Two automatic reviewers from two vendors labelled every page
+and a third settled their disagreements; none saw a verdict. Both sets ran on exactly the rules of this release; set 2 was drawn to test
+another version of the rule, and this one was scored next to it, unchanged.
+
+| | set 1: falseok | set 1: word check | set 2: falseok | set 2: word check |
+|---|---:|---:|---:|---:|
+| real results pages called wrong, empty ones included | **12 of 954 (1.3%)** | 16 (1.7%) | **4 of 816 (0.5%)** | 9 (1.1%) |
+| the site ignored the search: caught | **89 of 111 (80%)** | 60 (54%) | **82 of 108 (76%)** | 55 (51%) |
+| its home page handed over: caught | 1,158 of 1,196 | **1,183** | 987 of 1,026 | **1,009** |
+| its answer to another search handed over: caught | 1,120 of 1,196 | **1,184** | 949 of 1,026 | **1,011** |
+| wrong answers that pass, of the three kinds together | 136 of 2,503 (5.4%) | **76 (3.0%)** | 142 of 2,160 (6.6%) | **85 (3.9%)** |
+
+- **Set 1 missed our limit** (95% interval 0.7 to 2.2%), set 2 met it (0.2 to 1.3%). Together 16 of 1,770, 0.9%. About half of the 12
+  were empty pages whose "nothing found" falseok does not read; the others were lists or frames that never name the search.
+- **The plain word check lets fewer wrong answers pass.** It loses where the site itself ignores the search, because such a page
+  often repeats your address in a link or a script; falseok takes the address out first. When 0 rows is already suspect to you, run both.
+- **Without `url`** falseok cannot take the address out, and does no better than the word check: 16 of 954 and 12 of 816 real pages
+  called wrong, 62 of 111 and 57 of 108 caught.
+- **`missing_rows` on the same real pages:** 10 of 954 and 4 of 816. 11 of the 14 did list results, which is what the verdict is for;
+  3 were wrong: the page had found nothing.
+- **Results loaded by scripts** (125 and 101 sites): 36 and 34 are called `wrong_page`, the others `ok`. Counted in no rate above.
+
+An earlier version of the rule missed the same limit on 1,240 other sites; it was corrected on them, so they prove nothing here.
+
+### Is it what you asked for? Is it all of it?
+
+- **416 searches with a place in 53 countries**, none used to write the rule (rows of our own scrapers, 13 sites, 246 of the
+  searches in the US): 0 called `wrong_rows`. The same rows handed over for a place in another country: 90% caught when the place is written in full
+  (`Austin, TX`), **48% when it is a bare name** (`Oslo`). Looking for the name in the rows catches 99% of both, with 14 false alarms. Of
+  5 searches that a site had really answered from elsewhere, 2 were caught.
+- **259 results pages that write their total in the text** ("437 results"): falseok found it by itself on **9**. It reads JSON, not
+  sentences, so on ordinary pages pass `total`.
+- **34 other sets of rows from 19 countries**, asked for in several languages: no false alarm; 1,031 of 1,067 wrong pairs caught, before
+  the rules learned `Sydney NSW`, written without a comma.
+- **Every city of the world above 15,000 people**, written the way sites write it (`Salvador, Bahia`, `Salvador, BR`, city and region in
+  fields of their own ...), asked for its own country: 376,914 rows, 156 false alarms (0.04%). This list was used to correct the
+  rules, so expect a little more elsewhere.
+
+### The answers the rules were written on
+
+What our own scrapers got on 23 December 2026, and the runs where these faults cost us. Good figures here are no proof:
 
 | | caught | false alarms |
 |---|---:|---:|
-| start page in place of a flight search | 32 of 32 | 2 of 438 real pages, 14 sites (0.5%) |
-| jobs from the wrong place | 9 of 9 searches | 0 of 21 searches |
-| rows of about 25 other scrapers | | 0 of 81 runs |
+| start page in place of a flight search | 32 of 32 | 2 of 436 real pages (0.5%) |
+| jobs from the wrong place | 9 of 9 searches | 0 of 20 searches |
+| rows of about 25 other scrapers | | 0 of 82 runs |
 | a page with 24,750 reviews, none taken (`total="ratingCount"`) | yes | 0 of 13 searches that truly found nothing |
-| 2 reviews taken where 10 were asked (`total="reviewsCount"`) | 25 of 25 | 0 of 25 whole answers |
+| 2 reviews taken where 10 were asked (`total="reviewsCount"`) | **0 of 25** | 0 of 25 whole answers |
 
-The total is found by itself on 9 of the 17 sites we tried. On the other 8 nothing is said, unless you name the key.
-
-The rules were written on these answers. Both false alarms were a search for `nurse` in Norway: the site had translated it
-by itself.
-
-Then on answers they had never seen:
-
-- **462 search pages of 462 sites**, asked for the word in their address with 0 rows taken. 69 came back `wrong_page`. We
-  read them all: 38 were another page of the site, which had ignored the search; 28 held no results in their HTML, only
-  the scripts that load them; 3 we could not tell (0.6%).
-- **The home page of the same site in place of its search page:** 175 of 211 caught. The other 36 name the word too.
-- **34 sets of rows from places in 19 countries**, asked for in several languages: no false alarm. The same rows given for
-  a place in another country: 1,031 of 1,067 caught (96.6%). 33 of the other 36 asked for `Sydney NSW`, without a comma.
-  It reads that too since.
-- **Every city of the world above 15,000 people**, written the way sites write it (`Salvador, Bahia`, `Salvador, BR`, city
-  and region in fields of their own ...), asked for its own country: 376,914 rows, 156 false alarms (0.04%), nearly all of
-  them region codes that people do not write. This list was used to correct the rules, so expect a little more elsewhere.
+Both false alarms were a search for `nurse` in Norway: the site had translated it by itself. The 25 short lists pass because that
+site gives its total in a part that also holds a list of tags (see the limits). On the lists of 17 sites the total is found by itself
+on 9.
 
 ## Limits
 
+- **Results pages that never name the search:** on new sites, 16 of 1,770 were called `wrong_page` although they were right. With 0 rows
+  taken, look at the page once before you trust the verdict.
+- **A wrong page can pass:** 22 of 111 and 26 of 108 sites that ignored the search stayed `ok`. So does another page that says
+  "nothing found" at the address of your search; look for `asked-not-named` in `signals`.
+- **A total beside another list** is not read, even when you name its key: `"metadata": {"reviewsCount": 700, "reviewTags": [...]}`.
+  Pass the number yourself.
+- **A setting read as a total:** 3 of 1,770 real results pages, all of which had found nothing, were called `missing_rows` for a number
+  that belongs to something else on the page.
 - **A site that translates your search** never names it as you wrote it. Pass `asked` in the site's language, or leave it
   out.
 - **Results loaded by scripts** are not in the HTML, so the page names nothing and is `wrong_page`: true for your parser,

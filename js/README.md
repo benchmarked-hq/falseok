@@ -82,6 +82,23 @@ const r = checkApi(body, { status: res.status, headers: Object.fromEntries(res.h
 if (r.verdict !== "ok") console.log(r.verdict, r.reason, r.action);  // e.g. rate_limited ... backoff
 ```
 
+### New in 1.0: is it your answer?
+
+A real page can still be the wrong one. Say what you asked for and what your parser took:
+
+```js
+const { checkAnswer } = require("falseok");
+
+checkAnswer(html, { url, rows: 0, asked: ["JFK", "LHR"] });             // "wrong_page": the page never names "JFK" or "LHR"
+checkAnswer(html, { url, rows, asked: "engineer", place: "Milano" });   // "wrong_rows": 30 of 30 rows are in another country
+checkAnswer(html, { url, rows: [], limit: 20, total: "ratingCount" });  // "missing_rows": the page announces 24,750, 0 taken
+```
+
+On two sets of sites it had never seen, `wrong_page` caught 89 of 111 and 82 of 108 that had ignored the search, and was wrong on 12 of
+954 real results pages (over the 1% we had set as our limit) and 4 of 816. Over all wrong answers a plain `html.includes(word)` lets fewer
+pass (3.0% and 3.9%, against 5.4% and 6.6%). Pass `url` and `finalUrl`: without them it does no better than that. Every
+figure and the known misses: [is it your answer?](https://github.com/benchmarked-hq/falseok/blob/main/docs/answer.md).
+
 ### New in 0.8: fewer false captcha alarms, more error pages caught
 
 A captcha widget counts only in the page's real markup (a tag, the widget's exact class name), not when a cookie
@@ -106,19 +123,6 @@ memory.checkApi(body, { url, request: graphqlBody });
 // the strongest check: a control query that always has results
 checkApi(controlBody, { expect: { keys: ["items.0"] } });  // "missing_content" if it came back empty
 ```
-
-### New in 1.0: is it your answer?
-
-```js
-const { checkAnswer } = require("falseok");
-
-// a real page can still be the wrong one: say what you asked for and what your parser took
-checkAnswer(html, { rows: 0, asked: ["JFK", "LHR"] });             // "wrong_page": the page never names "JFK" or "LHR"
-checkAnswer(html, { rows, asked: "engineer", place: "Milano" });   // "wrong_rows": 30 of 30 rows are in another country
-checkAnswer(html, { rows: [], limit: 20, total: "ratingCount" });   // "missing_rows": the page announces 24,750, 0 taken
-```
-
-What each question reads, and how it was measured: [is it your answer?](https://github.com/benchmarked-hq/falseok/blob/main/docs/answer.md).
 
 ### New in 0.6: tell it about the site
 
