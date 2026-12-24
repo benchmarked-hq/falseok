@@ -28,6 +28,13 @@ The other verdicts are `challenge`, `captcha`, `rate_limited`, `login_wall`, `co
 `soft_404`, `empty_shell`, `http_error`, `not_html`, `invalid_payload` and `missing_content`; `check_answer` adds
 `wrong_page`, `wrong_rows` and `missing_rows`.
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/benchmarked-hq/falseok/main/assets/answer-dark.svg">
+    <img src="https://raw.githubusercontent.com/benchmarked-hq/falseok/main/assets/answer-light.svg" alt="Three real pages, all 200 OK, all the wrong answer: a start page in place of a flight search, jobs in Milano, Texas in place of Milano, 24,750 reviews announced and none taken" width="880">
+  </picture>
+</p>
+
 **A real page can still be the wrong answer.** Tell falseok what you asked for and what your parser took:
 
 ```python

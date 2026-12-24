@@ -399,6 +399,27 @@ def versions(t):
     return svg(880, y + 28 + 19 + 26, label, b, d, rx=14)
 
 
+def answer(t):
+    """The three questions of check_answer: what was asked, what came back with 200 OK, the verdict."""
+    cases = [("flights JFK to LHR", ["Find cheap flights", "Where from?", "Where to?", ""], "Is it your page?", "wrong_page", "never names JFK or LHR"),
+             ("engineer jobs in Milano", ["Process Engineer · Rockdale, TX", "Field Engineer · Burlington, TX", "Plant Engineer · Milano, TX", "+ 27 more in Texas"],
+              "Is it what you asked for?", "wrong_rows", "30 of 30 in another country"),
+             ("reviews of one product", ["24,750 reviews", "", "rows your parser took", "0"], "Is it all of it?", "missing_rows", "24,750 announced, 0 taken")]
+    body = text(28, 46, "A real page can still be the wrong answer.", 24, t["fg"], 700)
+    for i, (asked, lines, question, verdict, why) in enumerate(cases):
+        x = 28 + i * 280
+        body += (f'<rect x="{x}" y="68" width="264" height="262" rx="14" fill="{t["card"]}" stroke="{t["rule"]}"/>\n'
+                 + text(x + 16, 96, "asked: " + asked, 12, t["mut"], family=MONO)
+                 + f'<rect x="{x + 16}" y="108" width="62" height="22" rx="11" fill="{t["chip"]["ok"][0]}"/>\n'
+                 + text(x + 47, 123, "200 OK", 12, t["chip"]["ok"][1], 700, anchor="middle"))
+        for n, line in enumerate(lines):
+            body += text(x + 16, 156 + n * 22, line, 14 if n or i == 1 else 15, t["fg"], 400 if n or i == 1 else 700)
+        body += (f'<path d="M{x} 244 H{x + 264}" stroke="{t["rule"]}"/>\n' + text(x + 16, 268, question, 14, t["fg"], 700)
+                 + text(x + 16, 291, verdict, 16, t["acc"], 700, family=MONO) + text(x + 16, 312, why, 13, t["mut"]))
+    return svg(880, 350, "Three real pages, all 200 OK, all the wrong answer: a start page in place of a flight search (wrong_page), jobs in Milano, "
+                         "Texas in place of Milano (wrong_rows), 24,750 reviews announced and 0 taken (missing_rows)", body, t)
+
+
 def new03(t):
     # What 0.3 adds, one row each: title and one line on the left, a short code hint in a terminal box on the right.
     d = design(t)
@@ -442,7 +463,7 @@ def social(d):
 
 
 PIECES = {"bench": bench, "more": more, "hero": hero, "verdicts": verdicts, "terminal": terminal,
-          "versions": versions, "new03": new03}
+          "versions": versions, "new03": new03, "answer": answer}
 
 if __name__ == "__main__":
     OUT.mkdir(exist_ok=True)
